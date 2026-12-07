@@ -181,6 +181,53 @@
    }
   ]
  },
+ "a-recording-starts-with-a-yes": {
+  "file": "a-recording-starts-with-a-yes-b5c2eb04df.mp3",
+  "duration": 213.07,
+  "hash": "b5c2eb04df815ed5cdff03f40beede4de53c04ad3b7fed52c1f0ba828b2ce0be",
+  "segments": [
+   {
+    "block": -1,
+    "start": 0.0
+   },
+   {
+    "block": 0,
+    "start": 2.28
+   },
+   {
+    "block": 1,
+    "start": 35.14
+   },
+   {
+    "block": 2,
+    "start": 60.82
+   },
+   {
+    "block": 3,
+    "start": 96.82
+   },
+   {
+    "block": 4,
+    "start": 128.45
+   },
+   {
+    "block": 5,
+    "start": 165.79
+   },
+   {
+    "block": 6,
+    "start": 188.51
+   },
+   {
+    "block": 7,
+    "start": 207.17
+   },
+   {
+    "block": 8,
+    "start": 208.87
+   }
+  ]
+ },
  "a-week-at-yale": {
   "file": "a-week-at-yale-16a6e8b29f.mp3",
   "duration": 194.12,
@@ -288,6 +335,61 @@
    {
     "block": 15,
     "start": 340.31
+   }
+  ]
+ },
+ "an-elders-needs-do-not-arrive-one-program-at-a-time": {
+  "file": "an-elders-needs-do-not-arrive-one-program-at-a-time-572891fcc2.mp3",
+  "duration": 344.41,
+  "hash": "572891fcc2af6266fb630357f74a1f41efc3d01628ad7f5bd7a6b3ab04913715",
+  "segments": [
+   {
+    "block": -1,
+    "start": 0.0
+   },
+   {
+    "block": 0,
+    "start": 4.09
+   },
+   {
+    "block": 1,
+    "start": 28.39
+   },
+   {
+    "block": 2,
+    "start": 73.64
+   },
+   {
+    "block": 3,
+    "start": 109.22
+   },
+   {
+    "block": 4,
+    "start": 143.08
+   },
+   {
+    "block": 5,
+    "start": 170.9
+   },
+   {
+    "block": 6,
+    "start": 207.53
+   },
+   {
+    "block": 7,
+    "start": 243.02
+   },
+   {
+    "block": 8,
+    "start": 281.15
+   },
+   {
+    "block": 9,
+    "start": 316.11
+   },
+   {
+    "block": 10,
+    "start": 338.55
    }
   ]
  },
@@ -998,6 +1100,108 @@
    }
   ]
  },
+ "northeastern-state-university-names-shawna-phillips-as-fall-2026-outstanding-gra": {
+  "file": "northeastern-state-university-names-shawna-phillips-as-fall-2026-outstanding-gra-38457baa8d.mp3",
+  "duration": 158.45,
+  "hash": "38457baa8d9efe82e74212c5880ce47456ae4c021b099697b3790d11fe9ba6b2",
+  "segments": [
+   {
+    "block": -1,
+    "start": 0.0
+   },
+   {
+    "block": 0,
+    "start": 8.15
+   },
+   {
+    "block": 1,
+    "start": 26.1
+   },
+   {
+    "block": 2,
+    "start": 41.54
+   },
+   {
+    "block": 3,
+    "start": 51.97
+   },
+   {
+    "block": 4,
+    "start": 72.34
+   },
+   {
+    "block": 5,
+    "start": 105.73
+   },
+   {
+    "block": 6,
+    "start": 113.77
+   },
+   {
+    "block": 7,
+    "start": 132.58
+   },
+   {
+    "block": 8,
+    "start": 148.73
+   }
+  ]
+ },
+ "northeastern-state-university-ranks-no-3-in-oklahoma-for-nursing-administrative": {
+  "file": "northeastern-state-university-ranks-no-3-in-oklahoma-for-nursing-administrative-5ef208ffe7.mp3",
+  "duration": 199.95,
+  "hash": "5ef208ffe76246a2438b054d80b5ef114258e243b78e853591f0161ce39929bb",
+  "segments": [
+   {
+    "block": -1,
+    "start": 0.0
+   },
+   {
+    "block": 0,
+    "start": 8.06
+   },
+   {
+    "block": 1,
+    "start": 27.96
+   },
+   {
+    "block": 2,
+    "start": 40.67
+   },
+   {
+    "block": 3,
+    "start": 54.4
+   },
+   {
+    "block": 4,
+    "start": 62.35
+   },
+   {
+    "block": 5,
+    "start": 82.74
+   },
+   {
+    "block": 6,
+    "start": 92.98
+   },
+   {
+    "block": 7,
+    "start": 104.66
+   },
+   {
+    "block": 8,
+    "start": 121.66
+   },
+   {
+    "block": 9,
+    "start": 135.48
+   },
+   {
+    "block": 10,
+    "start": 182.38
+   }
+  ]
+ },
  "northeastern-state-university-to-honor-653-students-during-the-fall-2026-commenc": {
   "file": "northeastern-state-university-to-honor-653-students-during-the-fall-2026-commenc-d9a6b5bed9.mp3",
   "duration": 140.48,
@@ -1641,6 +1845,73 @@
    {
     "block": 7,
     "start": 116.91
+   }
+  ]
+ },
+ "rsu-hosts-paws-relax-with-karing-k9s-during-finals-week": {
+  "file": "rsu-hosts-paws-relax-with-karing-k9s-during-finals-week-7ffea4b559.mp3",
+  "duration": 196.38,
+  "hash": "7ffea4b55943e210884f32bb39ab5885c8964bf067d5206e763b1c0bfdb8a895",
+  "segments": [
+   {
+    "block": -1,
+    "start": 0.0
+   },
+   {
+    "block": 0,
+    "start": 5.44
+   },
+   {
+    "block": 1,
+    "start": 15.76
+   },
+   {
+    "block": 2,
+    "start": 38.13
+   },
+   {
+    "block": 3,
+    "start": 48.32
+   },
+   {
+    "block": 4,
+    "start": 59.49
+   },
+   {
+    "block": 5,
+    "start": 81.65
+   },
+   {
+    "block": 6,
+    "start": 90.99
+   },
+   {
+    "block": 7,
+    "start": 104.53
+   },
+   {
+    "block": 8,
+    "start": 124.28
+   },
+   {
+    "block": 9,
+    "start": 142.75
+   },
+   {
+    "block": 10,
+    "start": 151.39
+   },
+   {
+    "block": 11,
+    "start": 159.66
+   },
+   {
+    "block": 12,
+    "start": 170.45
+   },
+   {
+    "block": 13,
+    "start": 172.81
    }
   ]
  },
@@ -2853,6 +3124,49 @@
    {
     "block": 6,
     "start": 92.74
+   }
+  ]
+ },
+ "why-i-write-things-i-might-regret": {
+  "file": "why-i-write-things-i-might-regret-2372827ded.mp3",
+  "duration": 170.84,
+  "hash": "2372827ded33d6288342a05e22778d68e515d3d85481fe0911bf7d56287586b0",
+  "segments": [
+   {
+    "block": -1,
+    "start": 0.0
+   },
+   {
+    "block": 0,
+    "start": 2.51
+   },
+   {
+    "block": 1,
+    "start": 26.17
+   },
+   {
+    "block": 2,
+    "start": 58.8
+   },
+   {
+    "block": 3,
+    "start": 91.21
+   },
+   {
+    "block": 4,
+    "start": 117.3
+   },
+   {
+    "block": 5,
+    "start": 138.56
+   },
+   {
+    "block": 6,
+    "start": 157.88
+   },
+   {
+    "block": 7,
+    "start": 163.55
    }
   ]
  }

@@ -16,6 +16,7 @@
   --accent-foreground: #ffffff;
   --ring: #8b1e1e;
   --shadow-color: 20 12% 20%;
+  --drop-cap-color: #b22222; /* article drop cap — see "Drop cap" below */
 }
 
 .dark {
@@ -30,6 +31,8 @@
   --accent: #d97a56;
   --accent-foreground: #17110f;
   --ring: #e2554f;
+  /* #b22222 is too dark to read on the dark background; lift it. */
+  --drop-cap-color: #e2554f;
 }
 
 @theme inline {
@@ -161,6 +164,49 @@ html[data-text-size="lg"] .prose :where(p, li) {
 html[data-text-size="xl"] .prose :where(p, li) {
   font-size: 1.3125rem;
   line-height: 1.85;
+}
+
+/* ---------------------------------------------------------------------------
+   Drop cap
+   ---------------------------------------------------------------------------
+   The opening letter of an article's first paragraph, set large in the
+   masthead serif and sunk three lines into the text. Applied to the article
+   body through ARTICLE_PROSE_CLASS (components/article/prose.ts), so it shows
+   on story pages and draft previews and nowhere else.
+
+   ::first-letter is pure presentation: the word stays whole in the DOM, so
+   screen readers, copy-paste and search read it normally. A leading quote
+   mark or other punctuation is pulled into ::first-letter with the letter
+   (“T…), and a number works like a letter.
+
+   Browsers with `initial-letter` (Chrome/Edge 110+) size and sink the letter
+   exactly; everything else gets a float sized in em, so it follows the reader
+   text-size control and every screen width.                                 */
+
+.drop-cap > p:first-of-type::first-letter {
+  float: left;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  color: var(--drop-cap-color);
+  font-size: 5.5em;
+  line-height: 0.8;
+  margin: 0.06em 0.09em 0 0;
+}
+
+@supports (initial-letter: 3) {
+  .drop-cap > p:first-of-type::first-letter {
+    float: none;
+    initial-letter: 3;
+    font-size: inherit;
+    line-height: inherit;
+    margin: 0 0.14em 0 0;
+  }
+}
+
+@media print {
+  .drop-cap > p:first-of-type::first-letter {
+    color: inherit;
+  }
 }
 
 /* ---------------------------------------------------------------------------

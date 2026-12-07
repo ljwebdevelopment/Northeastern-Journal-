@@ -4,6 +4,8 @@ import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
+import { BackToTop } from "@/components/layout/back-to-top";
+import { SearchShortcut } from "@/components/layout/search-shortcut";
 import { siteConfig } from "@/lib/site-config";
 import { socialImage, twitterMetadata } from "@/lib/social-image";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/jsonld";
@@ -98,10 +100,12 @@ export default async function RootLayout({
             Skip to content
           </a>
           <Header nav={nav} />
-          <main id="main-content" className="flex-1">
+          <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
             {children}
           </main>
           <Footer columns={footerColumns} />
+          <BackToTop />
+          <SearchShortcut />
         </ThemeProvider>
         <Analytics />
         <script

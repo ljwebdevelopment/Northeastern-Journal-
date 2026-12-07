@@ -5,7 +5,7 @@
  * article page ever drift, previewing stops telling you anything about how the
  * piece will actually read.
  */
-export const ARTICLE_PROSE_CLASS = `prose prose-neutral dark:prose-invert mx-auto max-w-[38rem]
+export const ARTICLE_PROSE_CLASS = `drop-cap prose prose-neutral dark:prose-invert mx-auto max-w-[38rem]
   prose-headings:font-serif prose-headings:tracking-tight
   prose-h2:mt-12 prose-h2:text-2xl prose-h3:text-xl
   prose-p:text-[1.0625rem] prose-p:leading-[1.75]

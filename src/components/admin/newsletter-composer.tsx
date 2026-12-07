@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { useActionState, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -97,7 +97,9 @@ export function NewsletterComposer({
 
   /** Bumped after every successful save so the preview iframe reloads. */
   const [previewVersion, setPreviewVersion] = useState(0);
-  const savedSnapshot = useRef(snapshotOf(issue));
+  /** What the form looked like at the last successful save, for `dirty`. */
+  const [savedSnapshot, setSavedSnapshot] = useState(() => snapshotOf(issue));
+  const [handledState, setHandledState] = useState(state);
 
   const current = JSON.stringify({
     title,
@@ -107,23 +109,18 @@ export function NewsletterComposer({
     latestIds: [...latestIds].sort(),
     trendingIds: [...trendingIds].sort(),
   });
-  const dirty = current !== savedSnapshot.current;
 
-  useEffect(() => {
+  // React to each new action result once, during render rather than in an
+  // effect, so the saved snapshot and the preview reload land in the same
+  // render as the result instead of a cascading second one.
+  if (state !== handledState) {
+    setHandledState(state);
     if (state.ok && state.message) {
-      savedSnapshot.current = JSON.stringify({
-        title,
-        summary,
-        intro,
-        leadId,
-        latestIds: [...latestIds].sort(),
-        trendingIds: [...trendingIds].sort(),
-      });
+      setSavedSnapshot(current);
       setPreviewVersion((v) => v + 1);
     }
-    // Only react to a new action result, not to every keystroke.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state]);
+  }
+  const dirty = current !== savedSnapshot;
 
   // Ordered for display: newest first for the week's work, most-read first for
   // trending. `getAll` on the server reads them back in this same DOM order,

@@ -8,6 +8,7 @@ import { Menu, Search, X } from "lucide-react";
 import { siteConfig } from "@/lib/site-config";
 import type { NavItem } from "@/lib/navigation";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { Weather } from "@/components/layout/weather";
 import { cn } from "@/lib/utils";
 
 const todayLabel = () =>
@@ -28,7 +29,10 @@ export function Header({ nav }: { nav: NavItem[] }) {
 
       <div className="hidden border-b border-border/70 bg-surface-muted/60 lg:block">
         <div className="content-container flex h-8 items-center justify-between text-[11px] font-medium uppercase tracking-wide text-muted">
-          <span>{todayLabel()}</span>
+          <span className="flex items-center gap-4">
+            <span>{todayLabel()}</span>
+            <Weather className="border-l border-border pl-4" />
+          </span>
           <span>{siteConfig.tagline}</span>
         </div>
       </div>
@@ -85,6 +89,8 @@ export function Header({ nav }: { nav: NavItem[] }) {
           <Link
             href="/search"
             aria-label="Search"
+            aria-keyshortcuts="/"
+            title="Search (press /)"
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border text-foreground transition-colors hover:border-brand hover:text-brand sm:h-9 sm:w-9"
           >
             <Search className="h-4 w-4" aria-hidden="true" />
@@ -143,6 +149,7 @@ export function Header({ nav }: { nav: NavItem[] }) {
             >
               Subscribe
             </Link>
+            <Weather className="mt-3 px-2 text-xs font-medium uppercase tracking-wide text-muted" />
             <div className="mt-2 flex items-center justify-between rounded-md px-2 py-1.5 sm:hidden">
               <span className="text-sm font-medium text-muted">Appearance</span>
               <ThemeToggle />

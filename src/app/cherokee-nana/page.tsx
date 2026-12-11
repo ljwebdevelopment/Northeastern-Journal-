@@ -75,13 +75,15 @@ export default async function CherokeeNanaPage() {
       />
 
       {/* Flagship hero: portrait + featured quote */}
-      <section className="relative overflow-hidden bg-brand text-brand-foreground">
-        <div className="pointer-events-none absolute inset-0 opacity-[0.06]">
+      {/* Same seam as the author profile hero: the portrait straddles the
+          edge between the cream page and the red band (.profile-hero). */}
+      <section className="profile-hero relative overflow-hidden text-brand-foreground [--seam:12.5rem] sm:[--seam:13rem] lg:[--seam:8.5rem]">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 top-[var(--seam)] opacity-[0.06]" aria-hidden>
           <div className="absolute -left-24 -top-24 h-96 w-96 rounded-full border-[3px] border-white" />
           <div className="absolute -right-16 bottom-0 h-72 w-72 rounded-full border-[3px] border-white" />
         </div>
-        <div className="content-container relative grid gap-10 py-14 lg:grid-cols-[22rem_1fr] lg:items-center lg:py-20">
-          <div className="relative mx-auto aspect-[4/5] w-64 overflow-hidden rounded-2xl border-4 border-white/20 shadow-2xl lg:mx-0 lg:w-full">
+        <div className="content-container relative grid gap-10 pb-14 pt-8 sm:pt-10 lg:grid-cols-[22rem_1fr] lg:items-start lg:pb-20 lg:pt-12">
+          <div className="relative mx-auto aspect-[4/5] w-64 overflow-hidden rounded-2xl border-4 border-background bg-surface-muted shadow-2xl lg:mx-0 lg:w-full">
             <Image
               src={author.photo}
               alt={author.name}
@@ -91,7 +93,7 @@ export default async function CherokeeNanaPage() {
               className="object-cover"
             />
           </div>
-          <div>
+          <div className="lg:pt-[calc(var(--seam)-3rem+2.5rem)]">
             <p className="kicker-inverted">Founding Columnist &middot; Flagship Voice</p>
             <h1 className="mt-3 font-serif text-4xl font-bold sm:text-6xl">{author.name}</h1>
             <div className="mt-6 max-w-2xl">

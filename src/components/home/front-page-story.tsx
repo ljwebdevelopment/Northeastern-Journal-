@@ -7,32 +7,109 @@ import { cn, formatDate } from "@/lib/utils";
 /**
  * Story blocks for the newspaper-style front page.
  *
- * One component, several weights: the size of the headline is the only signal
- * of importance a reader needs, so the variants differ mainly in type scale
- * and in how much of the story (deck, image, excerpt) they carry.
+ * One component, several weights: headline size is the main signal of
+ * importance, and the variants differ in type scale and in how much of the
+ * story (deck, picture, excerpt) they carry.
  *
- * The headline is the link. Images link too, but are taken out of the tab
+ * The headline is the link. Pictures link too, but are taken out of the tab
  * order and hidden from screen readers, so each story is one tab stop and is
  * announced once.
  */
 
-const categoryName = (slug: string) =>
+export const categoryName = (slug: string) =>
   categories.find((c) => c.slug === slug)?.name ?? slug;
 
 export const storyHref = (article: Article) => `/article/${article.category}/${article.slug}`;
 
 /** Underline on hover and keyboard focus: quiet, but unmistakably a link. */
 export const headlineLink =
-  "decoration-1 underline-offset-[5px] hover:underline focus-visible:underline";
+  "decoration-[1.5px] underline-offset-[5px] hover:underline focus-visible:underline";
 
-export type StoryVariant = "lead" | "secondary" | "brief" | "headline";
+/** Kicker: the red section label over a headline. */
+export const kickerClass =
+  "font-sans text-[11px] font-extrabold uppercase tracking-[0.12em] text-accent";
+
+/**
+ * The Supabase source substitutes the site monogram when a story has no
+ * featured image. That's a stand-in, not a cover, so treat it as missing.
+ */
+const NO_IMAGE = new Set(["", "/logo-mark.svg"]);
+export const hasCover = (article: Article) => !NO_IMAGE.has(article.image?.trim() ?? "");
+
+/**
+ * The story's own excerpt, or failing that the first sentence of its body —
+ * never boilerplate, so no two cards say the same thing.
+ */
+export function storyDeck(article: Article): string {
+  const excerpt = article.excerpt?.trim();
+  if (excerpt) return excerpt;
+  const first = article.body?.find((p) => p.trim())?.trim() ?? "";
+  const sentence = first.match(/^.+?[.!?](?=\s|$)/)?.[0] ?? first;
+  return sentence.length > 220 ? `${sentence.slice(0, 217).trimEnd()}…` : sentence;
+}
+
+/**
+ * The story's cover picture at a fixed aspect ratio, cropped to fill. With no
+ * cover it falls back to a solid block in the masthead red carrying the
+ * section name, so the grid never shows an empty box.
+ */
+export function StoryImage({
+  article,
+  ratio,
+  sizes,
+  priority = false,
+  className,
+}: {
+  article: Article;
+  ratio: "3/2" | "1/1";
+  sizes: string;
+  priority?: boolean;
+  className?: string;
+}) {
+  const small = ratio === "1/1";
+
+  return (
+    <Link
+      href={storyHref(article)}
+      tabIndex={-1}
+      aria-hidden="true"
+      className={cn(
+        "relative block overflow-hidden bg-brand",
+        small ? "aspect-square" : "aspect-[3/2]",
+        className
+      )}
+    >
+      {hasCover(article) ? (
+        <Image
+          src={article.image}
+          alt={article.imageAlt || article.title}
+          fill
+          sizes={sizes}
+          priority={priority}
+          className="object-cover transition-transform duration-500 ease-out motion-safe:group-hover:scale-[1.03]"
+        />
+      ) : (
+        <span
+          className={cn(
+            "absolute inset-0 flex items-center justify-center p-2 text-center font-sans font-extrabold uppercase text-brand-foreground",
+            small ? "text-[8px] leading-tight tracking-[0.08em]" : "text-xs tracking-[0.18em]"
+          )}
+        >
+          {categoryName(article.category)}
+        </span>
+      )}
+    </Link>
+  );
+}
+
+export type StoryVariant = "lead" | "secondary" | "brief";
 
 export function FrontPageStory({
   article,
   byline,
   variant,
-  showImage = variant === "lead" || variant === "secondary",
   showKicker = true,
+  label,
   priority = false,
   className,
 }: {
@@ -40,79 +117,79 @@ export function FrontPageStory({
   /** Pre-resolved author names, e.g. "Jane Doe and John Roe". */
   byline?: string;
   variant: StoryVariant;
-  showImage?: boolean;
   showKicker?: boolean;
+  /** A tag beside the kicker, e.g. "Top Story". Lead only, sparingly. */
+  label?: string;
   priority?: boolean;
   className?: string;
 }) {
-  const href = storyHref(article);
   const Heading = variant === "lead" ? "h2" : "h3";
-  const deck = variant === "lead" ? article.subtitle || article.excerpt : article.excerpt;
-
-  const image = showImage && article.image && (
-    <figure className={cn(variant === "lead" ? "mt-5" : "mb-3")}>
-      <Link
-        href={href}
-        tabIndex={-1}
-        aria-hidden="true"
-        className={cn(
-          "relative block aspect-[3/2] overflow-hidden bg-surface-muted",
-          // Full-width on tablets; a wider crop keeps it from filling the screen.
-          variant === "lead" && "md:aspect-[16/9] lg:aspect-[3/2]"
-        )}
-      >
-        <Image
-          src={article.image}
-          alt={article.imageAlt}
-          fill
-          priority={priority}
-          sizes={
-            variant === "lead"
-              ? "(min-width: 1024px) 640px, 100vw"
-              : "(min-width: 1024px) 320px, (min-width: 640px) 50vw, 100vw"
-          }
-          className="object-cover"
-        />
-      </Link>
-      {variant === "lead" && article.imageCaption && (
-        <figcaption className="mt-2 text-xs leading-snug text-muted">
-          {article.imageCaption}
-        </figcaption>
-      )}
-    </figure>
-  );
+  const deck =
+    variant === "lead" ? article.subtitle?.trim() || storyDeck(article) : storyDeck(article);
 
   return (
-    <article className={cn("min-w-0", className)}>
-      {variant !== "lead" && image}
+    <article className={cn("group min-w-0", className)}>
+      {variant === "lead" ? (
+        <figure className="mb-5">
+          <StoryImage
+            article={article}
+            ratio="3/2"
+            priority={priority}
+            sizes="(min-width: 1280px) 720px, (min-width: 1024px) 60vw, 100vw"
+          />
+          {article.imageCaption && (
+            <figcaption className="mt-2 text-xs leading-snug text-muted">
+              {article.imageCaption}
+            </figcaption>
+          )}
+        </figure>
+      ) : (
+        <StoryImage
+          article={article}
+          ratio="3/2"
+          className="mb-3"
+          sizes={
+            variant === "secondary"
+              ? "(min-width: 1024px) 340px, (min-width: 640px) 50vw, 100vw"
+              : "(min-width: 1024px) 240px, (min-width: 768px) 45vw, 100vw"
+          }
+        />
+      )}
 
-      {showKicker && (
-        <p className="mb-1.5 font-sans text-[11px] font-bold uppercase tracking-[0.12em] text-accent">
-          {categoryName(article.category)}
+      {(showKicker || label) && (
+        <p className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+          {label && (
+            <span className="bg-brand px-1.5 py-0.5 font-sans text-[10px] font-extrabold uppercase tracking-[0.14em] text-brand-foreground">
+              {label}
+            </span>
+          )}
+          {showKicker && <span className={kickerClass}>{categoryName(article.category)}</span>}
         </p>
       )}
 
       <Heading
         className={cn(
-          "text-balance font-serif font-bold text-foreground",
-          variant === "lead" && "text-3xl leading-[1.08] sm:text-4xl lg:text-[2.75rem]",
-          variant === "secondary" && "text-xl leading-snug sm:text-[1.375rem]",
-          variant === "brief" && "text-lg leading-snug",
-          variant === "headline" && "text-base leading-snug"
+          "font-serif text-foreground",
+          // A balanced lead wraps into short, ragged lines; let it fill.
+          variant === "lead" ? "text-pretty" : "text-balance",
+          variant === "lead" &&
+            "text-[2.25rem] font-extrabold leading-[1.02] tracking-[-0.02em] sm:text-5xl lg:text-[3.5rem]",
+          variant === "secondary" && "text-[1.4rem] font-bold leading-[1.15] sm:text-2xl",
+          variant === "brief" && "text-[1.05rem] font-bold leading-snug"
         )}
       >
-        <Link href={href} className={headlineLink}>
+        <Link href={storyHref(article)} className={headlineLink}>
           {article.title}
         </Link>
       </Heading>
 
-      {variant !== "headline" && deck && (
+      {deck && (
         <p
           className={cn(
-            "mt-2 font-serif text-foreground/80",
-            variant === "lead" && "text-lg leading-relaxed sm:text-xl",
-            variant === "secondary" && "line-clamp-3 text-[0.95rem] leading-relaxed",
-            variant === "brief" && "line-clamp-3 text-sm leading-relaxed"
+            "font-serif text-foreground/80",
+            variant === "lead" && "mt-3 text-lg leading-relaxed sm:text-xl",
+            variant === "secondary" && "mt-2 line-clamp-3 text-[0.95rem] leading-relaxed",
+            variant === "brief" && "mt-1.5 line-clamp-2 text-sm leading-relaxed"
           )}
         >
           {deck}
@@ -120,8 +197,39 @@ export function FrontPageStory({
       )}
 
       <StoryMeta article={article} byline={byline} showReadTime={variant === "lead"} />
+    </article>
+  );
+}
 
-      {variant === "lead" && image}
+/**
+ * A headline with a small square thumbnail to its right — for the Opinion,
+ * Latest and Most Read lists and the extra stories in a section band.
+ */
+export function ThumbStory({
+  article,
+  above,
+  meta,
+  className,
+}: {
+  article: Article;
+  /** Small line over the headline: an author, a time. */
+  above?: React.ReactNode;
+  /** Small line under the headline. */
+  meta?: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <article className={cn("group flex items-start gap-3", className)}>
+      <div className="min-w-0 flex-1">
+        {above}
+        <h3 className="font-serif text-base font-bold leading-snug text-foreground">
+          <Link href={storyHref(article)} className={headlineLink}>
+            {article.title}
+          </Link>
+        </h3>
+        {meta}
+      </div>
+      <StoryImage article={article} ratio="1/1" sizes="80px" className="w-16 shrink-0 sm:w-[4.5rem]" />
     </article>
   );
 }
@@ -138,8 +246,8 @@ export function StoryMeta({
   showReadTime?: boolean;
 }) {
   return (
-    <p className="mt-2.5 font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
-      {byline && <span className="text-foreground/75">By {byline}</span>}
+    <p className="mt-2 font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
+      {byline && <span className="text-foreground/80">By {byline}</span>}
       {byline && <span aria-hidden="true"> · </span>}
       <time dateTime={article.publishedAt}>{formatDate(article.publishedAt)}</time>
       {showReadTime && article.readingMinutes ? (
@@ -153,8 +261,8 @@ export function StoryMeta({
 }
 
 /**
- * The ruled label that opens a column or a section band. A heavy rule above
- * and the name in small caps, linking to the section when there is one.
+ * The label that opens a column or a section band: a heavy black rule and the
+ * name in bold small caps, linking to the section when there is one.
  */
 export function ColumnHead({
   title,
@@ -173,11 +281,14 @@ export function ColumnHead({
   return (
     <div
       className={cn(
-        "mb-4 flex items-baseline justify-between gap-4 border-t-2 border-foreground pt-2",
+        "mb-4 flex items-baseline justify-between gap-4 border-t-4 border-foreground pt-2",
         className
       )}
     >
-      <Tag id={id} className="font-sans text-xs font-bold uppercase tracking-[0.16em] text-foreground">
+      <Tag
+        id={id}
+        className="font-sans text-[13px] font-extrabold uppercase tracking-[0.16em] text-foreground"
+      >
         {href ? (
           <Link href={href} className={headlineLink}>
             {title}
@@ -189,7 +300,7 @@ export function ColumnHead({
       {href && (
         <Link
           href={href}
-          className="font-sans text-[11px] font-semibold uppercase tracking-[0.1em] text-muted hover:text-accent hover:underline"
+          className="font-sans text-[11px] font-bold uppercase tracking-[0.1em] text-muted hover:text-accent hover:underline"
           aria-label={`More in ${title}`}
         >
           More &rsaquo;

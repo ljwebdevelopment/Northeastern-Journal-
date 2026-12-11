@@ -9,6 +9,7 @@ import { siteConfig } from "@/lib/site-config";
 import type { NavItem } from "@/lib/navigation";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { Weather } from "@/components/layout/weather";
+import { NjMark } from "@/components/layout/nj-mark";
 import { cn } from "@/lib/utils";
 
 const todayLabel = () =>
@@ -241,12 +242,18 @@ function FrontPageHeader({
 
         {/* Nameplate */}
         <div className="border-t border-foreground/80 pb-3 pt-4 text-center sm:pb-4 sm:pt-6">
-          <Link href="/" className="inline-block leading-none">
-            <span className="block font-serif text-[2.1rem] font-bold tracking-tight text-foreground sm:text-6xl lg:text-7xl">
-              Northeastern Journal
-            </span>
+          {/* Mark and name share one line at every width. The name scales
+              with the viewport on phones so the pair never wraps, down to
+              320px; the mark is sized in em to stay a touch under the
+              name's height. */}
+          <Link
+            href="/"
+            className="inline-flex items-center justify-center gap-[0.22em] whitespace-nowrap font-serif text-[clamp(1.4rem,7.6vw,2.1rem)] font-bold leading-none tracking-tight text-foreground sm:text-6xl lg:text-7xl"
+          >
+            <NjMark className="h-[0.86em] w-auto shrink-0 text-brand" />
+            <span>Northeastern Journal</span>
           </Link>
-          <p className="mt-2 font-serif text-sm italic text-muted sm:mt-3 sm:text-base">
+          <p className="mt-2 whitespace-nowrap font-serif text-[clamp(0.7rem,3.6vw,0.875rem)] italic text-muted sm:mt-3 sm:text-base">
             {siteConfig.tagline}
           </p>
         </div>

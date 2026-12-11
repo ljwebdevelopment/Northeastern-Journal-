@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { SectionHeader } from "@/components/shared/section-header";
 import { siteConfig } from "@/lib/site-config";
@@ -9,7 +8,12 @@ import { AuthorCard } from "@/components/shared/author-card";
 import {
   ColumnHead,
   FrontPageStory,
+  StoryImage,
+  StoryMeta,
+  ThumbStory,
   headlineLink,
+  kickerClass,
+  storyDeck,
   storyHref,
 } from "@/components/home/front-page-story";
 import {
@@ -157,7 +161,7 @@ export default async function HomePage() {
   const opinion = take(opinionPool, 4);
   // Latest is a timeline, not a placement: it lists the newest stories
   // whether or not they appear elsewhere on the page.
-  const latest = articles.slice(0, 7);
+  const latest = articles.slice(0, 6);
 
   const rank = (slug: CategorySlug) => {
     const i = SECTION_ORDER.indexOf(slug);
@@ -189,17 +193,23 @@ export default async function HomePage() {
       {/* ---- Above the fold ---------------------------------------------------
           Source order is lead column, briefs, rail, so on a phone the lead
           story comes first. Grid order rearranges them into three columns. */}
-      <div className="grid gap-y-10 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.35fr)_minmax(0,1.15fr)] lg:gap-y-0">
+      <div className="grid gap-y-10 md:grid-cols-2 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,2.6fr)_minmax(0,1.15fr)] lg:gap-y-0">
         <section
           aria-label="Top stories"
           className="md:col-span-2 lg:order-2 lg:col-span-1 lg:border-x lg:border-border lg:px-7"
         >
           {lead && (
-            <FrontPageStory article={lead} byline={byline(lead)} variant="lead" priority />
+            <FrontPageStory
+              article={lead}
+              byline={byline(lead)}
+              variant="lead"
+              label={lead.breaking ? "Breaking" : "Top Story"}
+              priority
+            />
           )}
 
           {secondary.length > 0 && (
-            <div className="mt-8 grid gap-8 border-t border-border pt-6 sm:grid-cols-2 sm:gap-0 sm:divide-x sm:divide-border">
+            <div className="mt-8 grid gap-8 border-t-2 border-foreground pt-6 sm:grid-cols-2 sm:gap-0 sm:divide-x sm:divide-border">
               {secondary.map((a) => (
                 <FrontPageStory
                   key={a.slug}
@@ -221,14 +231,14 @@ export default async function HomePage() {
             <h2 id="home-briefs" className="sr-only">
               More top stories
             </h2>
-            <div className="divide-y divide-border border-t-2 border-foreground md:border-t-0">
+            <div className="divide-y divide-border border-t-4 border-foreground pt-4 md:border-t-0 md:pt-0">
               {briefs.map((a) => (
                 <FrontPageStory
                   key={a.slug}
                   article={a}
                   byline={byline(a)}
                   variant="brief"
-                  className="py-5 first:pt-4 md:first:pt-0"
+                  className="py-5 first:pt-0"
                 />
               ))}
             </div>
@@ -243,18 +253,12 @@ export default async function HomePage() {
                 {opinion.map((a) => {
                   const who = byline(a);
                   return (
-                    <article key={a.slug} className="py-3.5 first:pt-0">
-                      {who && (
-                        <p className="font-sans text-[11px] font-bold uppercase tracking-[0.1em] text-accent">
-                          {who}
-                        </p>
-                      )}
-                      <h3 className="mt-1 font-serif text-[1.0625rem] font-bold leading-snug">
-                        <Link href={storyHref(a)} className={headlineLink}>
-                          {a.title}
-                        </Link>
-                      </h3>
-                    </article>
+                    <ThumbStory
+                      key={a.slug}
+                      article={a}
+                      className="py-3.5 first:pt-0"
+                      above={who && <p className={`mb-1 ${kickerClass}`}>{who}</p>}
+                    />
                   );
                 })}
               </div>
@@ -266,18 +270,17 @@ export default async function HomePage() {
             <ol className="divide-y divide-border">
               {latest.map((a) => (
                 <li key={a.slug} className="py-3 first:pt-0">
-                  <time
-                    dateTime={a.publishedAt}
-                    className="block font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-muted"
-                  >
-                    {relativeTime(a.publishedAt)}
-                  </time>
-                  <Link
-                    href={storyHref(a)}
-                    className={`mt-0.5 block font-serif text-[0.95rem] font-semibold leading-snug ${headlineLink}`}
-                  >
-                    {a.title}
-                  </Link>
+                  <ThumbStory
+                    article={a}
+                    above={
+                      <time
+                        dateTime={a.publishedAt}
+                        className="mb-0.5 block font-sans text-[11px] font-bold uppercase tracking-[0.08em] text-muted"
+                      >
+                        {relativeTime(a.publishedAt)}
+                      </time>
+                    }
+                  />
                 </li>
               ))}
             </ol>
@@ -289,9 +292,10 @@ export default async function HomePage() {
 
       {/* ---- Sections ------------------------------------------------------
           Two bands to a row on desktop, separated by a column rule: each
-          leads with one story and a picture, then a few more headlines. */}
+          leads with one story and its picture, then a few more with
+          thumbnails. */}
       {bands.length > 0 && (
-        <div className="mt-12 grid gap-y-12 lg:grid-cols-2 lg:gap-x-0 lg:gap-y-12">
+        <div className="mt-12 grid gap-y-12 lg:grid-cols-2 lg:gap-x-0">
           {bands.map(({ category, stories: [first, ...rest] }) => (
             <section
               key={category.slug}
@@ -303,34 +307,32 @@ export default async function HomePage() {
                 title={category.name}
                 href={`/category/${category.slug}`}
               />
-              <div className="grid gap-5 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-                <Link
-                  href={storyHref(first)}
-                  tabIndex={-1}
-                  aria-hidden="true"
-                  className="relative block aspect-[3/2] overflow-hidden bg-surface-muted"
-                >
-                  <Image
-                    src={first.image}
-                    alt={first.imageAlt}
-                    fill
-                    sizes="(min-width: 1024px) 220px, (min-width: 640px) 40vw, 100vw"
-                    className="object-cover"
-                  />
-                </Link>
-                <FrontPageStory
+              <article className="group grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+                <StoryImage
                   article={first}
-                  byline={byline(first)}
-                  variant="brief"
-                  showImage={false}
-                  showKicker={false}
+                  ratio="3/2"
+                  sizes="(min-width: 1024px) 220px, (min-width: 640px) 40vw, 100vw"
                 />
-              </div>
+                <div className="min-w-0">
+                  <h3 className="text-balance font-serif text-xl font-bold leading-snug text-foreground">
+                    <Link href={storyHref(first)} className={headlineLink}>
+                      {first.title}
+                    </Link>
+                  </h3>
+                  <p className="mt-1.5 line-clamp-2 font-serif text-sm leading-relaxed text-foreground/80">
+                    {storyDeck(first)}
+                  </p>
+                  <StoryMeta article={first} byline={byline(first)} />
+                </div>
+              </article>
               {rest.length > 0 && (
                 <ul className="mt-5 divide-y divide-border border-t border-border">
                   {rest.map((a) => (
                     <li key={a.slug} className="py-3">
-                      <FrontPageStory article={a} variant="headline" showKicker={false} />
+                      <ThumbStory
+                        article={a}
+                        meta={<StoryMeta article={a} byline={byline(a)} />}
+                      />
                     </li>
                   ))}
                 </ul>
@@ -344,18 +346,16 @@ export default async function HomePage() {
       {mostRead.length > 0 && (
         <section aria-labelledby="home-most-read" className="mt-12">
           <ColumnHead id="home-most-read" title="Most Read" />
-          <ol className="grid gap-y-5 sm:grid-cols-2 sm:gap-x-8 lg:grid-cols-5 lg:gap-x-0 lg:divide-x lg:divide-border">
+          <ol className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
             {mostRead.map((a, i) => (
-              <li key={a.slug} className="flex gap-3 lg:px-5 lg:first:pl-0 lg:last:pr-0">
-                <span aria-hidden="true" className="font-serif text-3xl font-bold leading-none text-accent">
+              <li key={a.slug} className="flex items-start gap-3 border-b border-border py-3">
+                <span
+                  aria-hidden="true"
+                  className="w-6 shrink-0 font-serif text-3xl font-extrabold leading-none text-accent"
+                >
                   {i + 1}
                 </span>
-                <Link
-                  href={storyHref(a)}
-                  className={`font-serif text-[0.95rem] font-semibold leading-snug ${headlineLink}`}
-                >
-                  {a.title}
-                </Link>
+                <ThumbStory article={a} className="flex-1" />
               </li>
             ))}
           </ol>

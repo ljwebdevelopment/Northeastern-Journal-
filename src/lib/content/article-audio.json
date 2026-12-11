@@ -502,6 +502,61 @@
    }
   ]
  },
+ "family-dollar-settlement": {
+  "file": "family-dollar-settlement-c358892e08.mp3",
+  "duration": 161.69,
+  "hash": "c358892e081c84a054e6756354c46180fb5998d30a41295a6bf8edc73f904788",
+  "segments": [
+   {
+    "block": -1,
+    "start": 0.0
+   },
+   {
+    "block": 0,
+    "start": 5.82
+   },
+   {
+    "block": 1,
+    "start": 20.56
+   },
+   {
+    "block": 2,
+    "start": 34.42
+   },
+   {
+    "block": 3,
+    "start": 56.02
+   },
+   {
+    "block": 4,
+    "start": 76.45
+   },
+   {
+    "block": 5,
+    "start": 88.65
+   },
+   {
+    "block": 6,
+    "start": 100.68
+   },
+   {
+    "block": 7,
+    "start": 123.56
+   },
+   {
+    "block": 8,
+    "start": 135.63
+   },
+   {
+    "block": 9,
+    "start": 144.44
+   },
+   {
+    "block": 10,
+    "start": 156.79
+   }
+  ]
+ },
  "five-brothers-answered-the-call": {
   "file": "five-brothers-answered-the-call-c365fa43a5.mp3",
   "duration": 353.74,
@@ -1488,6 +1543,69 @@
    }
   ]
  },
+ "oklahoma-health-insurance-deadline-sign-up-by-dec-15-for-jan-1-coverage": {
+  "file": "oklahoma-health-insurance-deadline-sign-up-by-dec-15-for-jan-1-coverage-45096d95fa.mp3",
+  "duration": 218.25,
+  "hash": "45096d95faaae0c2c40d29588e71df2cc50b5a0dc41a6cb47505d317aa0e5fe8",
+  "segments": [
+   {
+    "block": -1,
+    "start": 0.0
+   },
+   {
+    "block": 0,
+    "start": 6.82
+   },
+   {
+    "block": 1,
+    "start": 16.4
+   },
+   {
+    "block": 2,
+    "start": 38.83
+   },
+   {
+    "block": 3,
+    "start": 58.37
+   },
+   {
+    "block": 4,
+    "start": 78.33
+   },
+   {
+    "block": 5,
+    "start": 103.5
+   },
+   {
+    "block": 6,
+    "start": 119.67
+   },
+   {
+    "block": 7,
+    "start": 132.5
+   },
+   {
+    "block": 8,
+    "start": 149.86
+   },
+   {
+    "block": 9,
+    "start": 164.34
+   },
+   {
+    "block": 10,
+    "start": 187.65
+   },
+   {
+    "block": 11,
+    "start": 197.53
+   },
+   {
+    "block": 12,
+    "start": 213.35
+   }
+  ]
+ },
  "oklahomas-ai-workforce-plan-needs-a-front-desk-test": {
   "file": "oklahomas-ai-workforce-plan-needs-a-front-desk-test-1e17056a55.mp3",
   "duration": 297.92,
@@ -2230,6 +2348,69 @@
    {
     "block": 10,
     "start": 332.01
+   }
+  ]
+ },
+ "super-el-nino-winter-what-it-means-for-oklahoma": {
+  "file": "super-el-nino-winter-what-it-means-for-oklahoma-c0577e45e4.mp3",
+  "duration": 221.41,
+  "hash": "c0577e45e4cda52e718e73b43530248e563de1d1c3912c863ce31c7e55f58d7f",
+  "segments": [
+   {
+    "block": -1,
+    "start": 0.0
+   },
+   {
+    "block": 0,
+    "start": 3.94
+   },
+   {
+    "block": 1,
+    "start": 14.77
+   },
+   {
+    "block": 2,
+    "start": 34.65
+   },
+   {
+    "block": 3,
+    "start": 45.29
+   },
+   {
+    "block": 4,
+    "start": 64.21
+   },
+   {
+    "block": 5,
+    "start": 85.69
+   },
+   {
+    "block": 6,
+    "start": 103.99
+   },
+   {
+    "block": 7,
+    "start": 129.28
+   },
+   {
+    "block": 8,
+    "start": 143.12
+   },
+   {
+    "block": 9,
+    "start": 160.59
+   },
+   {
+    "block": 10,
+    "start": 178.46
+   },
+   {
+    "block": 11,
+    "start": 197.16
+   },
+   {
+    "block": 12,
+    "start": 217.72
    }
   ]
  },

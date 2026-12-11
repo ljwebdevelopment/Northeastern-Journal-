@@ -7,7 +7,6 @@ import { useState } from "react";
 import { Menu, Search, X } from "lucide-react";
 import { siteConfig } from "@/lib/site-config";
 import type { NavItem } from "@/lib/navigation";
-import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { Weather } from "@/components/layout/weather";
 import { NjMark } from "@/components/layout/nj-mark";
 import { cn } from "@/lib/utils";
@@ -102,9 +101,6 @@ export function Header({ nav }: { nav: NavItem[] }) {
           >
             <Search className="h-4 w-4" aria-hidden="true" />
           </Link>
-          <div className="hidden sm:block">
-            <ThemeToggle />
-          </div>
           <Link
             href="/newsletter"
             className="hidden rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-brand-foreground shadow-sm transition-opacity hover:opacity-90 lg:inline-block"
@@ -174,10 +170,6 @@ function MobileNav({
             Subscribe
           </Link>
           <Weather className="mt-3 px-2 text-xs font-medium uppercase tracking-wide text-muted" />
-          <div className="mt-2 flex items-center justify-between rounded-md px-2 py-1.5 sm:hidden">
-            <span className="text-sm font-medium text-muted">Appearance</span>
-            <ThemeToggle />
-          </div>
         </div>
       </div>
     </nav>
@@ -219,9 +211,6 @@ function FrontPageHeader({
             <Weather className="hidden md:flex" />
           </div>
           <div className="flex items-center gap-1.5 sm:gap-2">
-            <div className="hidden sm:block">
-              <ThemeToggle />
-            </div>
             <Link
               href="/newsletter"
               className="hidden rounded-sm bg-foreground px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-background transition-opacity hover:opacity-85 sm:inline-block"

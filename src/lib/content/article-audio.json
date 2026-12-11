@@ -2427,6 +2427,77 @@
    }
   ]
  },
+ "the-courtesy-we-owe-each-other": {
+  "file": "the-courtesy-we-owe-each-other-ffe15f556d.mp3",
+  "duration": 253.34,
+  "hash": "ffe15f556d6cc6c73b6ab4ca39e55b88af8b67b6f76922e8fff00cd64fe22ccf",
+  "segments": [
+   {
+    "block": -1,
+    "start": 0.0
+   },
+   {
+    "block": 0,
+    "start": 2.56
+   },
+   {
+    "block": 1,
+    "start": 14.95
+   },
+   {
+    "block": 2,
+    "start": 46.38
+   },
+   {
+    "block": 3,
+    "start": 50.15
+   },
+   {
+    "block": 4,
+    "start": 65.89
+   },
+   {
+    "block": 5,
+    "start": 74.48
+   },
+   {
+    "block": 6,
+    "start": 88.09
+   },
+   {
+    "block": 7,
+    "start": 104.14
+   },
+   {
+    "block": 8,
+    "start": 129.06
+   },
+   {
+    "block": 9,
+    "start": 161.0
+   },
+   {
+    "block": 10,
+    "start": 174.42
+   },
+   {
+    "block": 11,
+    "start": 192.37
+   },
+   {
+    "block": 12,
+    "start": 205.83
+   },
+   {
+    "block": 13,
+    "start": 213.78
+   },
+   {
+    "block": 14,
+    "start": 228.18
+   }
+  ]
+ },
  "the-first-invitation-to-claremores-new-science-building-should-come-before-it-op": {
   "file": "the-first-invitation-to-claremores-new-science-building-should-come-before-it-op-662ca8e353.mp3",
   "duration": 287.31,
@@ -3167,6 +3238,73 @@
    {
     "block": 7,
     "start": 163.55
+   }
+  ]
+ },
+ "will-the-government-shut-down": {
+  "file": "will-the-government-shut-down-6775d1f3ae.mp3",
+  "duration": 231.64,
+  "hash": "6775d1f3ae534f59acb197dda1c3aad06121c52a7102c23b58991317f5cc859e",
+  "segments": [
+   {
+    "block": -1,
+    "start": 0.0
+   },
+   {
+    "block": 0,
+    "start": 2.3
+   },
+   {
+    "block": 1,
+    "start": 16.67
+   },
+   {
+    "block": 2,
+    "start": 35.23
+   },
+   {
+    "block": 3,
+    "start": 49.05
+   },
+   {
+    "block": 4,
+    "start": 60.9
+   },
+   {
+    "block": 5,
+    "start": 77.96
+   },
+   {
+    "block": 6,
+    "start": 96.24
+   },
+   {
+    "block": 7,
+    "start": 116.82
+   },
+   {
+    "block": 8,
+    "start": 129.34
+   },
+   {
+    "block": 9,
+    "start": 145.48
+   },
+   {
+    "block": 10,
+    "start": 168.56
+   },
+   {
+    "block": 11,
+    "start": 183.57
+   },
+   {
+    "block": 12,
+    "start": 200.68
+   },
+   {
+    "block": 13,
+    "start": 224.29
    }
   ]
  }

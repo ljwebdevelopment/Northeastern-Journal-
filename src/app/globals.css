@@ -124,6 +124,15 @@
     background: var(--color-brand);
     border-radius: 999px;
   }
+  /* Profile heroes: page background down to --seam, masthead red below it,
+     with a hard edge. The portrait straddles the edge. */
+  .profile-hero {
+    background: linear-gradient(
+      to bottom,
+      var(--color-background) var(--seam, 0),
+      var(--color-brand) var(--seam, 0)
+    );
+  }
   .card-shadow {
     box-shadow: 0 1px 2px hsl(var(--shadow-color) / 0.06), 0 8px 24px -12px hsl(var(--shadow-color) / 0.18);
   }

@@ -317,15 +317,20 @@ export default async function AuthorPage({
       />
 
       {/* Hero */}
-      <header className="relative overflow-hidden bg-brand text-brand-foreground">
-        <div className="pointer-events-none absolute inset-0 opacity-[0.07]" aria-hidden>
+      {/* The red band starts partway down the portrait rather than at the
+          masthead's bottom rule, so the photograph hangs across the seam and
+          ties the cream page to the red hero instead of butting them together.
+          The seam position (--seam) is tuned per breakpoint to the portrait's
+          size; see .profile-hero in globals.css. */}
+      <header className="profile-hero relative overflow-hidden text-brand-foreground [--seam:12rem] sm:[--seam:13rem] lg:[--seam:8.5rem]">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 top-[var(--seam)] opacity-[0.07]" aria-hidden>
           <div className="absolute -left-28 -top-28 h-96 w-96 rounded-full border-[3px] border-white" />
           <div className="absolute -right-20 bottom-[-6rem] h-80 w-80 rounded-full border-[3px] border-white" />
         </div>
 
-        <div className="content-container relative grid gap-10 py-14 lg:grid-cols-[20rem_1fr] lg:items-start lg:py-20">
+        <div className="content-container relative grid gap-10 pb-14 pt-8 sm:pt-10 lg:grid-cols-[20rem_1fr] lg:items-start lg:pb-20 lg:pt-12">
           <div className="mx-auto w-56 sm:w-64 lg:mx-0 lg:w-full">
-            <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border-4 border-white/20 bg-white/10 shadow-2xl">
+            <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border-4 border-background bg-surface-muted shadow-2xl">
               <Image
                 src={author.photo}
                 alt={`Portrait of ${author.name}`}
@@ -337,7 +342,9 @@ export default async function AuthorPage({
             </div>
           </div>
 
-          <div className="min-w-0">
+          {/* On desktop the text sits beside the portrait, so drop it below
+              the seam to keep white type on red. */}
+          <div className="min-w-0 lg:pt-[calc(var(--seam)-3rem+2.5rem)]">
             <div className="flex flex-wrap items-center gap-3">
               <p className="kicker-inverted">{author.role}</p>
               {author.foundingRole && (

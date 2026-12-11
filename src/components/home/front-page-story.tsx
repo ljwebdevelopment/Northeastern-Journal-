@@ -281,7 +281,7 @@ export function ColumnHead({
   return (
     <div
       className={cn(
-        "mb-4 flex items-baseline justify-between gap-4 border-t-4 border-foreground pt-2",
+        "mb-4 flex items-baseline justify-between gap-4 border-t border-foreground/80 pt-2",
         className
       )}
     >

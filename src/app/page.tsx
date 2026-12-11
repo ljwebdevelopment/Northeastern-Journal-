@@ -209,7 +209,7 @@ export default async function HomePage() {
           )}
 
           {secondary.length > 0 && (
-            <div className="mt-8 grid gap-8 border-t-2 border-foreground pt-6 sm:grid-cols-2 sm:gap-0 sm:divide-x sm:divide-border">
+            <div className="mt-8 grid gap-8 border-t border-foreground/80 pt-6 sm:grid-cols-2 sm:gap-0 sm:divide-x sm:divide-border">
               {secondary.map((a) => (
                 <FrontPageStory
                   key={a.slug}
@@ -231,7 +231,7 @@ export default async function HomePage() {
             <h2 id="home-briefs" className="sr-only">
               More top stories
             </h2>
-            <div className="divide-y divide-border border-t-4 border-foreground pt-4 md:border-t-0 md:pt-0">
+            <div className="divide-y divide-border border-t border-foreground/80 pt-4 md:border-t-0 md:pt-0">
               {briefs.map((a) => (
                 <FrontPageStory
                   key={a.slug}
@@ -368,7 +368,7 @@ export default async function HomePage() {
       </section>
 
       {/* ---- Section index ------------------------------------------------- */}
-      <nav aria-label="All sections" className="mt-12 border-t-2 border-foreground pt-3">
+      <nav aria-label="All sections" className="mt-12 border-t border-foreground/80 pt-3">
         <h2 className="font-sans text-xs font-bold uppercase tracking-[0.16em]">Sections</h2>
         <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
           {categories

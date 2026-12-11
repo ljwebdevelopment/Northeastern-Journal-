@@ -9,7 +9,7 @@
  * Create each unit in AdSense → Ads → By ad unit → Display ads, then copy the
  * `data-ad-slot` number into the matching variable.
  */
-export const ADSENSE_CLIENT = "ca-pub-2360852530141366";
+export const ADSENSE_CLIENT = "ca-pub-4801215202346387";
 
 export const AD_SLOTS = {
   /** Tall skyscraper beside the article body. Desktop (≥1280px) only. */

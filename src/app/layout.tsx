@@ -83,6 +83,7 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        <meta name="google-adsense-account" content="ca-pub-4801215202346387" />
         {/* AdSense loader. A plain async tag (not next/script) so it is in the
             server HTML, which is where AdSense's site verification looks. */}
         <script

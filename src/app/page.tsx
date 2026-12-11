@@ -1,98 +1,86 @@
+import Image from "next/image";
 import Link from "next/link";
-import { ArticleCard } from "@/components/article/article-card";
-import { LatestTicker } from "@/components/home/latest-ticker";
 import { SectionHeader } from "@/components/shared/section-header";
 import { siteConfig } from "@/lib/site-config";
 import { AdSlot } from "@/components/shared/ad-slot";
 import { AD_SLOTS } from "@/lib/ads";
 import { NewsletterSignup } from "@/components/shared/newsletter-signup";
 import { AuthorCard } from "@/components/shared/author-card";
-import { ConversationCard } from "@/components/shared/conversation-card";
+import {
+  ColumnHead,
+  FrontPageStory,
+  headlineLink,
+  storyHref,
+} from "@/components/home/front-page-story";
 import {
   getArticles,
-  getArticlesByCategory,
-  getArticlesByRegion,
   getAuthors,
   getCategories,
-  getConversations,
   getFeaturedArticles,
   getMostReadArticles,
-  getTrendingArticles,
 } from "@/lib/content/api";
 import { isContentDegraded } from "@/lib/content/outage";
 import { ServiceNotice } from "@/components/shared/service-notice";
-import type { Article } from "@/lib/content/types";
-
-/** A numbered rail of stories — used for both Trending and Most Read. */
-function RankedRail({ title, articles }: { title: string; articles: Article[] }) {
-  return (
-    <div>
-      <SectionHeader title={title} />
-      <ol className="flex flex-col divide-y divide-border">
-        {articles.map((a, i) => (
-          <li key={a.slug} className="flex items-baseline gap-4 py-3">
-            <span className="font-serif text-2xl font-bold text-accent">
-              {String(i + 1).padStart(2, "0")}
-            </span>
-            <ArticleCard article={a} variant="compact" />
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
-}
+import type { Article, CategorySlug } from "@/lib/content/types";
+import { relativeTime } from "@/lib/utils";
 
 // Short revalidate so the outage notice retires itself once the backend
-// recovers — no redeploy needed.
+// recovers — no redeploy needed. It also keeps the "Latest" times honest.
 export const revalidate = 300;
 
+/**
+ * Sections whose writing argues or reflects rather than reports. They run in
+ * the Opinion column, not in the news slots at the top of the page, the way a
+ * printed front page keeps its op-eds off the news hole.
+ */
+const OPINION_FAMILY = new Set<CategorySlug>([
+  "opinion",
+  "editorial",
+  "essays",
+  "personal-essay",
+  "reflections",
+  "memoir",
+  "criticism",
+  "poetry",
+  "community-voices",
+]);
+
+/** Order of the section bands below the fold; unlisted sections follow. */
+const SECTION_ORDER: CategorySlug[] = [
+  "local-news",
+  "politics",
+  "education",
+  "community",
+  "culture",
+  "faith",
+  "opinion",
+  "editorial",
+  "national-news",
+  "world-news",
+];
+
+const MAX_SECTION_BANDS = 6;
+const STORIES_PER_BAND = 4;
+
 export default async function HomePage() {
-  const [
-    articles,
-    featured,
-    trending,
-    mostRead,
-    opinion,
-    community,
-    local,
-    national,
-    editorial,
-    politics,
-    authors,
-    conversations,
-    categories,
-  ] = await Promise.all([
+  const [articles, featured, mostRead, authors, categories] = await Promise.all([
     getArticles(),
     getFeaturedArticles(),
-    getTrendingArticles(),
     getMostReadArticles(),
-    getArticlesByCategory("opinion"),
-    getArticlesByCategory("community"),
-    getArticlesByRegion("local"),
-    getArticlesByRegion("national"),
-    getArticlesByCategory("editorial"),
-    getArticlesByCategory("politics"),
     getAuthors(),
-    getConversations(),
     getCategories(),
   ]);
-
-  const hero = featured[0] ?? articles[0];
-  const heroSecondary = hero
-    ? articles.filter((a) => a.slug !== hero.slug).slice(0, 4)
-    : [];
-  const authorName = (slug: string) => authors.find((a) => a.slug === slug)?.name;
 
   // The archive is unreachable, not empty. Saying "the first edition is on
   // its way" to readers who have been reading for months is worse than
   // saying nothing.
-  if (!hero && isContentDegraded()) {
+  if (articles.length === 0 && isContentDegraded()) {
     return <ServiceNotice />;
   }
 
   // Nothing published yet — a front page with no front is worse than a
   // deliberate holding page.
-  if (!hero) {
+  if (articles.length === 0) {
     return (
       <>
         <section className="content-container py-20 text-center">
@@ -129,201 +117,274 @@ export default async function HomePage() {
     );
   }
 
-  return (
-    <>
-      <LatestTicker articles={articles} />
+  // --- Bylines ---------------------------------------------------------------
 
-      {/* Hero */}
-      <section className="content-container py-10 lg:py-14">
-        {/* The front page's visible headings are story headlines, so give
-            search engines the publication name as the page's one h1. */}
-        <h1 className="sr-only">
-          {siteConfig.name} — {siteConfig.tagline}
-        </h1>
-        <p className="kicker rule-red mb-6">Today&apos;s Edition</p>
-        <div className="grid gap-8 lg:grid-cols-[2fr_1fr] lg:gap-10">
-          <ArticleCard article={hero} variant="hero" priority />
-          <div className="flex flex-col">
-            <h2 className="mb-1 font-serif text-lg font-bold text-foreground">
-              More Top Stories
-            </h2>
-            <div className="flex flex-col divide-y divide-border">
-              {heroSecondary.map((a) => (
-                <div key={a.slug} className="py-3.5 first:pt-3">
-                  <ArticleCard article={a} variant="compact" />
-                </div>
+  const nameOf = new Map(authors.map((a) => [a.slug, a.name]));
+  const byline = (article: Article) => {
+    const names = [article.authorSlug, ...(article.coAuthorSlugs ?? [])]
+      .map((slug) => nameOf.get(slug))
+      .filter((n): n is string => Boolean(n));
+    if (names.length <= 1) return names[0];
+    return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  };
+
+  // --- Story placement ---------------------------------------------------------
+  // Each story appears once in the news hole and section bands. `take` pulls
+  // the next unplaced stories from a pool and marks them placed.
+
+  const placed = new Set<string>();
+  const take = (pool: Article[], count: number) => {
+    const picked: Article[] = [];
+    for (const a of pool) {
+      if (picked.length >= count) break;
+      if (placed.has(a.slug)) continue;
+      placed.add(a.slug);
+      picked.push(a);
+    }
+    return picked;
+  };
+
+  const news = articles.filter((a) => !OPINION_FAMILY.has(a.category));
+  const opinionPool = articles.filter((a) => OPINION_FAMILY.has(a.category));
+  // A thin news week shouldn't leave holes on the front: fall back to
+  // everything, newest first.
+  const newsOrAll = news.length >= 7 ? news : articles;
+  const featuredNews = featured.filter((a) => !OPINION_FAMILY.has(a.category));
+
+  const [lead] = take([...featuredNews, ...featured, ...newsOrAll], 1);
+  const secondary = take([...featuredNews, ...newsOrAll], 2);
+  const briefs = take(newsOrAll, 4);
+  const opinion = take(opinionPool, 4);
+  // Latest is a timeline, not a placement: it lists the newest stories
+  // whether or not they appear elsewhere on the page.
+  const latest = articles.slice(0, 7);
+
+  const rank = (slug: CategorySlug) => {
+    const i = SECTION_ORDER.indexOf(slug);
+    return i === -1 ? 99 : i;
+  };
+  const bands = [...categories]
+    .sort((a, b) => rank(a.slug) - rank(b.slug))
+    .map((c) => {
+      const pool = articles.filter((a) => a.category === c.slug && !placed.has(a.slug));
+      // A band of one story looks like a mistake; leave it to the section page.
+      if (pool.length < 2) return null;
+      return { category: c, stories: take(pool, STORIES_PER_BAND) };
+    })
+    .filter((b): b is NonNullable<typeof b> => b !== null)
+    .slice(0, MAX_SECTION_BANDS);
+  // Bands sit two to a row on desktop; an odd one out would leave half a row
+  // empty with a column rule beside nothing. Its stories stay one click away
+  // in the section index at the foot of the page.
+  if (bands.length > 1 && bands.length % 2 === 1) bands.pop();
+
+  return (
+    <div className="content-container pb-6 pt-6 lg:pt-8">
+      {/* The masthead nameplate is the site header; the page's one h1 names
+          the publication for search engines and screen readers. */}
+      <h1 className="sr-only">
+        {siteConfig.name} — {siteConfig.tagline}
+      </h1>
+
+      {/* ---- Above the fold ---------------------------------------------------
+          Source order is lead column, briefs, rail, so on a phone the lead
+          story comes first. Grid order rearranges them into three columns. */}
+      <div className="grid gap-y-10 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.35fr)_minmax(0,1.15fr)] lg:gap-y-0">
+        <section
+          aria-label="Top stories"
+          className="md:col-span-2 lg:order-2 lg:col-span-1 lg:border-x lg:border-border lg:px-7"
+        >
+          {lead && (
+            <FrontPageStory article={lead} byline={byline(lead)} variant="lead" priority />
+          )}
+
+          {secondary.length > 0 && (
+            <div className="mt-8 grid gap-8 border-t border-border pt-6 sm:grid-cols-2 sm:gap-0 sm:divide-x sm:divide-border">
+              {secondary.map((a) => (
+                <FrontPageStory
+                  key={a.slug}
+                  article={a}
+                  byline={byline(a)}
+                  variant="secondary"
+                  className="sm:px-5 sm:first:pl-0 sm:last:pr-0"
+                />
               ))}
             </div>
-          </div>
-        </div>
-      </section>
+          )}
+        </section>
 
-      {/* Latest News */}
-      <section className="content-container py-10">
-        <SectionHeader
-          title="Latest News"
-          description="The most recent reporting from across the Journal."
-          href="/category/local-news"
-        />
-        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          {articles.slice(0, 8).map((a) => (
-            <ArticleCard key={a.slug} article={a} />
-          ))}
-        </div>
-      </section>
+        {briefs.length > 0 && (
+          <section
+            aria-labelledby="home-briefs"
+            className="md:border-r md:border-border md:pr-6 lg:order-1 lg:border-r-0 lg:pr-7"
+          >
+            <h2 id="home-briefs" className="sr-only">
+              More top stories
+            </h2>
+            <div className="divide-y divide-border border-t-2 border-foreground md:border-t-0">
+              {briefs.map((a) => (
+                <FrontPageStory
+                  key={a.slug}
+                  article={a}
+                  byline={byline(a)}
+                  variant="brief"
+                  className="py-5 first:pt-4 md:first:pt-0"
+                />
+              ))}
+            </div>
+          </section>
+        )}
 
-      <div className="content-container pb-10">
-        <AdSlot slot={AD_SLOTS.home} className="mx-auto max-w-4xl" />
+        <aside aria-label="Opinion and latest" className="flex flex-col gap-10 md:pl-6 lg:order-3 lg:pl-7">
+          {opinion.length > 0 && (
+            <section>
+              <ColumnHead title="Opinion" href="/category/opinion" />
+              <div className="divide-y divide-border">
+                {opinion.map((a) => {
+                  const who = byline(a);
+                  return (
+                    <article key={a.slug} className="py-3.5 first:pt-0">
+                      {who && (
+                        <p className="font-sans text-[11px] font-bold uppercase tracking-[0.1em] text-accent">
+                          {who}
+                        </p>
+                      )}
+                      <h3 className="mt-1 font-serif text-[1.0625rem] font-bold leading-snug">
+                        <Link href={storyHref(a)} className={headlineLink}>
+                          {a.title}
+                        </Link>
+                      </h3>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          <section>
+            <ColumnHead title="Latest" />
+            <ol className="divide-y divide-border">
+              {latest.map((a) => (
+                <li key={a.slug} className="py-3 first:pt-0">
+                  <time
+                    dateTime={a.publishedAt}
+                    className="block font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-muted"
+                  >
+                    {relativeTime(a.publishedAt)}
+                  </time>
+                  <Link
+                    href={storyHref(a)}
+                    className={`mt-0.5 block font-serif text-[0.95rem] font-semibold leading-snug ${headlineLink}`}
+                  >
+                    {a.title}
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </aside>
       </div>
 
-      {/* Featured Opinions */}
-      <section className="bg-surface py-10">
-        <div className="content-container">
-          <SectionHeader
-            title="Featured Opinions"
-            description="Argued perspectives from our contributors."
-            href="/category/opinion"
-          />
-          <div className="grid gap-6 lg:grid-cols-2">
-            {opinion.slice(0, 4).map((a) => (
-              <ArticleCard key={a.slug} article={a} variant="horizontal" />
-            ))}
-          </div>
-        </div>
-      </section>
+      <AdSlot slot={AD_SLOTS.home} className="mx-auto mt-12 max-w-4xl" />
 
-      {/* Civic Issues + Community */}
-      <section className="content-container grid gap-10 py-10 lg:grid-cols-2">
-        <div>
-          <SectionHeader title="Civic Issues" href="/category/politics" />
-          <div className="flex flex-col divide-y divide-border">
-            {politics.slice(0, 4).map((a) => (
-              <div key={a.slug} className="py-3 first:pt-0">
-                <ArticleCard article={a} variant="compact" />
+      {/* ---- Sections ------------------------------------------------------
+          Two bands to a row on desktop, separated by a column rule: each
+          leads with one story and a picture, then a few more headlines. */}
+      {bands.length > 0 && (
+        <div className="mt-12 grid gap-y-12 lg:grid-cols-2 lg:gap-x-0 lg:gap-y-12">
+          {bands.map(({ category, stories: [first, ...rest] }) => (
+            <section
+              key={category.slug}
+              aria-labelledby={`band-${category.slug}`}
+              className="lg:border-border lg:odd:border-r lg:odd:pr-7 lg:even:pl-7"
+            >
+              <ColumnHead
+                id={`band-${category.slug}`}
+                title={category.name}
+                href={`/category/${category.slug}`}
+              />
+              <div className="grid gap-5 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+                <Link
+                  href={storyHref(first)}
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  className="relative block aspect-[3/2] overflow-hidden bg-surface-muted"
+                >
+                  <Image
+                    src={first.image}
+                    alt={first.imageAlt}
+                    fill
+                    sizes="(min-width: 1024px) 220px, (min-width: 640px) 40vw, 100vw"
+                    className="object-cover"
+                  />
+                </Link>
+                <FrontPageStory
+                  article={first}
+                  byline={byline(first)}
+                  variant="brief"
+                  showImage={false}
+                  showKicker={false}
+                />
               </div>
-            ))}
-          </div>
-        </div>
-        <div>
-          <SectionHeader title="Community" href="/category/community" />
-          <div className="flex flex-col divide-y divide-border">
-            {community.slice(0, 4).map((a) => (
-              <div key={a.slug} className="py-3 first:pt-0">
-                <ArticleCard article={a} variant="compact" />
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Local / National */}
-      <section className="bg-surface py-10">
-        <div className="content-container grid gap-10 lg:grid-cols-2">
-          <div>
-            <SectionHeader title="Local News" href="/category/local-news" />
-            <div className="space-y-6">
-              {local.slice(0, 3).map((a) => (
-                <ArticleCard key={a.slug} article={a} variant="horizontal" />
-              ))}
-            </div>
-          </div>
-          <div>
-            <SectionHeader title="National News" href="/category/national-news" />
-            <div className="space-y-6">
-              {national.slice(0, 3).map((a) => (
-                <ArticleCard key={a.slug} article={a} variant="horizontal" />
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Editorial Picks */}
-      <section className="content-container py-10">
-        <SectionHeader
-          title="Editorial Picks"
-          description="The Journal's institutional voice."
-          href="/category/editorial"
-        />
-        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          {editorial.slice(0, 4).map((a) => (
-            <ArticleCard key={a.slug} article={a} />
+              {rest.length > 0 && (
+                <ul className="mt-5 divide-y divide-border border-t border-border">
+                  {rest.map((a) => (
+                    <li key={a.slug} className="py-3">
+                      <FrontPageStory article={a} variant="headline" showKicker={false} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
           ))}
         </div>
-      </section>
+      )}
 
-      {/* Trending / Most Read. Most Read is empty until stories have been
-          opened, so each rail carries its own half of the row and the section
-          disappears entirely rather than printing a heading over nothing. */}
-      {(trending.length > 0 || mostRead.length > 0) && (
-        <section className="bg-surface py-10">
-          <div className="content-container grid gap-10 lg:grid-cols-2">
-            {trending.length > 0 && (
-              <RankedRail title="Trending" articles={trending.slice(0, 5)} />
-            )}
-            {mostRead.length > 0 && (
-              <RankedRail title="Most Read" articles={mostRead} />
-            )}
-          </div>
+      {/* ---- Most Read: only once readers have actually read something. --- */}
+      {mostRead.length > 0 && (
+        <section aria-labelledby="home-most-read" className="mt-12">
+          <ColumnHead id="home-most-read" title="Most Read" />
+          <ol className="grid gap-y-5 sm:grid-cols-2 sm:gap-x-8 lg:grid-cols-5 lg:gap-x-0 lg:divide-x lg:divide-border">
+            {mostRead.map((a, i) => (
+              <li key={a.slug} className="flex gap-3 lg:px-5 lg:first:pl-0 lg:last:pr-0">
+                <span aria-hidden="true" className="font-serif text-3xl font-bold leading-none text-accent">
+                  {i + 1}
+                </span>
+                <Link
+                  href={storyHref(a)}
+                  className={`font-serif text-[0.95rem] font-semibold leading-snug ${headlineLink}`}
+                >
+                  {a.title}
+                </Link>
+              </li>
+            ))}
+          </ol>
         </section>
       )}
 
-      {/* Newsletter */}
-      <section className="content-container py-14">
+      {/* ---- Newsletter ---------------------------------------------------- */}
+      <section className="mt-14">
         <NewsletterSignup />
       </section>
 
-      {/* Featured Authors */}
-      <section className="bg-surface py-10">
-        <div className="content-container">
-          <SectionHeader
-            title="Featured Authors"
-            description="The voices behind the Journal."
-            href="/about"
-          />
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-            {authors.map((a) => (
-              <AuthorCard key={a.slug} author={a} />
+      {/* ---- Section index ------------------------------------------------- */}
+      <nav aria-label="All sections" className="mt-12 border-t-2 border-foreground pt-3">
+        <h2 className="font-sans text-xs font-bold uppercase tracking-[0.16em]">Sections</h2>
+        <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+          {categories
+            .filter((c) => articles.some((a) => a.category === c.slug))
+            .map((c) => (
+              <li key={c.slug}>
+                <Link
+                  href={`/category/${c.slug}`}
+                  className={`font-sans text-sm text-foreground/80 hover:text-foreground ${headlineLink}`}
+                >
+                  {c.name}
+                </Link>
+              </li>
             ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Conversations Preview */}
-      <section className="content-container py-10">
-        <SectionHeader
-          title="Conversations"
-          description="Intergenerational dialogue, point/counterpoint, and roundtables."
-          href="/conversations"
-        />
-        <div className="grid gap-8 lg:grid-cols-2">
-          {conversations.slice(0, 4).map((c) => (
-            <ConversationCard
-              key={c.slug}
-              conversation={c}
-              participantNames={c.participants.map(authorName).filter((n): n is string => Boolean(n))}
-            />
-          ))}
-        </div>
-      </section>
-
-      {/* Categories */}
-      <section className="bg-surface py-14">
-        <div className="content-container">
-          <SectionHeader title="Explore by Category" />
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
-            {categories.map((c) => (
-              <Link
-                key={c.slug}
-                href={`/category/${c.slug}`}
-                className="rounded-full border border-border px-4 py-2 text-center text-sm font-medium text-foreground/80 transition-colors hover:border-accent hover:text-accent"
-              >
-                {c.name}
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-    </>
+        </ul>
+      </nav>
+    </div>
   );
 }

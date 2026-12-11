@@ -23,6 +23,12 @@ export function Header({ nav }: { nav: NavItem[] }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
 
+  // The homepage gets a newspaper nameplate; every other page keeps the
+  // compact header below, unchanged.
+  if (pathname === "/") {
+    return <FrontPageHeader nav={nav} open={open} setOpen={setOpen} />;
+  }
+
   return (
     <header data-site-header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
       <div className="h-[3px] w-full bg-gradient-to-r from-brand via-accent to-brand" />
@@ -116,47 +122,160 @@ export function Header({ nav }: { nav: NavItem[] }) {
         </div>
       </div>
 
-      <nav
-        aria-label="Mobile primary"
-        className={cn(
-          "grid overflow-hidden border-t border-border transition-[grid-template-rows] duration-300 lg:hidden",
-          open ? "grid-rows-[1fr]" : "grid-rows-[0fr] border-t-0"
-        )}
-      >
-        <div className="min-h-0">
-          <div className="content-container flex flex-col gap-1 py-3">
-            {nav.map((item) => {
-              const active = pathname === item.href || pathname?.startsWith(`${item.href}/`);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setOpen(false)}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "rounded-md px-2 py-2.5 text-sm font-semibold",
-                    active ? "bg-surface-muted text-brand" : "text-foreground/85 hover:bg-surface-muted"
-                  )}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
+      <MobileNav nav={nav} open={open} setOpen={setOpen} pathname={pathname} />
+    </header>
+  );
+}
+
+function MobileNav({
+  nav,
+  open,
+  setOpen,
+  pathname,
+}: {
+  nav: NavItem[];
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  pathname: string | null;
+}) {
+  return (
+    <nav
+      aria-label="Mobile primary"
+      className={cn(
+        "grid overflow-hidden border-t border-border transition-[grid-template-rows] duration-300 lg:hidden",
+        open ? "grid-rows-[1fr]" : "grid-rows-[0fr] border-t-0"
+      )}
+    >
+      <div className="min-h-0">
+        <div className="content-container flex flex-col gap-1 py-3">
+          {nav.map((item) => {
+            const active = pathname === item.href || pathname?.startsWith(`${item.href}/`);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setOpen(false)}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "rounded-md px-2 py-2.5 text-sm font-semibold",
+                  active ? "bg-surface-muted text-brand" : "text-foreground/85 hover:bg-surface-muted"
+                )}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+          <Link
+            href="/newsletter"
+            onClick={() => setOpen(false)}
+            className="mt-2 rounded-full bg-brand px-4 py-2.5 text-center text-sm font-semibold text-brand-foreground"
+          >
+            Subscribe
+          </Link>
+          <Weather className="mt-3 px-2 text-xs font-medium uppercase tracking-wide text-muted" />
+          <div className="mt-2 flex items-center justify-between rounded-md px-2 py-1.5 sm:hidden">
+            <span className="text-sm font-medium text-muted">Appearance</span>
+            <ThemeToggle />
+          </div>
+        </div>
+      </div>
+    </nav>
+  );
+}
+
+/**
+ * The homepage masthead: a centered nameplate between thin rules, a dateline,
+ * and a plain row of sections — the furniture of a printed front page.
+ *
+ * It scrolls away rather than sticking: a nameplate this size pinned to the
+ * top would eat a third of a laptop screen. The tools (search, theme,
+ * subscribe, menu) and the mobile menu are the same as everywhere else.
+ */
+function FrontPageHeader({
+  nav,
+  open,
+  setOpen,
+}: {
+  nav: NavItem[];
+  open: boolean;
+  setOpen: (open: boolean | ((v: boolean) => boolean)) => void;
+}) {
+  return (
+    <header data-site-header className="border-b border-border bg-background">
+      <div className="content-container">
+        {/* Utility row */}
+        <div className="flex h-12 items-center justify-between gap-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
+          <div className="flex items-center gap-2">
+            <Link
+              href="/search"
+              aria-label="Search"
+              aria-keyshortcuts="/"
+              title="Search (press /)"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-surface-muted"
+            >
+              <Search className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            <Weather className="hidden md:flex" />
+          </div>
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="hidden sm:block">
+              <ThemeToggle />
+            </div>
             <Link
               href="/newsletter"
-              onClick={() => setOpen(false)}
-              className="mt-2 rounded-full bg-brand px-4 py-2.5 text-center text-sm font-semibold text-brand-foreground"
+              className="hidden rounded-sm bg-foreground px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-background transition-opacity hover:opacity-85 sm:inline-block"
             >
               Subscribe
             </Link>
-            <Weather className="mt-3 px-2 text-xs font-medium uppercase tracking-wide text-muted" />
-            <div className="mt-2 flex items-center justify-between rounded-md px-2 py-1.5 sm:hidden">
-              <span className="text-sm font-medium text-muted">Appearance</span>
-              <ThemeToggle />
-            </div>
+            <button
+              type="button"
+              aria-label="Toggle menu"
+              aria-expanded={open}
+              onClick={() => setOpen((v) => !v)}
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border text-foreground md:hidden"
+            >
+              {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </button>
           </div>
         </div>
-      </nav>
+
+        {/* Nameplate */}
+        <div className="border-t border-foreground/80 pb-3 pt-4 text-center sm:pb-4 sm:pt-6">
+          <Link href="/" className="inline-block leading-none">
+            <span className="block font-serif text-[2.1rem] font-bold tracking-tight text-foreground sm:text-6xl lg:text-7xl">
+              Northeastern Journal
+            </span>
+          </Link>
+          <p className="mt-2 font-serif text-sm italic text-muted sm:mt-3 sm:text-base">
+            {siteConfig.tagline}
+          </p>
+        </div>
+
+        {/* Dateline between double rules */}
+        <div className="flex items-center justify-center gap-3 border-y-[3px] border-double border-foreground/80 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-foreground/80">
+          <span>{todayLabel()}</span>
+          <span aria-hidden="true" className="hidden sm:inline">·</span>
+          <span className="hidden sm:inline">Northeastern Oklahoma</span>
+        </div>
+
+        {/* Sections */}
+        <nav aria-label="Primary" className="hidden md:block">
+          <ul className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 py-2.5 lg:gap-x-8">
+            {nav.map((item) => (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  className="font-sans text-xs font-semibold uppercase tracking-[0.1em] text-foreground/85 decoration-1 underline-offset-4 hover:text-foreground hover:underline"
+                >
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
+
+      <MobileNav nav={nav} open={open} setOpen={setOpen} pathname="/" />
     </header>
   );
 }

@@ -51,7 +51,7 @@
   --font-serif: var(--font-source-serif), Georgia, "Times New Roman", serif;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
-  --container-content: 72rem;
+  --container-content: 80rem;
 }
 
 @layer base {

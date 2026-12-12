@@ -74,7 +74,7 @@ export function StoryImage({
   className,
 }: {
   article: Article;
-  ratio: "3/2" | "1/1";
+  ratio: "3/2" | "16/9" | "1/1";
   sizes: string;
   priority?: boolean;
   className?: string;
@@ -90,7 +90,7 @@ export function StoryImage({
       className={cn(
         "relative block overflow-hidden",
         cover ? "bg-surface-muted" : "bg-brand",
-        small ? "aspect-square" : "aspect-[3/2]",
+        small ? "aspect-square" : ratio === "16/9" ? "aspect-video" : "aspect-[3/2]",
         className
       )}
     >
@@ -143,23 +143,32 @@ export function FrontPageStory({
   const deck =
     variant === "lead" ? article.subtitle?.trim() || storyDeck(article) : storyDeck(article);
 
+  const lead = variant === "lead";
+
+  // The lead puts its words first: on a phone the headline used to sit below
+  // a full-width picture, and at 1280x800 it fell below the fold entirely.
+  // Order: label, headline, deck, then the picture with its caption, then the
+  // byline — except on desktop, where the byline moves up under the deck
+  // (`lg:order-last` on the figure) so the whole text block reads together.
+  const leadFigure = lead && (
+    <figure className="mt-4 lg:order-last lg:mt-5">
+      <StoryImage
+        article={article}
+        ratio="16/9"
+        priority={priority}
+        sizes="(min-width: 1280px) 720px, (min-width: 1024px) 60vw, 100vw"
+      />
+      {article.imageCaption && (
+        <figcaption className="mt-2 text-xs leading-snug text-muted">
+          {article.imageCaption}
+        </figcaption>
+      )}
+    </figure>
+  );
+
   return (
-    <article className={cn("group min-w-0", className)}>
-      {variant === "lead" ? (
-        <figure className="mb-5">
-          <StoryImage
-            article={article}
-            ratio="3/2"
-            priority={priority}
-            sizes="(min-width: 1280px) 720px, (min-width: 1024px) 60vw, 100vw"
-          />
-          {article.imageCaption && (
-            <figcaption className="mt-2 text-xs leading-snug text-muted">
-              {article.imageCaption}
-            </figcaption>
-          )}
-        </figure>
-      ) : (
+    <article className={cn("group min-w-0", lead && "flex flex-col", className)}>
+      {!lead && (
         <StoryImage
           article={article}
           ratio="3/2"
@@ -211,7 +220,14 @@ export function FrontPageStory({
         </p>
       )}
 
-      <StoryMeta article={article} byline={byline} showReadTime={variant === "lead"} />
+      {leadFigure}
+
+      <StoryMeta
+        article={article}
+        byline={byline}
+        showReadTime={lead}
+        className={lead ? "mt-3" : undefined}
+      />
     </article>
   );
 }
@@ -257,14 +273,21 @@ export function StoryMeta({
   article,
   byline,
   showReadTime = false,
+  className,
 }: {
   article: Article;
   byline?: string;
   /** Only where there's room; in narrow columns it just adds a wrapped line. */
   showReadTime?: boolean;
+  className?: string;
 }) {
   return (
-    <p className="mt-2 font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
+    <p
+      className={cn(
+        "mt-2 font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-muted",
+        className
+      )}
+    >
       {byline && <span className="text-foreground/80">By {byline}</span>}
       {byline && <span aria-hidden="true"> · </span>}
       <time dateTime={toIsoOffset(article.publishedAt)}>{formatDate(article.publishedAt)}</time>

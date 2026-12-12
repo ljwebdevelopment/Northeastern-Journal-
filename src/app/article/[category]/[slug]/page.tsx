@@ -31,13 +31,14 @@ import { NewsletterSignup } from "@/components/shared/newsletter-signup";
 import { ARTICLE_PROSE_CLASS } from "@/components/article/prose";
 import { AdSlot } from "@/components/shared/ad-slot";
 import { AD_SLOTS } from "@/lib/ads";
-import { cn, formatDate, readingTime } from "@/lib/utils";
+import { cn, readingTime } from "@/lib/utils";
 import { formatViews } from "@/lib/format-views";
 import { ViewTracker } from "@/components/article/view-tracker";
 import { demoContentConfig } from "@/lib/content/demo-config";
 import { isContentDegraded } from "@/lib/content/outage";
 import { ServiceNotice } from "@/components/shared/service-notice";
 import { WidgetBoundary } from "@/components/shared/widget-boundary";
+import { formatDate, formatDateTime, toIsoOffset } from "@/lib/dates";
 
 /**
  * Published articles are static until something changes; `revalidateTag` in
@@ -135,11 +136,9 @@ export default async function ArticlePage({
   const minutes =
     article.readingMinutes ?? readingTime(article.body.join(" ").split(/\s+/).length);
 
-  // Only surface an "updated" line when the revision is meaningfully later
-  // than publication — a same-day typo fix isn't news.
-  const updatedLater =
-    article.updatedAt &&
-    +new Date(article.updatedAt) - +new Date(article.publishedAt) > 12 * 60 * 60 * 1000;
+  // Shown only when an editor has marked the story as updated. `updatedAt`
+  // moves on every save and view, so it says nothing to a reader.
+  const displayUpdatedAt = article.displayUpdatedAt;
 
   return (
     <article className="content-container py-8 sm:py-10">
@@ -243,7 +242,7 @@ export default async function ArticlePage({
                     </WidgetBoundary>
                   </div>
                   <p className="text-muted">
-                    <time dateTime={article.publishedAt}>
+                    <time dateTime={toIsoOffset(article.publishedAt)}>
                       {formatDate(article.publishedAt)}
                     </time>
                     {" · "}
@@ -252,6 +251,14 @@ export default async function ArticlePage({
                       <> &middot; {formatViews(article.viewCount!)} views</>
                     )}
                   </p>
+                  {displayUpdatedAt && (
+                    <p className="text-muted">
+                      Updated{" "}
+                      <time dateTime={toIsoOffset(displayUpdatedAt)}>
+                        {formatDateTime(displayUpdatedAt)}
+                      </time>
+                    </p>
+                  )}
                   <a
                     href="#comments"
                     className="mt-1 inline-block text-xs text-muted transition-colors hover:text-accent hover:underline"
@@ -298,12 +305,6 @@ export default async function ArticlePage({
           </div>
         </div>
 
-        {updatedLater && (
-          <p className="mt-3 text-xs text-muted">
-            Updated{" "}
-            <time dateTime={article.updatedAt}>{formatDate(article.updatedAt!)}</time>
-          </p>
-        )}
       </header>
 
       {/* ---------------------------------------------------------------- */}

@@ -8,6 +8,7 @@ import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { deleteArticleForm, setArticleStatusForm } from "@/app/admin/actions";
 import { cn } from "@/lib/utils";
 import type { ArticleStatus } from "@/lib/supabase/types";
+import { formatShortDate } from "@/lib/dates";
 
 export const metadata = { title: "Articles" };
 
@@ -126,7 +127,7 @@ export default async function ArticlesPage({
                 </span>
 
                 <span className="hidden w-24 shrink-0 text-right text-xs text-muted sm:block">
-                  {new Date(a.updated_at).toLocaleDateString()}
+                  {formatShortDate(a.updated_at)}
                 </span>
 
                 <div className="flex shrink-0 items-center gap-1">

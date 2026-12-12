@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/auth/roles";
 import { isResendConfigured } from "@/lib/email/resend";
 import { cn } from "@/lib/utils";
 import type { SubscriberStatus } from "@/lib/supabase/types";
+import { formatShortDate } from "@/lib/dates";
 
 export const metadata = { title: "Subscribers" };
 
@@ -117,7 +118,7 @@ export default async function SubscribersPage() {
                     <td className="px-4 py-3 text-muted">{s.frequency}</td>
                     <td className="px-4 py-3 text-muted">{s.source}</td>
                     <td className="px-4 py-3 text-muted">
-                      {new Date(s.created_at).toLocaleDateString()}
+                      {formatShortDate(s.created_at)}
                     </td>
                   </tr>
                 ))}
@@ -143,7 +144,7 @@ export default async function SubscribersPage() {
                   {s.failed > 0 && ` · ${s.failed} failed`}
                 </span>
                 <span className="text-xs text-muted">
-                  {new Date(s.created_at).toLocaleDateString()}
+                  {formatShortDate(s.created_at)}
                 </span>
               </li>
             ))}

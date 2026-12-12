@@ -6,6 +6,7 @@ import {
   XIcon,
 } from "@/components/icons/brand-icons";
 import { siteConfig } from "@/lib/site-config";
+import { siteYear } from "@/lib/dates";
 import type { NavItem } from "@/lib/navigation";
 
 export function Footer({
@@ -67,7 +68,7 @@ export function Footer({
       <div className="border-t border-border">
         <div className="content-container flex flex-col items-center justify-between gap-3 py-6 text-xs text-muted sm:flex-row">
           <p>
-            &copy; {new Date().getFullYear()} {siteConfig.name}. Independent
+            &copy; {siteYear()} {siteConfig.name}. Independent
             local journalism for northeastern Oklahoma.
           </p>
           <div className="flex gap-4">

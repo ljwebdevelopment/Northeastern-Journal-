@@ -7,6 +7,7 @@ import { isResendConfigured } from "@/lib/email/resend";
 import { cn } from "@/lib/utils";
 import { createIssueForm } from "./actions";
 import type { NewsletterIssueRow } from "@/lib/supabase/types";
+import { formatShortDate } from "@/lib/dates";
 
 export const metadata = { title: "Newsletter" };
 
@@ -153,10 +154,10 @@ export default async function NewsletterIndexPage({
                         <Send className="mr-1 inline h-3 w-3" aria-hidden="true" />
                         {issue.succeeded.toLocaleString()} delivered
                         {issue.failed > 0 && ` · ${issue.failed} failed`} ·{" "}
-                        {new Date(issue.sent_at).toLocaleDateString()}
+                        {formatShortDate(issue.sent_at)}
                       </>
                     ) : (
-                      `Started ${new Date(issue.created_at).toLocaleDateString()}`
+                      `Started ${formatShortDate(issue.created_at)}`
                     )}
                   </span>
                 </Link>

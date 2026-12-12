@@ -5,6 +5,7 @@ import { requireNewsroomUser } from "@/lib/auth/roles";
 import { CopyLink } from "@/components/admin/copy-link";
 import { MediaAltForm } from "@/components/admin/media-alt-form";
 import { Pagination } from "@/components/shared/pagination";
+import { formatShortDate } from "@/lib/dates";
 
 export const metadata = { title: "Media" };
 
@@ -109,7 +110,7 @@ export default async function MediaPage({
                         {item.file_name}
                       </p>
                       <p className="mt-0.5 text-xs text-muted">
-                        {new Date(item.created_at).toLocaleDateString()}
+                        {formatShortDate(item.created_at)}
                         {item.size_bytes && ` · ${formatBytes(item.size_bytes)}`}
                         {uploader && ` · ${uploader.full_name || uploader.email}`}
                       </p>

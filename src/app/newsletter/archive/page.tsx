@@ -5,9 +5,9 @@ import { getNewsletterIssues } from "@/lib/content/api";
 import { siteConfig } from "@/lib/site-config";
 import { breadcrumbJsonLd } from "@/lib/jsonld";
 import { Breadcrumbs } from "@/components/shared/breadcrumbs";
-import { formatDate } from "@/lib/utils";
 import { isContentDegraded } from "@/lib/content/outage";
 import { ServiceNotice } from "@/components/shared/service-notice";
+import { formatDate, toIsoOffset } from "@/lib/dates";
 
 export const metadata: Metadata = {
   title: "Newsletter Archive",
@@ -55,7 +55,7 @@ export default async function NewsletterArchivePage() {
                 </h2>
                 <p className="mt-1 text-sm text-muted">{issue.summary}</p>
               </div>
-              <time dateTime={issue.publishedAt} className="shrink-0 text-xs text-muted">
+              <time dateTime={toIsoOffset(issue.publishedAt)} className="shrink-0 text-xs text-muted">
                 {formatDate(issue.publishedAt)}
               </time>
             </Link>

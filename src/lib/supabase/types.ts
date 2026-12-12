@@ -156,6 +156,12 @@ export type ArticleRow = {
 
   view_count: number;
   like_count: number;
+  /**
+   * The "Updated" time an editor chose to show readers (migration 0021).
+   * Separate from `updated_at`, which moves on every save and every read.
+   * Absent before the migration runs; null when no update is shown.
+   */
+  display_updated_at?: string | null;
   created_at: string;
   updated_at: string;
 }

@@ -2,7 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Article } from "@/lib/content/types";
 import { categories } from "@/lib/content/data";
-import { formatDate, cn } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { formatDate, toIsoOffset } from "@/lib/dates";
 
 const categoryName = (slug: string) =>
   categories.find((c) => c.slug === slug)?.name ?? slug;
@@ -83,7 +84,7 @@ export function ArticleCard({
             {article.excerpt}
           </p>
           <time
-            dateTime={article.publishedAt}
+            dateTime={toIsoOffset(article.publishedAt)}
             className="mt-2.5 text-xs text-muted"
           >
             {formatDate(article.publishedAt)}
@@ -132,7 +133,7 @@ export function ArticleCard({
           <p className="mt-4 hidden max-w-xl text-base text-white/85 sm:line-clamp-2">
             {article.excerpt}
           </p>
-          <time dateTime={article.publishedAt} className="mt-4 block text-xs font-medium uppercase tracking-wide text-white/70">
+          <time dateTime={toIsoOffset(article.publishedAt)} className="mt-4 block text-xs font-medium uppercase tracking-wide text-white/70">
             {formatDate(article.publishedAt)}
           </time>
         </div>
@@ -162,7 +163,7 @@ export function ArticleCard({
         </Link>
       </h3>
       <p className="mt-2 line-clamp-2 text-sm text-muted">{article.excerpt}</p>
-      <time dateTime={article.publishedAt} className="mt-2.5 text-xs text-muted">
+      <time dateTime={toIsoOffset(article.publishedAt)} className="mt-2.5 text-xs text-muted">
         {formatDate(article.publishedAt)}
       </time>
     </article>

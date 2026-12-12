@@ -1,5 +1,6 @@
 import { siteConfig } from "./site-config";
 import type { Article, Author, Book, Video } from "./content/types";
+import { toIsoOffset } from "@/lib/dates";
 
 export function organizationJsonLd() {
   return {
@@ -137,8 +138,12 @@ export function articleJsonLd(
     alternativeHeadline: article.subtitle,
     description: article.metaDescription || article.excerpt,
     image: [article.image],
-    datePublished: article.publishedAt,
-    dateModified: article.updatedAt ?? article.publishedAt,
+    datePublished: toIsoOffset(article.publishedAt),
+    // The editor-set "Updated" time when there is one: it is the revision
+    // readers are told about, so it is the one search engines should see.
+    dateModified: toIsoOffset(
+      article.displayUpdatedAt ?? article.updatedAt ?? article.publishedAt
+    ),
     articleSection: article.category,
     keywords: article.tags.join(", "),
     wordCount: article.wordCount,
@@ -194,7 +199,7 @@ export function videoJsonLd(video: Video) {
     name: video.title,
     description: video.description,
     thumbnailUrl: [video.thumbnail],
-    uploadDate: video.publishedAt,
+    uploadDate: toIsoOffset(video.publishedAt),
     embedUrl: `https://www.youtube.com/embed/${video.youtubeId}`,
   };
 }
@@ -207,6 +212,6 @@ export function bookJsonLd(book: Book, authorName?: string) {
     author: authorName ? { "@type": "Person", name: authorName } : undefined,
     image: book.cover,
     description: book.synopsis,
-    datePublished: book.publishedAt,
+    datePublished: toIsoOffset(book.publishedAt),
   };
 }

@@ -9,14 +9,21 @@ import type { NavItem } from "@/lib/navigation";
 import { Weather } from "@/components/layout/weather";
 import { NjMark } from "@/components/layout/nj-mark";
 import { cn } from "@/lib/utils";
+import { formatWeekdayDate, siteDateKey } from "@/lib/dates";
+import { useClientNow } from "@/components/shared/relative-time";
 
-const todayLabel = () =>
-  new Date().toLocaleDateString("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
+/**
+ * Today's date in Oklahoma, filled in by the browser.
+ *
+ * The masthead is part of every cached page, some of them static for days,
+ * so a date rendered on the server would be whatever day the page was built,
+ * and in UTC besides. The server renders a blank of the same height instead.
+ */
+function TodayLabel() {
+  const now = useClientNow();
+  if (now === null) return <span aria-hidden="true">&nbsp;</span>;
+  return <time dateTime={siteDateKey(now)}>{formatWeekdayDate(now)}</time>;
+}
 
 export function Header({ nav }: { nav: NavItem[] }) {
   const [open, setOpen] = useState(false);
@@ -152,7 +159,7 @@ function MastheadHeader({
 
         {/* Dateline between double rules */}
         <div className="flex items-center justify-center gap-3 border-y-[3px] border-double border-foreground/80 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-foreground/80">
-          <span>{todayLabel()}</span>
+          <TodayLabel />
           <span aria-hidden="true" className="hidden sm:inline">·</span>
           <span className="hidden sm:inline">Northeastern Oklahoma</span>
         </div>

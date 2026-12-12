@@ -5,7 +5,7 @@ import { siteConfig } from "@/lib/site-config";
 import { breadcrumbJsonLd } from "@/lib/jsonld";
 import { Breadcrumbs } from "@/components/shared/breadcrumbs";
 import { NewsletterSignup } from "@/components/shared/newsletter-signup";
-import { formatDate } from "@/lib/utils";
+import { formatDate, toIsoOffset } from "@/lib/dates";
 
 export const metadata: Metadata = {
   title: "Newsletter",
@@ -61,7 +61,7 @@ export default async function NewsletterPage() {
               <p className="kicker">Issue No. {issue.issueNumber}</p>
               <h3 className="mt-1 font-serif text-lg font-bold">{issue.title}</h3>
               <p className="mt-2 line-clamp-2 text-sm text-muted">{issue.summary}</p>
-              <time dateTime={issue.publishedAt} className="mt-2 block text-xs text-muted">
+              <time dateTime={toIsoOffset(issue.publishedAt)} className="mt-2 block text-xs text-muted">
                 {formatDate(issue.publishedAt)}
               </time>
             </Link>

@@ -2,7 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Article } from "@/lib/content/types";
 import { categories } from "@/lib/content/data";
-import { cn, formatDate } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { formatDate, toIsoOffset } from "@/lib/dates";
 
 /**
  * Story blocks for the newspaper-style front page.
@@ -249,7 +250,7 @@ export function StoryMeta({
     <p className="mt-2 font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
       {byline && <span className="text-foreground/80">By {byline}</span>}
       {byline && <span aria-hidden="true"> · </span>}
-      <time dateTime={article.publishedAt}>{formatDate(article.publishedAt)}</time>
+      <time dateTime={toIsoOffset(article.publishedAt)}>{formatDate(article.publishedAt)}</time>
       {showReadTime && article.readingMinutes ? (
         <>
           <span aria-hidden="true"> · </span>

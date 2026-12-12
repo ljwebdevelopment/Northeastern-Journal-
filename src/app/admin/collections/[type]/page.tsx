@@ -11,6 +11,7 @@ import {
 } from "@/app/admin/collections/actions";
 import { COLLECTIONS, COLLECTION_TYPES, isCollectionType } from "../schema";
 import { cn } from "@/lib/utils";
+import { formatShortDate } from "@/lib/dates";
 
 export function generateStaticParams() {
   return COLLECTION_TYPES.map((type) => ({ type }));
@@ -117,7 +118,7 @@ export default async function CollectionListPage({
 
                 <span className="hidden w-24 shrink-0 text-right text-xs text-muted sm:block">
                   {item.published_at
-                    ? new Date(String(item.published_at)).toLocaleDateString()
+                    ? formatShortDate(String(item.published_at))
                     : "—"}
                 </span>
 

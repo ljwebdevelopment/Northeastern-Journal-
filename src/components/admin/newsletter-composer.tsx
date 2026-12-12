@@ -16,6 +16,7 @@ import { saveIssue } from "@/app/admin/newsletter/actions";
 import { ConfirmSubmit } from "./confirm-submit";
 import { cn } from "@/lib/utils";
 import type { ActionState } from "@/app/admin/actions";
+import { formatShortDate, formatShortDateTime } from "@/lib/dates";
 
 /**
  * The weekly newsletter composer.
@@ -164,7 +165,7 @@ export function NewsletterComposer({
           <p className="mt-1.5 text-sm text-muted">
             {sent && issue.sentAt ? (
               <>
-                Sent {new Date(issue.sentAt).toLocaleString()} ·{" "}
+                Sent {formatShortDateTime(issue.sentAt)} ·{" "}
                 {issue.succeeded.toLocaleString()} delivered
                 {issue.failed > 0 && ` · ${issue.failed} failed`}
               </>
@@ -353,7 +354,7 @@ export function NewsletterComposer({
                 <option key={a.id} value={a.id}>
                   {a.title}
                   {a.categoryName ? ` — ${a.categoryName}` : ""} (
-                  {new Date(a.publishedAt).toLocaleDateString()})
+                  {formatShortDate(a.publishedAt)})
                 </option>
               ))}
             </select>
@@ -374,7 +375,7 @@ export function NewsletterComposer({
             meta={(a) =>
               [
                 a.categoryName,
-                new Date(a.publishedAt).toLocaleDateString(),
+                formatShortDate(a.publishedAt),
                 a.authorName,
               ]
                 .filter(Boolean)

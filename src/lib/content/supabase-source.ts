@@ -40,11 +40,42 @@ import { markContentDegraded } from "./outage";
  */
 
 /**
- * `like_count` arrives with migration 0009. Requesting a column that doesn't
- * exist fails the whole query, which would empty the site of every real
- * article — so it is kept separate and dropped on the retry below. Once the
- * migration has run everywhere, it can be folded into the main list.
+ * Columns added by later migrations. Requesting a column that doesn't exist
+ * fails the whole query, which would empty the site of every real article, so
+ * each is requested separately from the base list and dropped on retry when
+ * the database says it is missing. Once a migration has run everywhere, its
+ * column can be folded into the base list.
  */
+const OPTIONAL_ARTICLE_COLUMNS = [
+  { column: "like_count", migration: "0009", without: "likes" },
+  { column: "display_updated_at", migration: "0021", without: "Updated times" },
+] as const;
+
+type OptionalArticleColumn = (typeof OPTIONAL_ARTICLE_COLUMNS)[number]["column"];
+
+const articleSelect = (optional: readonly OptionalArticleColumn[]) =>
+  [ARTICLE_SELECT_BASE.trim(), ...optional].join(", ");
+
+/**
+ * The optional column an error complains about, if any, and the list without
+ * it. Logs which migration to run.
+ */
+function dropMissingColumn(
+  message: string,
+  optional: readonly OptionalArticleColumn[]
+): OptionalArticleColumn[] | null {
+  const missing = OPTIONAL_ARTICLE_COLUMNS.find(
+    (c) => optional.includes(c.column) && message.includes(c.column)
+  );
+  if (!missing) return null;
+  console.warn(
+    `[content] ${missing.column} missing — run migration ${missing.migration}. Serving without ${missing.without}.`
+  );
+  return optional.filter((c) => c !== missing.column);
+}
+
+const ALL_OPTIONAL_COLUMNS = OPTIONAL_ARTICLE_COLUMNS.map((c) => c.column);
+
 const ARTICLE_SELECT_BASE = `
   id, slug, title, subtitle, excerpt, body_html, status, published_at, updated_at,
   featured_image_url, featured_image_alt, featured_image_caption,
@@ -56,7 +87,6 @@ const ARTICLE_SELECT_BASE = `
   article_tags(tag:tags(slug, name))
 `;
 
-const ARTICLE_SELECT = `${ARTICLE_SELECT_BASE}, like_count`;
 
 const knownCategorySlugs = new Set(fallbackCategories.map((c) => c.slug));
 
@@ -83,6 +113,7 @@ export function mapArticle(row: ArticleWithRelations): Article {
     authorSlug: row.author?.slug ?? "",
     publishedAt: row.published_at ?? row.created_at ?? new Date().toISOString(),
     updatedAt: row.updated_at ?? undefined,
+    displayUpdatedAt: row.display_updated_at ?? undefined,
     image: row.featured_image_url ?? PLACEHOLDER_IMAGE,
     imageAlt: row.featured_image_alt || row.title,
     imageCaption: row.featured_image_caption ?? undefined,
@@ -207,14 +238,16 @@ export async function fetchPublishedArticles(): Promise<Article[]> {
       .order("published_at", { ascending: false })
       .limit(500);
 
-  let { data, error } = await run(ARTICLE_SELECT);
-
-  // Migration 0009 hasn't run on this database yet. Retry without the column
-  // rather than returning nothing: a missing like count is a cosmetic gap,
-  // but an empty article list takes down the whole site.
-  if (error && /like_count/.test(error.message)) {
-    console.warn("[content] like_count missing — run migration 0009. Serving without likes.");
-    ({ data, error } = await run(ARTICLE_SELECT_BASE));
+  // A database behind on migrations: retry without each missing column
+  // rather than returning nothing. A missing like count or Updated time is a
+  // cosmetic gap; an empty article list takes down the whole site.
+  let optional: OptionalArticleColumn[] = [...ALL_OPTIONAL_COLUMNS];
+  let { data, error } = await run(articleSelect(optional));
+  for (let retries = 0; error && retries < OPTIONAL_ARTICLE_COLUMNS.length; retries++) {
+    const fewer = dropMissingColumn(error.message, optional);
+    if (!fewer) break;
+    optional = fewer;
+    ({ data, error } = await run(articleSelect(optional)));
   }
 
   if (error || !data) {
@@ -243,9 +276,9 @@ export async function fetchArticleSearch(query: string, limit = 200): Promise<Ar
   if (!supabase) return [];
 
   /*
-   * Two columns here can be absent on a database that is behind on migrations,
-   * and each fails the whole query if requested: `like_count` (0009) and
-   * `search_vector` (0013). They are independent, so this degrades in two
+   * Several columns here can be absent on a database behind on migrations,
+   * and each fails the whole query if requested: the optional columns above
+   * and `search_vector` (0013). They are independent, so this degrades in two
    * steps rather than giving up at the first error — a site missing a like
    * count should still have a working search box, and vice versa.
    */
@@ -269,20 +302,20 @@ export async function fetchArticleSearch(query: string, limit = 200): Promise<Ar
   const likeTerm = query.replace(/[%_,]/g, " ").trim();
   if (!likeTerm) return [];
 
-  let select = ARTICLE_SELECT;
+  let optional: OptionalArticleColumn[] = [...ALL_OPTIONAL_COLUMNS];
   let ranked = true;
 
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const { data, error } = await run(select, ranked);
+  for (let attempt = 0; attempt < OPTIONAL_ARTICLE_COLUMNS.length + 2; attempt++) {
+    const { data, error } = await run(articleSelect(optional), ranked);
 
     if (!error && data) {
       return withBylineExtras((data as unknown as ArticleWithRelations[]).map(mapArticle));
     }
     if (!error) return [];
 
-    if (/like_count/.test(error.message) && select !== ARTICLE_SELECT_BASE) {
-      console.warn("[content] like_count missing — run migration 0009. Searching without likes.");
-      select = ARTICLE_SELECT_BASE;
+    const fewer = dropMissingColumn(error.message, optional);
+    if (fewer) {
+      optional = fewer;
       continue;
     }
     if (/search_vector/.test(error.message) && ranked) {

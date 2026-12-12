@@ -26,10 +26,11 @@ import {
 import { isContentDegraded } from "@/lib/content/outage";
 import { ServiceNotice } from "@/components/shared/service-notice";
 import type { Article, CategorySlug } from "@/lib/content/types";
-import { relativeTime } from "@/lib/utils";
+import { RelativeTime } from "@/components/shared/relative-time";
 
 // Short revalidate so the outage notice retires itself once the backend
-// recovers — no redeploy needed. It also keeps the "Latest" times honest.
+// recovers — no redeploy needed. ("Latest" ages are computed in the browser,
+// so they don't depend on this.)
 export const revalidate = 300;
 
 /**
@@ -273,12 +274,12 @@ export default async function HomePage() {
                   <ThumbStory
                     article={a}
                     above={
-                      <time
-                        dateTime={a.publishedAt}
+                      // Relative ages are computed in the browser, never baked
+                      // into this cached page; see <RelativeTime>.
+                      <RelativeTime
+                        value={a.publishedAt}
                         className="mb-0.5 block font-sans text-[11px] font-bold uppercase tracking-[0.08em] text-muted"
-                      >
-                        {relativeTime(a.publishedAt)}
-                      </time>
+                      />
                     }
                   />
                 </li>

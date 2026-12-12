@@ -21,7 +21,7 @@ npm run dev                  # http://localhost:3000
 ```
 
 Other scripts: `npm run build`, `npm run start`, `npm run lint`,
-`npm run typecheck`. With no Supabase env vars the site boots with empty
+`npm run typecheck`, `npm test`. With no Supabase env vars the site boots with empty
 content (placeholder archive is now empty — see below) and `/admin` shows a
 setup notice. Full walkthrough: `docs/SETUP.md`.
 
@@ -99,7 +99,7 @@ which is now **empty** except for the `categories` reference list).
 | Category | `category_id` → `categories (slug, name)` | `category: CategorySlug` (union in `types.ts`; unknown slugs pass through; null → `"local-news"`) |
 | Tags | `article_tags` join → `tags (slug, name)` | `tags: string[]` (tag **slugs**) |
 | Author | `author_id` → `authors`; co-authors `article_coauthors`, featured contributors `article_mentions` (migration 0018) | `authorSlug`, `coAuthorSlugs`, `featuredAuthorSlugs` |
-| Dates | `published_at`, `scheduled_for`, `created_at`, `updated_at`, `notified_at` (timestamptz) | `publishedAt` (falls back to `created_at`, then now), `updatedAt` — ISO strings |
+| Dates | `published_at`, `scheduled_for`, `created_at`, `updated_at`, `notified_at`, `display_updated_at` (timestamptz, UTC) | `publishedAt` (falls back to `created_at`, then now), `updatedAt`, `displayUpdatedAt` — ISO strings |
 | Status | `status` enum `draft/scheduled/published/archived` (+ `in_review`, migration 0011) | — (only published + `published_at <= now()` are fetched) |
 | View count | `view_count bigint`, incremented by `increment_article_view` RPC (0005) via `POST /api/articles/[slug]/view` (fired by `ViewTracker`, deduped by sessionStorage + 6h cookie) | `viewCount` |
 | Like count | `like_count` (0009), `set_article_like` RPC via `/api/articles/[slug]/like` | `likeCount` |
@@ -110,23 +110,31 @@ Display helpers: `formatViews()` in `src/lib/format-views.ts` (1.2K / 3M).
 
 ## Dates, times and time zone
 
-- Helpers in `src/lib/utils.ts`:
-  - `formatDate(iso)` → `toLocaleDateString("en-US", { year, month: "long", day })` e.g. "December 12, 2026".
-  - `relativeTime(iso)` → "just now" / "5 minutes ago" / "3 days ago" via `Intl.RelativeTimeFormat`; past a week falls back to `formatDate`.
-- **No explicit time zone is set** on reader-facing dates. Server-rendered
-  dates (articles, cards, homepage, emails) use the server's zone — **UTC on
-  Vercel** — so a story published in the Oklahoma evening (Central time) can
-  show the next day's date. `relativeTime` is computed at render/revalidate
-  time (homepage revalidates every 300s), so it can lag.
-- Masthead dateline (`todayLabel()` in `header.tsx`) uses `new Date()` with no
-  zone in a client component: UTC on the server render, the reader's local zone
-  after hydration.
-- Email templates (`src/lib/email/templates.ts`: `longDate`, `shortDate`, article
-  announcement date) — `en-US`, no zone (UTC).
-- Admin area uses bare `toLocaleString()` / `toLocaleDateString()` (browser or
-  server default); `admin/calendar` explicitly uses `timeZone: "UTC"`.
-- The only explicit zone in the codebase is `America/Chicago` in
-  `src/lib/weather.ts` (weather API).
+- **Everything goes through `src/lib/dates.ts`**, in `America/Chicago`
+  (`SITE_TIME_ZONE`). Timestamps are stored in UTC; they are only converted
+  when shown. Never call `toLocaleDateString()` / `toLocaleTimeString()`
+  directly: `npm test` fails if anything outside the helper does.
+- Reader formats: `formatDate` ("December 11, 2026": bylines, cards,
+  archives), `formatWeekdayDate` (masthead, newsletter), `formatDateTime`
+  (the "Updated" line), `formatMonthDay` (emails), short variants for the
+  newsroom, `siteYear` (footer).
+- Machine formats: `toIsoOffset` gives "2026-12-11T23:21:00-06:00" for
+  `<time dateTime>`, JSON-LD and sitemap `lastmod`. RSS (`toUTCString`) and
+  Atom (`toISOString`) stay in GMT/UTC, the same instant.
+- **Relative times** ("13 hours ago", then the date past 24 hours) are
+  rendered by `<RelativeTime>` (`src/components/shared/relative-time.tsx`):
+  the server and cached HTML get the date, and the browser swaps in the age
+  and keeps it ticking. Used by the homepage Latest list and comments.
+- **Masthead dateline** is filled in by the browser (`TodayLabel` in
+  `header.tsx`); the server renders a blank, since the masthead is cached.
+- **Newsroom inputs** (`datetime-local` for scheduling and "Updated") are
+  entered in Central time: `toSiteInputValue` / `fromSiteInputValue`.
+- **"Updated" line:** `articles.display_updated_at` (migration 0021), set by
+  an editor in the article editor's Publishing panel. Shown under the byline
+  only when set. Not `updated_at`, which moves on every save and view.
+- The admin calendar buckets by Central day. Analytics days come from
+  Postgres `current_date` (UTC days) and are shown as plain calendar days
+  (`formatCalendarDay`).
 
 ## Images
 

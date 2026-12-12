@@ -132,7 +132,13 @@ export interface Article {
   /** Contributors tagged on the piece ("Featuring"), who are not its authors. */
   featuredAuthorSlugs?: string[];
   publishedAt: string; // ISO
+  /** Last saved (or touched by a read count). Not shown to readers. */
   updatedAt?: string;
+  /**
+   * When an editor marked the story as updated. Shown under the byline as
+   * "Updated …" only when set.
+   */
+  displayUpdatedAt?: string;
   image: string;
   imageAlt: string;
   imageCaption?: string;

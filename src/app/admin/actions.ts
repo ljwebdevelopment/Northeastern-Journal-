@@ -16,6 +16,7 @@ import {
 import { sendArticleAnnouncement } from "@/lib/email/send";
 import { emailConfig } from "@/lib/email/resend";
 import type { ArticleRow, ArticleStatus, NotifyAudience, UserRole } from "@/lib/supabase/types";
+import { formatDateTime, fromSiteInputValue } from "@/lib/dates";
 
 export interface ActionState {
   ok: boolean;
@@ -105,15 +106,15 @@ export async function saveArticle(
    *
    * A `datetime-local` input submits "2026-08-01T14:30" with no timezone, and
    * `new Date()` on the server would read that as 14:30 *server* time — UTC on
-   * Vercel. An editor in Oklahoma scheduling 2pm would publish at 9am their
-   * time. So the browser also submits `scheduled_for_iso`, an absolute
-   * timestamp it computed in the reader's own timezone, and that wins.
+   * Vercel. An editor in Oklahoma scheduling 2pm would publish at 8am their
+   * time. So the browser also submits `scheduled_for_iso`, the absolute
+   * instant read as Central time, and that wins.
    *
-   * The bare field remains the fallback for a no-JS submit, where interpreting
-   * it as server time is the only option available.
+   * The bare field remains the fallback for a no-JS submit, and is read as
+   * Central time here too.
    */
   const scheduledIso = str(formData, "scheduled_for_iso");
-  const scheduledRaw = scheduledIso || str(formData, "scheduled_for");
+  const scheduledRaw = scheduledIso || fromSiteInputValue(str(formData, "scheduled_for"));
   const scheduledFor = scheduledRaw ? new Date(scheduledRaw) : null;
   const scheduleFieldPresent = formData.has("scheduled_for");
 
@@ -293,6 +294,22 @@ export async function saveArticle(
     });
   }
 
+  // The reader-facing "Updated" time lives in its own column (migration
+  // 0021). Saved apart from the article, like the announcement audience
+  // below, so a database without the column still saves the story.
+  if (formData.has("display_updated_present")) {
+    const raw = str(formData, "display_updated_at_iso");
+    const parsed = raw ? new Date(raw) : null;
+    const displayUpdatedAt = parsed && !Number.isNaN(+parsed) ? parsed.toISOString() : null;
+    const { error: updatedError } = await supabase
+      .from("articles")
+      .update({ display_updated_at: displayUpdatedAt })
+      .eq("id", articleId);
+    if (updatedError && displayUpdatedAt) {
+      bylineNote += " Couldn't save the Updated time — run migration 0021.";
+    }
+  }
+
   refreshPublicSite();
   revalidatePath("/admin/articles");
   revalidatePath("/admin/review");
@@ -329,7 +346,7 @@ export async function saveArticle(
     status === "published"
       ? "Published"
       : status === "scheduled"
-        ? `Scheduled for ${scheduledFor?.toLocaleString()}`
+        ? `Scheduled for ${scheduledFor ? formatDateTime(scheduledFor) : ""} Central`
         : status === "archived"
           ? "Archived"
           : status === "in_review"
@@ -757,7 +774,7 @@ export async function restoreRevisionForm(formData: FormData) {
     `/admin/articles/${articleId}?notice=${encodeURIComponent(
       error
         ? friendlyDbError(error.message)
-        : `Restored the version from ${new Date(revision.created_at).toLocaleString()}. The text you replaced is still in the history.`
+        : `Restored the version from ${formatDateTime(revision.created_at)}. The text you replaced is still in the history.`
     )}`
   );
 }

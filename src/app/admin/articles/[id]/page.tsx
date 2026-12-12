@@ -72,6 +72,7 @@ export default async function EditArticlePage({
     notifyAudience: row.notify_audience ?? "author",
     notifiedAt: row.notified_at,
     updatedAt: row.updated_at,
+    displayUpdatedAt: row.display_updated_at ?? null,
     previewToken: row.preview_token,
   };
 

@@ -3,6 +3,7 @@ import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { requireNewsroomUser } from "@/lib/auth/roles";
 import { cn } from "@/lib/utils";
+import { formatMonthYear, fromSiteInputValue, siteDateKey } from "@/lib/dates";
 import type { ArticleStatus } from "@/lib/supabase/types";
 
 export const metadata = { title: "Calendar" };
@@ -23,9 +24,9 @@ const DOT: Partial<Record<ArticleStatus, string>> = {
  * has gone quiet. It reads published and scheduled dates together, because for
  * planning purposes the past and the future are the same calendar.
  *
- * Dates are rendered in UTC. A newsroom in one timezone would rather see one
- * consistent grid than have a piece scheduled for 11pm appear on the wrong day
- * depending on who is looking.
+ * Days are Central-time days, the same calendar readers see, so a piece
+ * published at 11pm lands on the day it ran rather than the next one (which
+ * is where UTC would put it), and the grid is the same whoever is looking.
  */
 export default async function CalendarPage({
   searchParams,
@@ -39,8 +40,20 @@ export default async function CalendarPage({
   if (!supabase) return null;
 
   const anchor = parseMonth(month);
-  const start = new Date(Date.UTC(anchor.year, anchor.month, 1));
-  const end = new Date(Date.UTC(anchor.year, anchor.month + 1, 1));
+  // Midnight Central at each end of the month, as instants for the query.
+  const monthStart = (year: number, month: number) => {
+    const d = new Date(Date.UTC(year, month, 1));
+    return new Date(
+      fromSiteInputValue(
+        `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-01T00:00`
+      )
+    );
+  };
+  const start = monthStart(anchor.year, anchor.month);
+  const end = monthStart(anchor.year, anchor.month + 1);
+  // The grid itself is pure calendar arithmetic, done in UTC where there is
+  // no daylight saving to trip over.
+  const gridStart = new Date(Date.UTC(anchor.year, anchor.month, 1));
 
   const { data: articles } = await supabase
     .from("articles")
@@ -58,21 +71,17 @@ export default async function CalendarPage({
     const when =
       article.status === "scheduled" ? article.scheduled_for : article.published_at;
     if (!when) continue;
-    const day = new Date(when).getUTCDate();
+    const day = Number(siteDateKey(when).slice(8, 10));
     byDay.set(day, [...(byDay.get(day) ?? []), article]);
   }
 
   const daysInMonth = new Date(Date.UTC(anchor.year, anchor.month + 1, 0)).getUTCDate();
-  const leadingBlanks = start.getUTCDay();
-  const today = new Date();
-  const isThisMonth =
-    today.getUTCFullYear() === anchor.year && today.getUTCMonth() === anchor.month;
+  const leadingBlanks = gridStart.getUTCDay();
+  const [todayYear, todayMonth, todayDay] = siteDateKey(new Date()).split("-").map(Number);
+  const isThisMonth = todayYear === anchor.year && todayMonth - 1 === anchor.month;
 
-  const label = start.toLocaleDateString(undefined, {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  // `start` is midnight Central on the 1st, so this names the right month.
+  const label = formatMonthYear(start);
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -122,7 +131,7 @@ export default async function CalendarPage({
             {Array.from({ length: daysInMonth }, (_, i) => {
               const day = i + 1;
               const entries = byDay.get(day) ?? [];
-              const isToday = isThisMonth && today.getUTCDate() === day;
+              const isToday = isThisMonth && todayDay === day;
 
               return (
                 <div key={day} className="min-h-28 bg-surface p-2">
@@ -215,13 +224,15 @@ function Key({ className, label }: { className: string; label: string }) {
 /** "2026-08" → the month it names; anything else → the current month. */
 function parseMonth(raw: string | undefined): { year: number; month: number } {
   const match = /^(\d{4})-(\d{2})$/.exec(raw ?? "");
-  const now = new Date();
-  if (!match) return { year: now.getUTCFullYear(), month: now.getUTCMonth() };
+  // This month in Oklahoma, not in UTC (which turns over at 6 or 7 p.m.).
+  const [nowYear, nowMonth] = siteDateKey(new Date()).split("-").map(Number);
+  const now = { year: nowYear, month: nowMonth - 1 };
+  if (!match) return now;
 
   const year = Number(match[1]);
   const month = Number(match[2]) - 1;
   if (month < 0 || month > 11 || year < 2000 || year > 2100) {
-    return { year: now.getUTCFullYear(), month: now.getUTCMonth() };
+    return now;
   }
   return { year, month };
 }

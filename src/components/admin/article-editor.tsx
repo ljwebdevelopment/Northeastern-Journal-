@@ -23,6 +23,12 @@ import { CopyLink } from "./copy-link";
 import { StatusBadge } from "./status-badge";
 import { autoExcerpt, htmlToText, readingMinutesFor, slugify } from "@/lib/richtext";
 import { cn } from "@/lib/utils";
+import {
+  formatDateTime,
+  formatTime,
+  fromSiteInputValue,
+  toSiteInputValue,
+} from "@/lib/dates";
 import type { ArticleStatus } from "@/lib/supabase/types";
 
 export interface EditorArticle {
@@ -57,6 +63,8 @@ export interface EditorArticle {
   notifyAudience: "author" | "all";
   notifiedAt: string | null;
   updatedAt?: string | null;
+  /** The "Updated" time shown to readers; null shows none. */
+  displayUpdatedAt?: string | null;
   /** Powers the shareable /preview/<token> link. */
   previewToken?: string | null;
 }
@@ -105,17 +113,14 @@ export function ArticleEditor({
   const [imageAlt, setImageAlt] = useState(article.featuredImageAlt);
   const [notify, setNotify] = useState(article.notifySubscribers);
   const [audience, setAudience] = useState(article.notifyAudience);
-  const [scheduledFor, setScheduledFor] = useState(
-    article.scheduledFor ? toLocalInput(article.scheduledFor) : ""
+  // Date fields are entered in Central time, the paper's clock, wherever the
+  // editor's laptop is, and sent to the server as absolute UTC instants.
+  const [scheduledFor, setScheduledFor] = useState(toSiteInputValue(article.scheduledFor));
+  const scheduledForIso = useMemo(() => fromSiteInputValue(scheduledFor), [scheduledFor]);
+  const [displayUpdated, setDisplayUpdated] = useState(
+    toSiteInputValue(article.displayUpdatedAt)
   );
-  // Absolute instant for the datetime-local value, resolved in the browser's
-  // timezone. `new Date("2026-08-01T14:30")` is local time here, which is what
-  // the editor means; the server cannot infer that on its own.
-  const scheduledForIso = useMemo(() => {
-    if (!scheduledFor) return "";
-    const parsed = new Date(scheduledFor);
-    return Number.isNaN(+parsed) ? "" : parsed.toISOString();
-  }, [scheduledFor]);
+  const displayUpdatedIso = useMemo(() => fromSiteInputValue(displayUpdated), [displayUpdated]);
   const [intent, setIntent] = useState("save");
   const [markdownMode, setMarkdownMode] = useState(false);
   const [markdown, setMarkdown] = useState(article.bodyMarkdown);
@@ -557,8 +562,8 @@ export function ArticleEditor({
             </Field>
 
             <Field
-              label="Schedule for later"
-              hint={scheduledForIso ? `Publishes ${new Date(scheduledForIso).toLocaleString()} your time.` : undefined}
+              label="Schedule for later (Central time)"
+              hint={scheduledForIso ? `Publishes ${formatDateTime(scheduledForIso)} Central.` : undefined}
             >
               <input
                 type="datetime-local"
@@ -570,13 +575,51 @@ export function ArticleEditor({
             </Field>
             {/*
               `datetime-local` submits no timezone, so the server would read it
-              as UTC and publish hours early. Send the absolute instant, resolved
-              in the editor's own timezone, and let the server prefer it.
+              as UTC and publish hours early. Send the absolute instant, read as
+              Central time, and let the server prefer it.
             */}
             <input type="hidden" name="scheduled_for_iso" value={scheduledForIso} />
             {state.errors?.scheduled_for && (
               <p className="text-xs text-brand">{state.errors.scheduled_for}</p>
             )}
+
+            <Field
+              label="Updated (Central time)"
+              hint={
+                displayUpdatedIso
+                  ? `Readers see "Updated ${formatDateTime(displayUpdatedIso)}" under the byline.`
+                  : "Optional. Set it when a published story changes in a way readers should know about."
+              }
+            >
+              <div className="flex gap-2">
+                <input
+                  type="datetime-local"
+                  aria-label="Updated time shown to readers"
+                  value={displayUpdated}
+                  onChange={(e) => setDisplayUpdated(e.target.value)}
+                  className={inputClass}
+                />
+                <button
+                  type="button"
+                  onClick={() => setDisplayUpdated(toSiteInputValue(Date.now()))}
+                  className="shrink-0 rounded-full border border-border px-3 text-xs font-semibold hover:border-brand"
+                >
+                  Now
+                </button>
+                {displayUpdated && (
+                  <button
+                    type="button"
+                    onClick={() => setDisplayUpdated("")}
+                    className="shrink-0 rounded-full px-2 text-xs font-semibold text-muted hover:text-brand"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+            </Field>
+            {/* Always sent, so clearing the field removes the line. */}
+            <input type="hidden" name="display_updated_present" value="1" />
+            <input type="hidden" name="display_updated_at_iso" value={displayUpdatedIso} />
 
             <button
               type="button"
@@ -645,7 +688,7 @@ export function ArticleEditor({
                 <span className="font-semibold">Notify subscribers</span>
                 <span className="mt-0.5 block text-xs leading-relaxed text-muted">
                   {article.notifiedAt
-                    ? `Announcement already sent ${new Date(article.notifiedAt).toLocaleString()}.`
+                    ? `Announcement already sent ${formatDateTime(article.notifiedAt)}.`
                     : "Emails readers when this publishes. Leave unchecked to publish silently."}
                 </span>
               </span>
@@ -760,7 +803,7 @@ export function ArticleEditor({
 
           {article.updatedAt && (
             <p className="px-1 text-xs text-muted">
-              Last saved {new Date(article.updatedAt).toLocaleString()}
+              Last saved {formatDateTime(article.updatedAt)}
             </p>
           )}
         </aside>
@@ -911,10 +954,7 @@ function AutosaveIndicator({
       : status.state === "error"
         ? status.message ?? "Autosave failed."
         : status.state === "saved" && status.at
-          ? `${status.savedToArticle ? "Autosaved" : "Version captured"} at ${status.at.toLocaleTimeString(
-              undefined,
-              { hour: "numeric", minute: "2-digit" }
-            )}${status.savedToArticle ? "" : " — published text is unchanged until you press Update"}`
+          ? `${status.savedToArticle ? "Autosaved" : "Version captured"} at ${formatTime(status.at)}${status.savedToArticle ? "" : " — published text is unchanged until you press Update"}`
           : null;
 
   if (!text) return null;
@@ -930,11 +970,4 @@ function AutosaveIndicator({
       {text}
     </p>
   );
-}
-
-/** `datetime-local` needs a local-time string, not an ISO/UTC one. */
-function toLocalInput(iso: string): string {
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }

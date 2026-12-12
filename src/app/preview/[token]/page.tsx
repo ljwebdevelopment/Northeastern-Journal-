@@ -6,8 +6,9 @@ import { createAdminSupabase } from "@/lib/supabase/server";
 import { hasServiceRole } from "@/lib/supabase/env";
 import { ARTICLE_PROSE_CLASS } from "@/components/article/prose";
 import { StatusBadge } from "@/components/admin/status-badge";
-import { cn, formatDate } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import type { ArticleStatus } from "@/lib/supabase/types";
+import { formatDate, formatDateTime } from "@/lib/dates";
 
 /**
  * Draft preview.
@@ -169,7 +170,7 @@ export default async function PreviewPage({
         )}
 
         <p className="mx-auto mt-12 max-w-[38rem] border-t border-border pt-6 text-xs text-muted">
-          Last edited {new Date(row.updated_at).toLocaleString()}.
+          Last edited {formatDateTime(row.updated_at)}.
         </p>
       </article>
     </div>

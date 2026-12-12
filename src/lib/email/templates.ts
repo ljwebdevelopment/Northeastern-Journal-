@@ -3,6 +3,7 @@ import "server-only";
 import { emailConfig } from "./resend";
 import { siteConfig } from "@/lib/site-config";
 import { cdnImage } from "@/lib/image-cdn";
+import { formatDate, formatMonthDay, formatWeekdayDate } from "@/lib/dates";
 
 /**
  * Hand-written email HTML.
@@ -201,11 +202,7 @@ export function articleAnnouncementEmail(
   article: ArticleAnnouncement,
   unsubscribeUrl: string
 ) {
-  const date = new Date(article.publishedAt).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
+  const date = formatDate(article.publishedAt);
 
   const byline = [
     article.authorName ? `By ${escapeHtml(article.authorName)}` : null,
@@ -293,16 +290,9 @@ export interface NewsletterIssueView {
   trending: NewsletterItemView[];
 }
 
-const longDate = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-US", {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
+const longDate = formatWeekdayDate;
 
-const shortDate = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+const shortDate = formatMonthDay;
 
 /** A ruled small-caps heading that opens each section. */
 const sectionHeading = (label: string) => `

@@ -4,6 +4,7 @@ import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { InviteForm } from "@/components/admin/invite-form";
 import { revokeTeamMemberForm, updateTeamRoleForm } from "@/app/admin/actions";
 import type { UserRole } from "@/lib/supabase/types";
+import { formatShortDate } from "@/lib/dates";
 
 export const metadata = { title: "Team" };
 
@@ -66,7 +67,7 @@ export default async function TeamPage({
                   <p className="truncate text-xs text-muted">
                     {entry.email} ·{" "}
                     {entry.accepted_at
-                      ? `joined ${new Date(entry.accepted_at).toLocaleDateString()}`
+                      ? `joined ${formatShortDate(entry.accepted_at)}`
                       : "invitation pending first sign-in"}
                   </p>
                 </div>

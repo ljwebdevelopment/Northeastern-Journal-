@@ -6,9 +6,10 @@ import { siteConfig } from "@/lib/site-config";
 import { socialImage, twitterMetadata } from "@/lib/social-image";
 import { breadcrumbJsonLd } from "@/lib/jsonld";
 import { Breadcrumbs } from "@/components/shared/breadcrumbs";
-import { formatDate, cn } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { isContentDegraded } from "@/lib/content/outage";
 import { ServiceNotice } from "@/components/shared/service-notice";
+import { formatDate, toIsoOffset } from "@/lib/dates";
 
 export async function generateStaticParams() {
   const conversations = await getConversations();
@@ -105,7 +106,7 @@ export default async function ConversationPage({
           </h1>
           <p className="mt-3 text-sm font-medium text-white/80">
             {speakers.filter(Boolean).map((s) => s!.name).join(" & ")} &middot;{" "}
-            <time dateTime={conversation.publishedAt}>{formatDate(conversation.publishedAt)}</time>
+            <time dateTime={toIsoOffset(conversation.publishedAt)}>{formatDate(conversation.publishedAt)}</time>
           </p>
         </div>
       </div>

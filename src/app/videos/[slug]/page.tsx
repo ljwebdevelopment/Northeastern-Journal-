@@ -6,9 +6,9 @@ import { socialImage, twitterMetadata } from "@/lib/social-image";
 import { breadcrumbJsonLd, videoJsonLd } from "@/lib/jsonld";
 import { Breadcrumbs } from "@/components/shared/breadcrumbs";
 import { VideoCard } from "@/components/shared/video-card";
-import { formatDate } from "@/lib/utils";
 import { isContentDegraded } from "@/lib/content/outage";
 import { ServiceNotice } from "@/components/shared/service-notice";
+import { formatDate, toIsoOffset } from "@/lib/dates";
 
 export async function generateStaticParams() {
   const videos = await getVideos();
@@ -84,7 +84,7 @@ export default async function VideoPage({
         {video.playlist && <p className="kicker mt-6">{video.playlist}</p>}
         <h1 className="mt-2 font-serif text-3xl font-bold sm:text-4xl">{video.title}</h1>
         <p className="mt-2 text-sm text-muted">
-          <time dateTime={video.publishedAt}>{formatDate(video.publishedAt)}</time>
+          <time dateTime={toIsoOffset(video.publishedAt)}>{formatDate(video.publishedAt)}</time>
         </p>
         <p className="mt-4 text-base leading-relaxed text-foreground/90">{video.description}</p>
       </div>

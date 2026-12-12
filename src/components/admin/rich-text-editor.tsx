@@ -64,7 +64,7 @@ export function RichTextEditor({
     editorProps: {
       attributes: {
         class:
-          "prose prose-neutral dark:prose-invert max-w-none min-h-[28rem] px-4 py-4 focus:outline-none prose-headings:font-serif prose-p:leading-relaxed",
+          "prose prose-neutral dark:prose-invert max-w-none break-words min-h-[28rem] px-4 py-4 focus:outline-none prose-headings:font-serif prose-p:leading-relaxed",
       },
     },
     onUpdate: ({ editor: e }) => onChange(e.getHTML()),

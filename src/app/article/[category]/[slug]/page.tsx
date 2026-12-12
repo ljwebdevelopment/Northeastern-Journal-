@@ -207,8 +207,6 @@ export default async function ArticlePage({
           </p>
         )}
 
-        <p className="mt-4 text-lg leading-relaxed text-muted">{article.excerpt}</p>
-
         <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-y border-border py-4">
           <div className="flex items-start gap-3">
             {author && (

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SectionHeader } from "@/components/shared/section-header";
 import { siteConfig } from "@/lib/site-config";
+import { formatMonthDay, toIsoOffset } from "@/lib/dates";
 import { AdSlot } from "@/components/shared/ad-slot";
 import { AD_SLOTS } from "@/lib/ads";
 import { NewsletterSignup } from "@/components/shared/newsletter-signup";
@@ -28,7 +29,7 @@ import { isContentDegraded } from "@/lib/content/outage";
 import { ServiceNotice } from "@/components/shared/service-notice";
 import type { Article, CategorySlug } from "@/lib/content/types";
 import { RelativeTime } from "@/components/shared/relative-time";
-import { sectionBlockPool } from "@/lib/content/homepage-sections";
+import { pickMostRead, sectionBlockPool } from "@/lib/content/homepage-sections";
 import { SECTION_SLUGS } from "@/lib/content/sections";
 
 // Short revalidate so the outage notice retires itself once the backend
@@ -44,10 +45,12 @@ const STORIES_PER_BAND = 4;
 const MIN_STORIES_PER_BAND = 2;
 
 export default async function HomePage() {
-  const [articles, featured, mostRead, authors, categories] = await Promise.all([
+  const { mostReadDays, mostReadFallbackDays } = siteConfig.homepage;
+  const [articles, featured, readRecent, readFallback, authors, categories] = await Promise.all([
     getArticles(),
     getFeaturedArticles(),
-    getMostReadArticles(),
+    getMostReadArticles(mostReadDays),
+    getMostReadArticles(mostReadFallbackDays),
     getAuthors(),
     getCategories(),
   ]);
@@ -143,6 +146,9 @@ export default async function HomePage() {
   // Latest is a timeline, not a placement: it lists the newest stories
   // whether or not they appear elsewhere on the page.
   const latest = articles.slice(0, 6);
+  // Ranked by recent reads, never press releases or the lead itself, and 3
+  // or 6 long so the grid fills evenly.
+  const mostRead = pickMostRead(readRecent, readFallback, new Set(lead ? [lead.slug] : []));
 
   // The page is cached for `revalidate` seconds, so the 30-day cutoff can be
   // up to that much stale; harmless at day scale.
@@ -338,7 +344,9 @@ export default async function HomePage() {
       {mostRead.length > 0 && (
         <section aria-labelledby="home-most-read" className="mt-12">
           <ColumnHead id="home-most-read" title="Most Read" />
-          <ol className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
+          <ol
+            className={`grid gap-x-8 ${mostRead.length === 6 ? "sm:grid-cols-2 lg:grid-cols-3" : "lg:grid-cols-3"}`}
+          >
             {mostRead.map((a, i) => (
               <li key={a.slug} className="flex items-start gap-3 border-b border-border py-3">
                 <span
@@ -347,7 +355,15 @@ export default async function HomePage() {
                 >
                   {i + 1}
                 </span>
-                <ThumbStory article={a} className="flex-1" />
+                <ThumbStory
+                  article={a}
+                  className="flex-1"
+                  meta={
+                    <p className="mt-1 font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
+                      <time dateTime={toIsoOffset(a.publishedAt)}>{formatMonthDay(a.publishedAt)}</time>
+                    </p>
+                  }
+                />
               </li>
             ))}
           </ol>

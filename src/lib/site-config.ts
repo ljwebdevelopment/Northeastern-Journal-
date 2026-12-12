@@ -56,6 +56,10 @@ export const siteConfig = {
      */
     newsOnlySections: ["local-news", "politics", "education"],
     newsOnlyTypes: ["news"],
+    /** Most Read ranks by reads over this many days… */
+    mostReadDays: 7,
+    /** …or over this many, when the shorter window yields fewer than 5 stories. */
+    mostReadFallbackDays: 14,
   },
   /**
    * Fallback navigation, used only before anything is published. Every entry

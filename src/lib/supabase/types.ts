@@ -468,6 +468,11 @@ export interface Database {
       is_staff: { Args: Record<string, never>; Returns: boolean };
       can_write: { Args: Record<string, never>; Returns: boolean };
       increment_article_view: { Args: { article_slug: string }; Returns: number | null };
+      /** Migration 0024. Slugs only, ranked; no counts. */
+      most_read_recent: {
+        Args: { days?: number; max_items?: number };
+        Returns: { slug: string }[];
+      };
       set_article_like: {
         Args: { article_slug: string; liked: boolean };
         Returns: number | null;

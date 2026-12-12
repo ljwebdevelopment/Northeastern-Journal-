@@ -371,6 +371,25 @@ export async function fetchAuthors(): Promise<Author[]> {
   return data.map(mapAuthor);
 }
 
+/**
+ * Published article slugs ranked by reads over the last `days` days
+ * (migration 0024). Null when the function isn't there yet, so the caller
+ * can fall back to lifetime counts instead of showing nothing.
+ */
+export async function fetchMostReadSlugs(days: number, maxItems = 20): Promise<string[] | null> {
+  const supabase = createPublicSupabase();
+  if (!supabase) return null;
+  const { data, error } = await supabase.rpc("most_read_recent", {
+    days,
+    max_items: maxItems,
+  });
+  if (error || !data) {
+    if (error) console.warn("[content] most_read_recent unavailable — run migration 0024.", error.message);
+    return null;
+  }
+  return data.map((r) => r.slug);
+}
+
 export async function fetchCategories(): Promise<Category[]> {
   const supabase = createPublicSupabase();
   if (!supabase) return [];

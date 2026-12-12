@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sectionBlockPool } from "../src/lib/content/homepage-sections.ts";
+import { pickMostRead, sectionBlockPool } from "../src/lib/content/homepage-sections.ts";
 
 const NOW = Date.parse("2026-12-12T12:00:00Z");
 const daysAgo = (n) => new Date(NOW - n * 86_400_000).toISOString();
@@ -44,4 +44,28 @@ test("other sections keep any type, but still only recent stories", () => {
 test("the limit is exactly the configured number of days", () => {
   const edge = [story("day-30", "faith", "opinion", 30), story("day-31", "faith", "opinion", 31)];
   assert.deepEqual(sectionBlockPool(edge, "faith", rules, NOW).map((a) => a.slug), ["day-30"]);
+});
+
+const read = (slug, contentType = "opinion") => ({ slug, contentType });
+const many = (n, prefix) => Array.from({ length: n }, (_, i) => read(`${prefix}${i}`));
+
+test("Most Read leaves out press releases and the lead story", () => {
+  const recent = [read("release", "press"), read("lead", "news"), ...many(6, "r")];
+  const out = pickMostRead(recent, [], new Set(["lead"]));
+  assert.deepEqual(out.map((a) => a.slug), ["r0", "r1", "r2", "r3", "r4", "r5"]);
+});
+
+test("Most Read rounds down to 3 or 6, never 5", () => {
+  assert.equal(pickMostRead(many(5, "r"), many(5, "f"), new Set()).length, 3);
+  assert.equal(pickMostRead(many(7, "r"), [], new Set()).length, 6);
+});
+
+test("Most Read falls back to the longer window below 5 items", () => {
+  const out = pickMostRead(many(4, "r"), many(8, "f"), new Set());
+  assert.equal(out[0].slug, "f0");
+  assert.equal(out.length, 6);
+});
+
+test("Most Read hides itself with fewer than 3 items", () => {
+  assert.equal(pickMostRead(many(2, "r"), many(2, "f"), new Set()).length, 0);
 });

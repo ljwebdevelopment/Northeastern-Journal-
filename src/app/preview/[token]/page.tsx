@@ -127,10 +127,6 @@ export default async function PreviewPage({
             </p>
           )}
 
-          {row.excerpt && (
-            <p className="mt-4 text-lg leading-relaxed text-muted">{row.excerpt}</p>
-          )}
-
           <div className="mt-7 flex flex-wrap items-center gap-3 border-y border-border py-4 text-sm">
             {author && (
               <>

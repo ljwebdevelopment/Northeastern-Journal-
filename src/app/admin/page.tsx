@@ -15,6 +15,7 @@ import { isResendConfigured } from "@/lib/email/resend";
 import { cn } from "@/lib/utils";
 import type { ArticleStatus } from "@/lib/supabase/types";
 import { formatShortDate } from "@/lib/dates";
+import { formatViews } from "@/lib/format-views";
 
 export const metadata = { title: "Dashboard" };
 
@@ -25,13 +26,20 @@ export default async function AdminDashboard() {
 
   const isAdmin = user.profile.role === "admin";
 
-  const [{ data: recent }, counts, subscriberCount, { data: lastSend }, letterCount] =
+  const [{ data: recent }, { data: viewed }, counts, subscriberCount, { data: lastSend }, letterCount] =
     await Promise.all([
       supabase
         .from("articles")
         .select("id, title, status, published_at, scheduled_for, updated_at")
         .order("updated_at", { ascending: false })
         .limit(8),
+      // Every published article with its lifetime reads, newest upload first.
+      supabase
+        .from("articles")
+        .select("id, title, published_at, view_count")
+        .eq("status", "published")
+        .order("published_at", { ascending: false, nullsFirst: false })
+        .limit(500),
       countsByStatus(supabase),
       isAdmin ? confirmedSubscribers(supabase) : Promise.resolve(0),
       isAdmin
@@ -157,6 +165,39 @@ export default async function AdminDashboard() {
           </div>
         )}
       </section>
+
+      {viewed && viewed.length > 0 && (
+        <section className="mt-10">
+          <div className="flex items-end justify-between">
+            <h2 className="font-serif text-xl font-bold">Views by article</h2>
+            <span className="text-xs text-muted">Newest first</span>
+          </div>
+          <div className="mt-4 max-h-[32rem] overflow-y-auto rounded-xl border border-border bg-surface">
+            <ul className="divide-y divide-border">
+              {viewed.map((a) => (
+                <li key={a.id}>
+                  <Link
+                    href={`/admin/articles/${a.id}`}
+                    className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-muted/60"
+                  >
+                    <span className="min-w-0 flex-1 truncate font-medium">{a.title}</span>
+                    <span className="hidden w-24 shrink-0 text-right text-xs text-muted sm:block">
+                      {a.published_at ? formatShortDate(a.published_at) : "—"}
+                    </span>
+                    <span
+                      className="w-24 shrink-0 text-right text-sm font-semibold tabular-nums"
+                      title={`${(a.view_count ?? 0).toLocaleString()} views`}
+                    >
+                      {formatViews(a.view_count ?? 0)}{" "}
+                      <span className="text-xs font-normal text-muted">views</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

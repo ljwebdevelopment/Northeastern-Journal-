@@ -112,35 +112,44 @@ function MastheadHeader({
   return (
     <header data-site-header className="border-b border-border bg-background">
       <div className="content-container">
-        {/* Utility row */}
-        <div className="flex h-12 items-center justify-between gap-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
-          <div className="flex items-center gap-2">
+        {/* Utility row. Each control is a 44x44 tap target (the row is 48px
+            tall) around a smaller visual, so the row looks as it did on
+            desktop while staying easy to hit on a phone. */}
+        <div className="flex h-12 items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
+          <div className="-ml-1.5 flex items-center gap-1">
             <Link
               href="/search"
               aria-label="Search"
               aria-keyshortcuts="/"
               title="Search (press /)"
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-surface-muted"
+              className="group inline-flex h-11 w-11 shrink-0 items-center justify-center text-foreground"
             >
-              <Search className="h-4 w-4" aria-hidden="true" />
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors group-hover:bg-surface-muted">
+                <Search className="h-4 w-4" aria-hidden="true" />
+              </span>
             </Link>
             <Weather className="hidden md:flex" />
           </div>
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="-mr-1.5 flex items-center gap-1 md:mr-0">
+            {/* Shown at every width: on phones it was only inside the menu. */}
             <Link
               href="/newsletter"
-              className="hidden rounded-sm bg-foreground px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-background transition-opacity hover:opacity-85 sm:inline-block"
+              className="group inline-flex h-11 min-w-11 shrink-0 items-center justify-center"
             >
-              Subscribe
+              <span className="rounded-sm bg-foreground px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-background transition-opacity group-hover:opacity-85 sm:px-3.5">
+                Subscribe
+              </span>
             </Link>
             <button
               type="button"
               aria-label="Toggle menu"
               aria-expanded={open}
               onClick={() => setOpen((v) => !v)}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border text-foreground md:hidden"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-foreground md:hidden"
             >
-              {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border">
+                {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+              </span>
             </button>
           </div>
         </div>

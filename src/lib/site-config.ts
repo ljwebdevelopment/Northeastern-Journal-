@@ -16,7 +16,7 @@ export const siteConfig = {
    */
   founders: [
     { name: "Cheryl Leeds", role: "Co-Founder & Editor" },
-    { name: "Luke Johnson", role: "Co-Founder & Publisher" },
+    { name: "Luke H. Johnson", role: "Co-Founder & Publisher" },
   ],
   /**
    * Official accounts. Every value is rendered in the footer and emitted as

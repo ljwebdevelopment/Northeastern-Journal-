@@ -7,6 +7,8 @@ export const siteConfig = {
   description:
     "Northeastern Journal is an independent newsroom covering northeastern Oklahoma — local reporting, civic accountability, culture, and community voices.",
   url: "https://www.northeasternjournal.com",
+  /** Newsroom inbox for tips and corrections; shown in the footer and on About. */
+  contactEmail: "editor@northeasternjournal.com",
   ogImage: "https://www.northeasternjournal.com/opengraph-image",
   /**
    * The people who founded and operate the Journal. Rendered on the About
@@ -44,26 +46,18 @@ export const siteConfig = {
   ],
   /**
    * Evergreen footer links only — every page here exists regardless of what
-   * has been published. Sections and collections are appended at request
+   * has been published. About and Write for Us live in the footer's Contact
+   * block, and Search and Privacy in its bottom bar, so none repeat here. Sections and collections are appended at request
    * time by `buildFooterColumns`, which knows which ones have content.
    */
   footerColumns: [
     {
       title: "The Journal",
       links: [
-        { label: "About", href: "/about" },
         { label: "Contributors", href: "/authors" },
         { label: "Cherokee Nana", href: "/cherokee-nana" },
         { label: "Next Generation", href: "/next-generation" },
         { label: "Newsletter", href: "/newsletter" },
-      ],
-    },
-    {
-      title: "More",
-      links: [
-        { label: "Write for Us", href: "/contribute" },
-        { label: "Search", href: "/search" },
-        { label: "Privacy", href: "/privacy" },
       ],
     },
   ],

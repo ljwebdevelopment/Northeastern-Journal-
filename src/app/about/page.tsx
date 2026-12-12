@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   alternates: { canonical: `${siteConfig.url}/about` },
 };
 
-const CONTACT_EMAIL = "editor@northeasternjournal.com";
+const CONTACT_EMAIL = siteConfig.contactEmail;
 
 /*
  * The founders. Every line below comes from what the site already publishes

@@ -52,7 +52,7 @@ setup notice. Full walkthrough: `docs/SETUP.md`.
 | Article sub-components (cards, like, comments, share, listen, lightbox, reading progress, reader controls, view tracker, prose classes) | `src/components/article/*` |
 | **Header / masthead** (incl. mobile nav) | `src/components/layout/header.tsx` |
 | Masthead logo mark / weather / search `/` shortcut / back-to-top | `src/components/layout/{nj-mark,weather,search-shortcut,back-to-top}.tsx` (weather data: `src/lib/weather.ts`, `src/app/api/weather/route.ts`) |
-| **Footer** | `src/components/layout/footer.tsx` |
+| **Footer** (incl. Contact block: tips email, About, Write for Us) | `src/components/layout/footer.tsx`; email in `siteConfig.contactEmail` |
 | Nav + footer columns (built from published sections) | `src/lib/navigation.ts`; evergreen links + social URLs in `src/lib/site-config.ts` |
 | **Newsletter signup component** | `src/components/shared/newsletter-signup.tsx` → `src/app/api/newsletter/subscribe/route.ts` (also `confirm/`, `unsubscribe/`) |
 | **About** | `src/app/about/page.tsx` |

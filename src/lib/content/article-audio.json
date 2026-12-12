@@ -393,6 +393,73 @@
    }
   ]
  },
+ "cherokee-nation-1827-commission-council-to-weigh-plan-for-200th-anniversary-of-t": {
+  "file": "cherokee-nation-1827-commission-council-to-weigh-plan-for-200th-anniversary-of-t-097b1b9fdc.mp3",
+  "duration": 272.12,
+  "hash": "097b1b9fdc330cdf1a01a57ff9dd82cb61978634331f2b7d9c752c7812e17e90",
+  "segments": [
+   {
+    "block": -1,
+    "start": 0.0
+   },
+   {
+    "block": 0,
+    "start": 10.49
+   },
+   {
+    "block": 1,
+    "start": 29.79
+   },
+   {
+    "block": 2,
+    "start": 61.44
+   },
+   {
+    "block": 3,
+    "start": 76.52
+   },
+   {
+    "block": 4,
+    "start": 93.92
+   },
+   {
+    "block": 5,
+    "start": 112.11
+   },
+   {
+    "block": 6,
+    "start": 124.35
+   },
+   {
+    "block": 7,
+    "start": 142.16
+   },
+   {
+    "block": 8,
+    "start": 166.13
+   },
+   {
+    "block": 9,
+    "start": 175.88
+   },
+   {
+    "block": 10,
+    "start": 196.33
+   },
+   {
+    "block": 11,
+    "start": 229.45
+   },
+   {
+    "block": 12,
+    "start": 253.66
+   },
+   {
+    "block": 13,
+    "start": 265.73
+   }
+  ]
+ },
  "coming-of-age-during-a-war-nobody-declared": {
   "file": "coming-of-age-during-a-war-nobody-declared-7c4da896c3.mp3",
   "duration": 440.86,
@@ -2418,6 +2485,69 @@
    }
   ]
  },
+ "social-security-payment-dates-when-your-3-6-raise-arrives-in-december-and-januar": {
+  "file": "social-security-payment-dates-when-your-3-6-raise-arrives-in-december-and-januar-3ca29cb16c.mp3",
+  "duration": 250.61,
+  "hash": "3ca29cb16c00a5186b1268f849d9be4615b4a4cdfc05f4f62fcd39329a7d8db0",
+  "segments": [
+   {
+    "block": -1,
+    "start": 0.0
+   },
+   {
+    "block": 0,
+    "start": 7.06
+   },
+   {
+    "block": 1,
+    "start": 29.54
+   },
+   {
+    "block": 2,
+    "start": 47.35
+   },
+   {
+    "block": 3,
+    "start": 55.47
+   },
+   {
+    "block": 4,
+    "start": 76.37
+   },
+   {
+    "block": 5,
+    "start": 91.64
+   },
+   {
+    "block": 6,
+    "start": 117.47
+   },
+   {
+    "block": 7,
+    "start": 143.11
+   },
+   {
+    "block": 8,
+    "start": 167.27
+   },
+   {
+    "block": 9,
+    "start": 181.64
+   },
+   {
+    "block": 10,
+    "start": 205.53
+   },
+   {
+    "block": 11,
+    "start": 225.6
+   },
+   {
+    "block": 12,
+    "start": 248.57
+   }
+  ]
+ },
  "super-el-nino-winter-what-it-means-for-oklahoma": {
   "file": "super-el-nino-winter-what-it-means-for-oklahoma-c0577e45e4.mp3",
   "duration": 221.41,
@@ -3104,6 +3234,77 @@
    }
   ]
  },
+ "update-government-shutdown-averted-what-the-stopgap-funding-bill-means-for-oklah": {
+  "file": "update-government-shutdown-averted-what-the-stopgap-funding-bill-means-for-oklah-a5f09db642.mp3",
+  "duration": 203.48,
+  "hash": "a5f09db642a2e4b1caa91f391d1cba5f1ee892427756c838335dd79ad7257ad4",
+  "segments": [
+   {
+    "block": -1,
+    "start": 0.0
+   },
+   {
+    "block": 0,
+    "start": 6.52
+   },
+   {
+    "block": 1,
+    "start": 20.73
+   },
+   {
+    "block": 2,
+    "start": 25.63
+   },
+   {
+    "block": 3,
+    "start": 35.07
+   },
+   {
+    "block": 4,
+    "start": 49.75
+   },
+   {
+    "block": 5,
+    "start": 65.7
+   },
+   {
+    "block": 6,
+    "start": 91.29
+   },
+   {
+    "block": 7,
+    "start": 103.72
+   },
+   {
+    "block": 8,
+    "start": 114.49
+   },
+   {
+    "block": 9,
+    "start": 138.1
+   },
+   {
+    "block": 10,
+    "start": 149.32
+   },
+   {
+    "block": 11,
+    "start": 167.98
+   },
+   {
+    "block": 12,
+    "start": 181.63
+   },
+   {
+    "block": 13,
+    "start": 189.58
+   },
+   {
+    "block": 14,
+    "start": 201.44
+   }
+  ]
+ },
  "weve-forgotten-how-to-disagree": {
   "file": "weve-forgotten-how-to-disagree-4a95aec530.mp3",
   "duration": 149.11,
@@ -3489,10 +3690,73 @@
    }
   ]
  },
+ "will-it-snow-in-tahlequah-sunday-night-snow-chance-for-northeastern-oklahoma": {
+  "file": "will-it-snow-in-tahlequah-sunday-night-snow-chance-for-northeastern-oklahoma-9529db68c8.mp3",
+  "duration": 209.12,
+  "hash": "9529db68c8106ea80706cba2ad3bfae016b10100bb980654b7cdb4061f29fbe3",
+  "segments": [
+   {
+    "block": -1,
+    "start": 0.0
+   },
+   {
+    "block": 0,
+    "start": 5.54
+   },
+   {
+    "block": 1,
+    "start": 24.31
+   },
+   {
+    "block": 2,
+    "start": 51.23
+   },
+   {
+    "block": 3,
+    "start": 65.03
+   },
+   {
+    "block": 4,
+    "start": 78.16
+   },
+   {
+    "block": 5,
+    "start": 89.61
+   },
+   {
+    "block": 6,
+    "start": 102.32
+   },
+   {
+    "block": 7,
+    "start": 128.49
+   },
+   {
+    "block": 8,
+    "start": 143.68
+   },
+   {
+    "block": 9,
+    "start": 152.44
+   },
+   {
+    "block": 10,
+    "start": 174.07
+   },
+   {
+    "block": 11,
+    "start": 197.78
+   },
+   {
+    "block": 12,
+    "start": 207.08
+   }
+  ]
+ },
  "will-the-government-shut-down": {
-  "file": "will-the-government-shut-down-6775d1f3ae.mp3",
-  "duration": 231.64,
-  "hash": "6775d1f3ae534f59acb197dda1c3aad06121c52a7102c23b58991317f5cc859e",
+  "file": "will-the-government-shut-down-349cd129d7.mp3",
+  "duration": 239.75,
+  "hash": "349cd129d7f33079af614f91966517878e92c106493ef43146c8c2c723e33443",
   "segments": [
    {
     "block": -1,
@@ -3504,55 +3768,59 @@
    },
    {
     "block": 1,
-    "start": 16.67
+    "start": 10.4
    },
    {
     "block": 2,
-    "start": 35.23
+    "start": 24.77
    },
    {
     "block": 3,
-    "start": 49.05
+    "start": 43.33
    },
    {
     "block": 4,
-    "start": 60.9
+    "start": 57.15
    },
    {
     "block": 5,
-    "start": 77.96
+    "start": 69.0
    },
    {
     "block": 6,
-    "start": 96.24
+    "start": 86.07
    },
    {
     "block": 7,
-    "start": 116.82
+    "start": 104.34
    },
    {
     "block": 8,
-    "start": 129.34
+    "start": 124.92
    },
    {
     "block": 9,
-    "start": 145.48
+    "start": 137.44
    },
    {
     "block": 10,
-    "start": 168.56
+    "start": 153.59
    },
    {
     "block": 11,
-    "start": 183.57
+    "start": 176.66
    },
    {
     "block": 12,
-    "start": 200.68
+    "start": 191.68
    },
    {
     "block": 13,
-    "start": 224.29
+    "start": 208.78
+   },
+   {
+    "block": 14,
+    "start": 232.39
    }
   ]
  }

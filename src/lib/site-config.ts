@@ -45,6 +45,18 @@ export const siteConfig = {
     /** Fewest comments before the count appears; below it, "Comment". */
     minCommentsToShow: 1,
   },
+  /** Rules for the section blocks below the fold on the homepage. */
+  homepage: {
+    /** Stories older than this many days drop out of the section blocks. */
+    sectionMaxAgeDays: 30,
+    /**
+     * Sections whose homepage block shows News-type stories only; their
+     * opinion pieces run in the Opinion column instead. Press releases are
+     * left out too; add "press" to `newsOnlyTypes` to let them in.
+     */
+    newsOnlySections: ["local-news", "politics", "education"],
+    newsOnlyTypes: ["news"],
+  },
   /**
    * Fallback navigation, used only before anything is published. Every entry
    * must be a page that exists unconditionally — section pages 404 while

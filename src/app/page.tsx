@@ -28,28 +28,12 @@ import { isContentDegraded } from "@/lib/content/outage";
 import { ServiceNotice } from "@/components/shared/service-notice";
 import type { Article, CategorySlug } from "@/lib/content/types";
 import { RelativeTime } from "@/components/shared/relative-time";
+import { sectionBlockPool } from "@/lib/content/homepage-sections";
 
 // Short revalidate so the outage notice retires itself once the backend
 // recovers — no redeploy needed. ("Latest" ages are computed in the browser,
 // so they don't depend on this.)
 export const revalidate = 300;
-
-/**
- * Sections whose writing argues or reflects rather than reports. They run in
- * the Opinion column, not in the news slots at the top of the page, the way a
- * printed front page keeps its op-eds off the news hole.
- */
-const OPINION_FAMILY = new Set<CategorySlug>([
-  "opinion",
-  "editorial",
-  "essays",
-  "personal-essay",
-  "reflections",
-  "memoir",
-  "criticism",
-  "poetry",
-  "community-voices",
-]);
 
 /** Order of the section bands below the fold; unlisted sections follow. */
 const SECTION_ORDER: CategorySlug[] = [
@@ -67,6 +51,7 @@ const SECTION_ORDER: CategorySlug[] = [
 
 const MAX_SECTION_BANDS = 6;
 const STORIES_PER_BAND = 4;
+const MIN_STORIES_PER_BAND = 2;
 
 export default async function HomePage() {
   const [articles, featured, mostRead, authors, categories] = await Promise.all([
@@ -150,12 +135,16 @@ export default async function HomePage() {
     return picked;
   };
 
-  const news = articles.filter((a) => !OPINION_FAMILY.has(a.category));
-  const opinionPool = articles.filter((a) => OPINION_FAMILY.has(a.category));
+  // Opinion pieces run in the Opinion column, never in the news slots. The
+  // content type is set per story, so a column filed under Politics still
+  // counts as opinion.
+  const isOpinion = (a: Article) => a.contentType === "opinion";
+  const news = articles.filter((a) => !isOpinion(a));
+  const opinionPool = articles.filter(isOpinion);
   // A thin news week shouldn't leave holes on the front: fall back to
   // everything, newest first.
   const newsOrAll = news.length >= 7 ? news : articles;
-  const featuredNews = featured.filter((a) => !OPINION_FAMILY.has(a.category));
+  const featuredNews = featured.filter((a) => !isOpinion(a));
 
   const [lead] = take([...featuredNews, ...featured, ...newsOrAll], 1);
   const secondary = take([...featuredNews, ...newsOrAll], 2);
@@ -165,6 +154,9 @@ export default async function HomePage() {
   // whether or not they appear elsewhere on the page.
   const latest = articles.slice(0, 6);
 
+  // The page is cached for `revalidate` seconds, so the 30-day cutoff can be
+  // up to that much stale; harmless at day scale.
+  const renderedAt = new Date().getTime();
   const rank = (slug: CategorySlug) => {
     const i = SECTION_ORDER.indexOf(slug);
     return i === -1 ? 99 : i;
@@ -172,9 +164,13 @@ export default async function HomePage() {
   const bands = [...categories]
     .sort((a, b) => rank(a.slug) - rank(b.slug))
     .map((c) => {
-      const pool = articles.filter((a) => a.category === c.slug && !placed.has(a.slug));
+      // Recent stories only, and News only in the news sections (rules in
+      // siteConfig.homepage). Fewer stories beat old ones.
+      const pool = sectionBlockPool(articles, c.slug, siteConfig.homepage, renderedAt).filter(
+        (a) => !placed.has(a.slug)
+      );
       // A band of one story looks like a mistake; leave it to the section page.
-      if (pool.length < 2) return null;
+      if (pool.length < MIN_STORIES_PER_BAND) return null;
       return { category: c, stories: take(pool, STORIES_PER_BAND) };
     })
     .filter((b): b is NonNullable<typeof b> => b !== null)

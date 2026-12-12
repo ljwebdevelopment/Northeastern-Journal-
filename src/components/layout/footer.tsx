@@ -104,6 +104,7 @@ export function Footer({
           <div className="flex flex-wrap justify-center gap-x-5">
             {[
               { label: "Search", href: "/search" },
+              { label: "Standards", href: "/standards" },
               { label: "Privacy", href: "/privacy" },
               { label: "Editor Sign In", href: "/login" },
             ].map((link) => (

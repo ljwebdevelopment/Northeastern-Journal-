@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { resolveContentType, sectionRepeatsLabel } from "@/lib/content/content-type";
+import { CorrectionNote } from "@/components/article/correction-note";
 import { ContentTypeLabel, OpinionNote } from "@/components/article/content-type-label";
 import Image from "next/image";
 import Link from "next/link";
@@ -75,6 +76,12 @@ export default async function PreviewPage({
   const { data: typeRow } = await supabase
     .from("articles")
     .select("content_type, content_source")
+    .eq("id", row.id)
+    .maybeSingle();
+  // Same for the correction (migration 0027).
+  const { data: correctionRow } = await supabase
+    .from("articles")
+    .select("correction_note, correction_at")
     .eq("id", row.id)
     .maybeSingle();
   const contentType = resolveContentType(
@@ -186,6 +193,12 @@ export default async function PreviewPage({
             This article has no body yet.
           </p>
         )}
+
+        <CorrectionNote
+          note={correctionRow?.correction_note}
+          date={correctionRow?.correction_at}
+          className="mt-8"
+        />
 
         {contentType.type === "opinion" && <OpinionNote categorySlug={category?.slug} className="mt-8" />}
 

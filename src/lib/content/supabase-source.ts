@@ -55,6 +55,8 @@ const OPTIONAL_ARTICLE_COLUMNS = [
   // Without these, labels fall back to the section-and-byline default.
   { column: "content_type", migration: "0022", without: "stored content types" },
   { column: "content_source", migration: "0022", without: "stored press sources" },
+  { column: "correction_note", migration: "0027", without: "correction notes" },
+  { column: "correction_at", migration: "0027", without: "correction dates" },
 ] as const;
 
 type OptionalArticleColumn = (typeof OPTIONAL_ARTICLE_COLUMNS)[number]["column"];
@@ -131,6 +133,8 @@ export function mapArticle(row: ArticleWithRelations): Article {
     publishedAt: row.published_at ?? row.created_at ?? new Date().toISOString(),
     updatedAt: row.updated_at ?? undefined,
     displayUpdatedAt: row.display_updated_at ?? undefined,
+    correctionNote: row.correction_note?.trim() || undefined,
+    correctionAt: row.correction_note?.trim() ? (row.correction_at ?? undefined) : undefined,
     contentType: contentType.type,
     contentSource: contentType.source,
     image: row.featured_image_url ?? PLACEHOLDER_IMAGE,

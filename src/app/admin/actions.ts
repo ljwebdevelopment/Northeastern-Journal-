@@ -311,6 +311,28 @@ export async function saveArticle(
     }
   }
 
+  // Correction note (migration 0027), saved apart like the Updated time.
+  // The date is stamped only when the text actually changes, so re-saving
+  // a story for an unrelated edit doesn't move it.
+  if (formData.has("correction_present")) {
+    const note = str(formData, "correction_note").trim();
+    const original = str(formData, "correction_original").trim();
+    if (note !== original) {
+      const { error: correctionError } = await supabase
+        .from("articles")
+        .update({
+          correction_note: note || null,
+          correction_at: note ? new Date().toISOString() : null,
+        })
+        .eq("id", articleId);
+      if (correctionError) {
+        bylineNote += note.length > 1000
+          ? " The correction is over 1,000 characters and wasn't saved."
+          : " Couldn't save the correction — run migration 0027.";
+      }
+    }
+  }
+
   // News / Opinion / press label (migration 0022). Saved apart from the
   // article, like the Updated time, so a database without it still saves.
   if (formData.has("content_type_present")) {

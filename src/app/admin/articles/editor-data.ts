@@ -82,6 +82,8 @@ export const blankArticle = (authorSlug: string): EditorArticle => ({
   notifyAudience: "author",
   notifiedAt: null,
   displayUpdatedAt: null,
+  correctionNote: "",
+  correctionAt: null,
   contentType: null,
   contentSource: "",
 });

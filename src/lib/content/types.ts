@@ -119,6 +119,9 @@ export interface Article {
    * "Updated …" only when set.
    */
   displayUpdatedAt?: string;
+  /** A correction, shown with its date at the end of the story (see /standards). */
+  correctionNote?: string;
+  correctionAt?: string;
   /**
    * News, Opinion, or press material "From <organization>". Always set: when
    * the database has no value the section and byline supply a default. See

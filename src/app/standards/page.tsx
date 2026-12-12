@@ -7,7 +7,7 @@ import { Breadcrumbs } from "@/components/shared/breadcrumbs";
 export const metadata: Metadata = {
   title: "Our Standards",
   description:
-    "How the Northeastern Journal works: who decides what runs, how news, opinion and outside material are labeled, advertising, and how to tell us we got something wrong.",
+    "How the Northeastern Journal works: who decides what runs, how news, opinion and outside material are labeled, advertising, and how we correct mistakes.",
   alternates: { canonical: `${siteConfig.url}/standards` },
 };
 
@@ -20,6 +20,8 @@ export const metadata: Metadata = {
  *   - ads: the "Advertisement" label in src/components/shared/ad-slot.tsx and
  *     the Advertising section of /privacy
  *   - letters: the policy under src/components/shared/letter-form.tsx
+ *   - corrections: the editor's Correction field, shown at the end of the
+ *     story by src/components/article/correction-note.tsx (migration 0027)
  * Linked from the opinion note under articles and from /contribute.
  */
 export default function StandardsPage() {
@@ -107,16 +109,28 @@ export default function StandardsPage() {
           <Link href="/privacy">privacy notice</Link>.
         </p>
 
-        <h2>Mistakes and letters</h2>
+        <h2 id="corrections">Corrections</h2>
+        <p>
+          We correct factual errors in everything we publish: news, opinion, and
+          material from outside organizations.
+        </p>
+        <p>
+          When we fix a factual error in a published story, we add a dated
+          correction note at the end of the story that says what was wrong and
+          what is right. Spelling, grammar, and style fixes that don&apos;t change
+          any facts are made without a note.
+        </p>
         <p>
           Spotted something we got wrong, or have a tip? Email{" "}
           <a href={`mailto:${email}`}>{email}</a>.
         </p>
+
+        <h2>Letters to the editor</h2>
         <p>
-          You can also <Link href="/letters/new">write to the editor</Link>. We
-          read every letter. We publish a selection, may edit for length and
-          clarity, and will contact you before printing yours. Published letters
-          appear on our <Link href="/letters">letters page</Link>.
+          You can <Link href="/letters/new">write to the editor</Link>. We read
+          every letter. We publish a selection, may edit for length and clarity,
+          and will contact you before printing yours. Published letters appear
+          on our <Link href="/letters">letters page</Link>.
         </p>
       </div>
     </div>

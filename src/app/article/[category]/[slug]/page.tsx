@@ -27,6 +27,7 @@ import { ListenButton } from "@/components/article/listen-button";
 import { ImageLightbox } from "@/components/article/image-lightbox";
 import { AuthorSubscribe } from "@/components/shared/author-subscribe";
 import { CommentSection } from "@/components/article/comment-section";
+import { CorrectionNote } from "@/components/article/correction-note";
 import { NewsletterSignup } from "@/components/shared/newsletter-signup";
 import { ARTICLE_PROSE_CLASS } from "@/components/article/prose";
 import { ContentTypeLabel, OpinionNote } from "@/components/article/content-type-label";
@@ -367,6 +368,8 @@ export default async function ArticlePage({
           <AdSlot slot={AD_SLOTS.articleRail} variant="rail" className="sticky top-24 w-[160px]" />
         </div>
       </div>
+
+      <CorrectionNote note={article.correctionNote} date={article.correctionAt} className="mt-8" />
 
       {article.contentType === "opinion" && <OpinionNote categorySlug={article.category} className="mt-8" />}
 

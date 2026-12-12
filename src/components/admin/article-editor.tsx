@@ -71,6 +71,10 @@ export interface EditorArticle {
   updatedAt?: string | null;
   /** The "Updated" time shown to readers; null shows none. */
   displayUpdatedAt?: string | null;
+  /** Correction note shown at the end of the story; "" for none. */
+  correctionNote: string;
+  /** When the note last changed; stamped on save. */
+  correctionAt?: string | null;
   /** News, Opinion or press. Null until set: the editor then suggests one. */
   contentType: ContentType | null;
   /** For press: the organization in "From <organization>". */
@@ -133,6 +137,7 @@ export function ArticleEditor({
     toSiteInputValue(article.displayUpdatedAt)
   );
   const displayUpdatedIso = useMemo(() => fromSiteInputValue(displayUpdated), [displayUpdated]);
+  const [correction, setCorrection] = useState(article.correctionNote);
   const [intent, setIntent] = useState("save");
   const [markdownMode, setMarkdownMode] = useState(false);
   const [markdown, setMarkdown] = useState(article.bodyMarkdown);
@@ -685,6 +690,31 @@ export function ArticleEditor({
             {/* Always sent, so clearing the field removes the line. */}
             <input type="hidden" name="display_updated_present" value="1" />
             <input type="hidden" name="display_updated_at_iso" value={displayUpdatedIso} />
+
+            <Field
+              label="Correction"
+              hint={
+                correction.trim()
+                  ? correction.trim() === article.correctionNote.trim() && article.correctionAt
+                    ? `Shown at the end of the story, dated ${formatDateTime(article.correctionAt)}. Changing the text re-dates it.`
+                    : "Shown at the end of the story, dated when you save."
+                  : "For a factual error in a published story: say what was wrong and what is right. Spelling and style fixes don't need one."
+              }
+            >
+              <textarea
+                name="correction_note"
+                aria-label="Correction shown to readers"
+                rows={3}
+                maxLength={1000}
+                value={correction}
+                onChange={(e) => setCorrection(e.target.value)}
+                placeholder="An earlier version of this story gave the wrong date for the meeting. It is Dec. 15."
+                className={inputClass}
+              />
+            </Field>
+            {/* Always sent, so clearing the field removes the note. */}
+            <input type="hidden" name="correction_present" value="1" />
+            <input type="hidden" name="correction_original" value={article.correctionNote} />
 
             <button
               type="button"

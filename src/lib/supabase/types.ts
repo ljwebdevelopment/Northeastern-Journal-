@@ -162,6 +162,9 @@ export type ArticleRow = {
    * Absent before the migration runs; null when no update is shown.
    */
   display_updated_at?: string | null;
+  /** Correction shown at the end of the story, and when it was last changed (migration 0027). */
+  correction_note?: string | null;
+  correction_at?: string | null;
   /** Migration 0022. Null = derive from section and byline. */
   content_type?: "news" | "opinion" | "press" | null;
   content_source?: string | null;

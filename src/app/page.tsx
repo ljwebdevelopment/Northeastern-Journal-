@@ -187,7 +187,7 @@ export default async function HomePage() {
         {siteConfig.name} — {siteConfig.tagline}
       </h1>
 
-      <ThisWeekStrip items={weekItems} />
+      <ThisWeekStrip items={weekItems} className="mb-6 lg:mb-8" />
 
       {/* ---- Above the fold ---------------------------------------------------
           Source order is lead column, briefs, rail, so on a phone the lead

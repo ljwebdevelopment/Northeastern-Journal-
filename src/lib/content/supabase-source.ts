@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { WeekItem } from "./week-items";
+import { normalizeTime, type WeekItem } from "./week-items";
 import { createPublicSupabase } from "@/lib/supabase/server";
 import type {
   ArticleWithRelations,
@@ -402,16 +402,26 @@ export async function fetchWeekItems(from: string, to: string): Promise<WeekItem
   if (!supabase) return [];
   const { data, error } = await supabase
     .from("week_items")
-    .select("id, item_date, text, url")
+    .select("id, item_date, item_time, text, location, url")
+    .eq("is_hidden", false)
     .gte("item_date", from)
     .lte("item_date", to)
     .order("item_date")
+    .order("item_time", { nullsFirst: true })
     .limit(20);
   if (error || !data) {
     if (error) console.warn("[content] week_items unavailable — run migration 0025.", error.message);
     return [];
   }
-  return data.map((r) => ({ id: r.id, date: r.item_date, text: r.text, url: r.url }));
+  return data.map((r) => ({
+    id: r.id,
+    date: r.item_date,
+    time: normalizeTime(r.item_time),
+    text: r.text,
+    location: r.location,
+    url: r.url,
+    hidden: false,
+  }));
 }
 
 export async function fetchCategories(): Promise<Category[]> {

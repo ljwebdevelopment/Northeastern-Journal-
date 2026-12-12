@@ -7,8 +7,8 @@ import { getSessionUser, isStaff } from "@/lib/auth/roles";
 import { parseWeekItemInput } from "@/lib/content/week-items";
 
 /**
- * Add, edit and delete "This Week" items. Editors and admins only; RLS
- * enforces the same rule in the database.
+ * Add, edit, hide and delete "This Week" items. Signed-in editors and
+ * admins only; RLS enforces the same rule in the database.
  */
 
 const PAGE = "/admin/this-week";
@@ -24,7 +24,7 @@ const back = (error: string): never => redirect(`${PAGE}?error=${encodeURICompon
 
 async function staffClient() {
   const user = await getSessionUser();
-  if (!user || !isStaff(user.profile.role)) back("Only editors can change these items.");
+  if (!user || !isStaff(user.profile.role)) back("Only signed-in editors can change these items.");
   const supabase = await createServerSupabase();
   if (!supabase) back("Supabase is not configured.");
   return { user: user!, supabase: supabase! };
@@ -34,19 +34,33 @@ export async function saveWeekItem(formData: FormData) {
   const { user, supabase } = await staffClient();
   const input = parseWeekItemInput({
     date: String(formData.get("date") ?? ""),
+    time: String(formData.get("time") ?? ""),
     text: String(formData.get("text") ?? ""),
+    location: String(formData.get("location") ?? ""),
     url: String(formData.get("url") ?? ""),
   });
   if (!input.ok) back(input.error);
-  const { date, text, url } = input as Extract<typeof input, { ok: true }>;
+  const { date, time, text, location, url } = input as Extract<typeof input, { ok: true }>;
+  const fields = { item_date: date, item_time: time, text, location, url };
 
   const id = String(formData.get("id") ?? "");
   const { error } = id
-    ? await supabase.from("week_items").update({ item_date: date, text, url }).eq("id", id)
-    : await supabase.from("week_items").insert({ item_date: date, text, url, created_by: user.id });
+    ? await supabase.from("week_items").update(fields).eq("id", id)
+    : await supabase.from("week_items").insert({ ...fields, created_by: user.id });
   if (error) back("Could not save. Please try again.");
 
   done(id ? "saved=1" : "added=1");
+}
+
+export async function setWeekItemHidden(formData: FormData) {
+  const { supabase } = await staffClient();
+  const hidden = formData.get("hidden") === "true";
+  const { error } = await supabase
+    .from("week_items")
+    .update({ is_hidden: hidden })
+    .eq("id", String(formData.get("id") ?? ""));
+  if (error) back("Could not update. Please try again.");
+  done(hidden ? "hidden=1" : "shown=1");
 }
 
 export async function deleteWeekItem(formData: FormData) {

@@ -423,8 +423,13 @@ export type WeekItemRow = {
   id: string;
   /** Calendar date, "2026-12-15". Shown through the end of that day, Central time. */
   item_date: string;
+  /** "17:30:00", or null for an all-day item (migration 0026). */
+  item_time: string | null;
   text: string;
+  location: string | null;
   url: string | null;
+  /** Off the homepage without being deleted (migration 0026). */
+  is_hidden: boolean;
   created_by: string | null;
   created_at: string;
   updated_at: string;

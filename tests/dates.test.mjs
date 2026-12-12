@@ -157,12 +157,27 @@ test("nothing formats a date outside the shared helper", () => {
   assert.deepEqual(offenders, [], "Format dates with the helpers in src/lib/dates.ts");
 });
 
-import { addDays, formatWeekItemDate, upcomingWeekItems } from "../src/lib/content/week-items.ts";
+import {
+  addDays,
+  formatWeekItemDate,
+  formatWeekItemTime,
+  formatWeekItemWhen,
+  parseWeekItemInput,
+  upcomingWeekItems,
+} from "../src/lib/content/week-items.ts";
 
-test("week item dates read AP style", () => {
+test("week item dates and times read AP style", () => {
   assert.equal(formatWeekItemDate("2026-12-15"), "Dec. 15");
   assert.equal(formatWeekItemDate("2027-03-02"), "March 2");
   assert.equal(formatWeekItemDate("2027-09-30"), "Sept. 30");
+  assert.equal(formatWeekItemTime("17:30:00"), "5:30 p.m.");
+  assert.equal(formatWeekItemTime("18:00"), "6 p.m.");
+  assert.equal(formatWeekItemTime("09:05"), "9:05 a.m.");
+  assert.equal(formatWeekItemTime("12:00"), "noon");
+  assert.equal(formatWeekItemTime("00:00"), "midnight");
+  assert.equal(formatWeekItemTime(null), "");
+  assert.equal(formatWeekItemWhen({ date: "2026-12-15", time: "17:30" }), "Dec. 15, 5:30 p.m.");
+  assert.equal(formatWeekItemWhen({ date: "2026-12-15", time: null }), "Dec. 15");
 });
 
 test("addDays crosses months and years", () => {
@@ -170,35 +185,40 @@ test("addDays crosses months and years", () => {
   assert.equal(addDays("2027-03-07", 1), "2027-03-08");
 });
 
-test("week items: today through six days ahead, soonest first, at most five", () => {
-  const item = (id, date) => ({ id, date, text: id, url: null });
+test("week items: visible, today through six days ahead, in order, at most five", () => {
+  const item = (id, date, time = null, hidden = false) => ({ id, date, time, text: id, location: null, url: null, hidden });
   const items = [
     item("past", "2026-12-11"),
-    item("today", "2026-12-12"),
+    item("today-evening", "2026-12-12", "18:00"),
+    item("today-allday", "2026-12-12"),
+    item("today-morning", "2026-12-12", "09:00"),
+    item("hidden", "2026-12-13", null, true),
     item("d", "2026-12-15"),
     item("c", "2026-12-14"),
     item("last", "2026-12-18"),
     item("too-far", "2026-12-19"),
-    item("e", "2026-12-16"),
-    item("f", "2026-12-17"),
   ];
   const out = upcomingWeekItems(items, "2026-12-12", 7, 5).map((i) => i.id);
-  assert.deepEqual(out, ["today", "c", "d", "e", "f"]);
+  assert.deepEqual(out, ["today-allday", "today-morning", "today-evening", "c", "d"]);
   assert.deepEqual(upcomingWeekItems(items, "2026-12-18", 7, 5).map((i) => i.id), ["last", "too-far"]);
   assert.deepEqual(upcomingWeekItems([item("past", "2026-12-11")], "2026-12-12", 7, 5), []);
 });
 
-import { parseWeekItemInput } from "../src/lib/content/week-items.ts";
-
-test("week item input: checks date, text and link", () => {
-  assert.deepEqual(parseWeekItemInput({ date: "2026-12-15", text: "  Sign-up   deadline ", url: "" }), {
-    ok: true, date: "2026-12-15", text: "Sign-up deadline", url: null,
-  });
-  assert.equal(parseWeekItemInput({ date: "2026-12-15", text: "x", url: "healthcare.gov" }).url, "https://healthcare.gov");
+test("week item input: checks date, time, text, location and link", () => {
+  assert.deepEqual(
+    parseWeekItemInput({ date: "2026-12-15", time: "", text: "  Sign-up   deadline ", location: " ", url: "" }),
+    { ok: true, date: "2026-12-15", time: null, text: "Sign-up deadline", location: null, url: null }
+  );
+  const full = parseWeekItemInput({ date: "2026-12-15", time: "17:30", text: "Council", location: "City Hall", url: "healthcare.gov" });
+  assert.equal(full.time, "17:30");
+  assert.equal(full.location, "City Hall");
+  assert.equal(full.url, "https://healthcare.gov");
   assert.equal(parseWeekItemInput({ date: "2026-12-15", text: "x", url: "/article/a/b" }).url, "/article/a/b");
   assert.equal(parseWeekItemInput({ date: "2026-02-30", text: "x" }).ok, false);
   assert.equal(parseWeekItemInput({ date: "", text: "x" }).ok, false);
+  assert.equal(parseWeekItemInput({ date: "2026-12-15", time: "25:00", text: "x" }).ok, false);
   assert.equal(parseWeekItemInput({ date: "2026-12-15", text: "   " }).ok, false);
-  assert.equal(parseWeekItemInput({ date: "2026-12-15", text: "x".repeat(141) }).ok, false);
+  assert.equal(parseWeekItemInput({ date: "2026-12-15", text: "x".repeat(81) }).ok, false);
+  assert.equal(parseWeekItemInput({ date: "2026-12-15", text: "x", location: "y".repeat(81) }).ok, false);
   assert.equal(parseWeekItemInput({ date: "2026-12-15", text: "x", url: "not a link" }).ok, false);
 });

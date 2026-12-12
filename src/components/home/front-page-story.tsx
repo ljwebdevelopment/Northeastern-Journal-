@@ -4,6 +4,8 @@ import type { Article } from "@/lib/content/types";
 import { categories } from "@/lib/content/data";
 import { cn } from "@/lib/utils";
 import { formatDate, toIsoOffset } from "@/lib/dates";
+import { ContentTypeLabel } from "@/components/article/content-type-label";
+import { sectionRepeatsLabel } from "@/lib/content/content-type";
 
 /**
  * Story blocks for the newspaper-style front page.
@@ -170,16 +172,15 @@ export function FrontPageStory({
         />
       )}
 
-      {(showKicker || label) && (
-        <p className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-          {label && (
-            <span className="bg-brand px-1.5 py-0.5 font-sans text-[10px] font-extrabold uppercase tracking-[0.14em] text-brand-foreground">
-              {label}
-            </span>
-          )}
-          {showKicker && <span className={kickerClass}>{categoryName(article.category)}</span>}
-        </p>
-      )}
+      <p className="mb-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        {label && (
+          <span className="bg-brand px-1.5 py-0.5 font-sans text-[10px] font-extrabold uppercase tracking-[0.14em] text-brand-foreground">
+            {label}
+          </span>
+        )}
+        <ContentTypeLabel article={article} />
+        {showKicker && !sectionRepeatsLabel(article.contentType, article.category) && <span className={kickerClass}>{categoryName(article.category)}</span>}
+      </p>
 
       <Heading
         className={cn(
@@ -226,7 +227,7 @@ export function ThumbStory({
   className,
 }: {
   article: Article;
-  /** Small line over the headline: an author, a time. */
+  /** Small text beside the content-type label over the headline: an author, a time. */
   above?: React.ReactNode;
   /** Small line under the headline. */
   meta?: React.ReactNode;
@@ -235,7 +236,10 @@ export function ThumbStory({
   return (
     <article className={cn("group flex items-start gap-3", className)}>
       <div className="min-w-0 flex-1">
-        {above}
+        <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <ContentTypeLabel article={article} />
+          {above}
+        </div>
         <h3 className="font-serif text-base font-bold leading-snug text-foreground">
           <Link href={storyHref(article)} className={headlineLink}>
             {article.title}

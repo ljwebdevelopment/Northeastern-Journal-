@@ -6,6 +6,8 @@
  * re-implementing `api.ts` against these same shapes.
  */
 
+import type { ContentType } from "./content-type";
+
 export type CategorySlug =
   | "politics"
   | "community"
@@ -139,6 +141,14 @@ export interface Article {
    * "Updated …" only when set.
    */
   displayUpdatedAt?: string;
+  /**
+   * News, Opinion, or press material "From <organization>". Always set: when
+   * the database has no value the section and byline supply a default. See
+   * `lib/content/content-type.ts`.
+   */
+  contentType: ContentType;
+  /** For press material: the organization named in the label. */
+  contentSource?: string;
   image: string;
   imageAlt: string;
   imageCaption?: string;

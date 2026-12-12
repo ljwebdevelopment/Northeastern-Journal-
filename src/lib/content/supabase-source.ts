@@ -27,6 +27,7 @@ import type {
 } from "./types";
 import { categories as fallbackCategories } from "./data";
 import { markContentDegraded } from "./outage";
+import { resolveContentType } from "./content-type";
 
 /**
  * Reads published content out of Supabase and maps it onto the app's domain
@@ -49,6 +50,9 @@ import { markContentDegraded } from "./outage";
 const OPTIONAL_ARTICLE_COLUMNS = [
   { column: "like_count", migration: "0009", without: "likes" },
   { column: "display_updated_at", migration: "0021", without: "Updated times" },
+  // Without these, labels fall back to the section-and-byline default.
+  { column: "content_type", migration: "0022", without: "stored content types" },
+  { column: "content_source", migration: "0022", without: "stored press sources" },
 ] as const;
 
 type OptionalArticleColumn = (typeof OPTIONAL_ARTICLE_COLUMNS)[number]["column"];
@@ -101,6 +105,14 @@ const PLACEHOLDER_IMAGE = "/logo-mark.svg";
 
 export function mapArticle(row: ArticleWithRelations): Article {
   const bodyHtml = row.body_html ?? "";
+  const contentType = resolveContentType(
+    { type: row.content_type, source: row.content_source },
+    {
+      categorySlug: row.category?.slug,
+      authorRole: row.author?.role,
+      authorName: row.author?.name,
+    }
+  );
   return {
     id: row.id,
     slug: row.slug,
@@ -114,6 +126,8 @@ export function mapArticle(row: ArticleWithRelations): Article {
     publishedAt: row.published_at ?? row.created_at ?? new Date().toISOString(),
     updatedAt: row.updated_at ?? undefined,
     displayUpdatedAt: row.display_updated_at ?? undefined,
+    contentType: contentType.type,
+    contentSource: contentType.source,
     image: row.featured_image_url ?? PLACEHOLDER_IMAGE,
     imageAlt: row.featured_image_alt || row.title,
     imageCaption: row.featured_image_caption ?? undefined,

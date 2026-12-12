@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { resolveContentType, sectionRepeatsLabel } from "@/lib/content/content-type";
+import { ContentTypeLabel, OpinionNote } from "@/components/article/content-type-label";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -68,6 +70,18 @@ export default async function PreviewPage({
 
   const isLive = row.status === "published";
 
+  // Read apart from the main query: a database without migration 0022
+  // fails this one, and the label then falls back to the derived default.
+  const { data: typeRow } = await supabase
+    .from("articles")
+    .select("content_type, content_source")
+    .eq("id", row.id)
+    .maybeSingle();
+  const contentType = resolveContentType(
+    { type: typeRow?.content_type, source: typeRow?.content_source },
+    { categorySlug: category?.slug, authorRole: author?.role, authorName: author?.name }
+  );
+
   return (
     <div className="content-container py-8 sm:py-10">
       {/* ---------------------------------------------------------------- */}
@@ -93,7 +107,15 @@ export default async function PreviewPage({
 
       <article>
         <header className="mx-auto max-w-3xl">
-          <p className="kicker">{category?.name ?? "Unfiled"}</p>
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <ContentTypeLabel
+              article={{ contentType: contentType.type, contentSource: contentType.source }}
+              size="md"
+            />
+            {!sectionRepeatsLabel(contentType.type, category?.slug) && (
+              <span className="kicker">{category?.name ?? "Unfiled"}</span>
+            )}
+          </p>
 
           <h1 className="mt-3 text-balance font-serif text-[2rem] font-bold leading-[1.12] sm:text-5xl">
             {row.title}
@@ -168,6 +190,8 @@ export default async function PreviewPage({
             This article has no body yet.
           </p>
         )}
+
+        {contentType.type === "opinion" && <OpinionNote className="mt-8" />}
 
         <p className="mx-auto mt-12 max-w-[38rem] border-t border-border pt-6 text-xs text-muted">
           Last edited {formatDateTime(row.updated_at)}.

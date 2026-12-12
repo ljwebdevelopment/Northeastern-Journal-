@@ -1,5 +1,6 @@
 "use server";
 
+import { isContentType } from "@/lib/content/content-type";
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { marked } from "marked";
@@ -307,6 +308,22 @@ export async function saveArticle(
       .eq("id", articleId);
     if (updatedError && displayUpdatedAt) {
       bylineNote += " Couldn't save the Updated time — run migration 0021.";
+    }
+  }
+
+  // News / Opinion / press label (migration 0022). Saved apart from the
+  // article, like the Updated time, so a database without it still saves.
+  if (formData.has("content_type_present")) {
+    const rawType = str(formData, "content_type");
+    const contentType = isContentType(rawType) ? rawType : null;
+    const contentSource =
+      contentType === "press" ? str(formData, "content_source") || null : null;
+    const { error: typeError } = await supabase
+      .from("articles")
+      .update({ content_type: contentType, content_source: contentSource })
+      .eq("id", articleId);
+    if (typeError && contentType) {
+      bylineNote += " Couldn't save the content type — run migration 0022.";
     }
   }
 

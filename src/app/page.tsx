@@ -16,6 +16,7 @@ import {
   storyDeck,
   storyHref,
 } from "@/components/home/front-page-story";
+import { ContentTypeLabel } from "@/components/article/content-type-label";
 import {
   getArticles,
   getAuthors,
@@ -258,7 +259,7 @@ export default async function HomePage() {
                       key={a.slug}
                       article={a}
                       className="py-3.5 first:pt-0"
-                      above={who && <p className={`mb-1 ${kickerClass}`}>{who}</p>}
+                      above={who && <span className={kickerClass}>{who}</span>}
                     />
                   );
                 })}
@@ -278,7 +279,7 @@ export default async function HomePage() {
                       // into this cached page; see <RelativeTime>.
                       <RelativeTime
                         value={a.publishedAt}
-                        className="mb-0.5 block font-sans text-[11px] font-bold uppercase tracking-[0.08em] text-muted"
+                        className="font-sans text-[11px] font-bold uppercase tracking-[0.08em] text-muted"
                       />
                     }
                   />
@@ -318,6 +319,7 @@ export default async function HomePage() {
                   sizes="(min-width: 1024px) 220px, (min-width: 640px) 40vw, 60vw"
                 />
                 <div className="min-w-0">
+                  <ContentTypeLabel article={first} className="mb-1.5" />
                   <h3 className="text-balance font-serif text-xl font-bold leading-snug text-foreground">
                     <Link href={storyHref(first)} className={headlineLink}>
                       {first.title}

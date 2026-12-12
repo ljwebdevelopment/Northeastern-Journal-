@@ -29,6 +29,8 @@ import { AuthorSubscribe } from "@/components/shared/author-subscribe";
 import { CommentSection } from "@/components/article/comment-section";
 import { NewsletterSignup } from "@/components/shared/newsletter-signup";
 import { ARTICLE_PROSE_CLASS } from "@/components/article/prose";
+import { ContentTypeLabel, OpinionNote } from "@/components/article/content-type-label";
+import { sectionRepeatsLabel } from "@/lib/content/content-type";
 import { AdSlot } from "@/components/shared/ad-slot";
 import { AD_SLOTS } from "@/lib/ads";
 import { cn, readingTime } from "@/lib/utils";
@@ -180,10 +182,13 @@ export default async function ArticlePage({
       {/* Headline block                                                    */}
       {/* ---------------------------------------------------------------- */}
       <header className="mx-auto max-w-3xl">
-        <p className="kicker">
-          <Link href={`/category/${article.category}`}>
-            {category?.name ?? article.category}
-          </Link>
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <ContentTypeLabel article={article} size="md" />
+          {!sectionRepeatsLabel(article.contentType, article.category) && (
+            <Link href={`/category/${article.category}`} className="kicker">
+              {category?.name ?? article.category}
+            </Link>
+          )}
         </p>
 
         <h1 className="mt-3 text-balance font-serif text-[2rem] font-bold leading-[1.12] sm:text-5xl">
@@ -350,6 +355,8 @@ export default async function ArticlePage({
           <AdSlot slot={AD_SLOTS.articleRail} variant="rail" className="sticky top-24 w-[160px]" />
         </div>
       </div>
+
+      {article.contentType === "opinion" && <OpinionNote className="mt-8" />}
 
       {/* After the story ends, before tags and author: the one unit phones and
           tablets see, and a natural pause point on desktop too. */}

@@ -133,7 +133,9 @@ export function articleJsonLd(
 
   return {
     "@context": "https://schema.org",
-    "@type": "NewsArticle",
+    // schema.org has a dedicated type for opinion; press material stays a
+    // NewsArticle, credited to its source in the visible label.
+    "@type": article.contentType === "opinion" ? "OpinionNewsArticle" : "NewsArticle",
     headline: article.title.slice(0, 110), // Google truncates past 110 chars
     alternativeHeadline: article.subtitle,
     description: article.metaDescription || article.excerpt,

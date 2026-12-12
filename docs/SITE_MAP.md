@@ -100,6 +100,7 @@ which is now **empty** except for the `categories` reference list).
 | Tags | `article_tags` join → `tags (slug, name)` | `tags: string[]` (tag **slugs**) |
 | Author | `author_id` → `authors`; co-authors `article_coauthors`, featured contributors `article_mentions` (migration 0018) | `authorSlug`, `coAuthorSlugs`, `featuredAuthorSlugs` |
 | Dates | `published_at`, `scheduled_for`, `created_at`, `updated_at`, `notified_at`, `display_updated_at` (timestamptz, UTC) | `publishedAt` (falls back to `created_at`, then now), `updatedAt`, `displayUpdatedAt` — ISO strings |
+| Content type | `content_type` (news/opinion/press, null = derive), `content_source` (migration 0022) | `contentType`, `contentSource`. Rules, labels and defaults in `src/lib/content/content-type.ts`; label UI in `src/components/article/content-type-label.tsx`; backfill: `npm run backfill:content-type` |
 | Status | `status` enum `draft/scheduled/published/archived` (+ `in_review`, migration 0011) | — (only published + `published_at <= now()` are fetched) |
 | View count | `view_count bigint`, incremented by `increment_article_view` RPC (0005) via `POST /api/articles/[slug]/view` (fired by `ViewTracker`, deduped by sessionStorage + 6h cookie) | `viewCount` |
 | Like count | `like_count` (0009), `set_article_like` RPC via `/api/articles/[slug]/like` | `likeCount` |

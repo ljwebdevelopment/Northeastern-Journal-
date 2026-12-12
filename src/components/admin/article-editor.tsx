@@ -30,6 +30,12 @@ import {
   toSiteInputValue,
 } from "@/lib/dates";
 import type { ArticleStatus } from "@/lib/supabase/types";
+import {
+  contentTypeLabel,
+  deriveContentType,
+  isContentType,
+  type ContentType,
+} from "@/lib/content/content-type";
 
 export interface EditorArticle {
   id?: string;
@@ -65,6 +71,10 @@ export interface EditorArticle {
   updatedAt?: string | null;
   /** The "Updated" time shown to readers; null shows none. */
   displayUpdatedAt?: string | null;
+  /** News, Opinion or press. Null until set: the editor then suggests one. */
+  contentType: ContentType | null;
+  /** For press: the organization in "From <organization>". */
+  contentSource: string;
   /** Powers the shareable /preview/<token> link. */
   previewToken?: string | null;
 }
@@ -72,6 +82,8 @@ export interface EditorArticle {
 interface Option {
   slug: string;
   name: string;
+  /** Authors only: drives the suggested content type. */
+  role?: string | null;
 }
 
 const initialState: ActionState = { ok: true, message: "" };
@@ -133,6 +145,19 @@ export function ArticleEditor({
   // can't also be tagged, so the lists below filter on each other.
   const [leadSlug, setLeadSlug] = useState(article.authorSlug);
   const [coAuthors, setCoAuthors] = useState<string[]>(article.coAuthorSlugs);
+
+  // Content type: suggested from the section and lead author until an editor
+  // picks one (or the article already has one saved).
+  const [categorySlug, setCategorySlug] = useState(article.categorySlug);
+  const [typeChoice, setTypeChoice] = useState<ContentType | null>(article.contentType);
+  const [contentSource, setContentSource] = useState(article.contentSource);
+  const leadAuthor = authors.find((a) => a.slug === leadSlug);
+  const suggestedType = deriveContentType({
+    categorySlug,
+    authorRole: leadAuthor?.role,
+    authorName: leadAuthor?.name,
+  });
+  const contentType = typeChoice ?? suggestedType.type;
   // Followers can overlap across co-authors, so with a shared byline this is
   // an upper bound; the send itself de-duplicates.
   const followerCount = [leadSlug, ...coAuthors].reduce(
@@ -468,7 +493,12 @@ export function ArticleEditor({
           {/* Organise */}
           <Panel title="Organise">
             <Field label="Category">
-              <select name="category" defaultValue={article.categorySlug} className={inputClass}>
+              <select
+                name="category"
+                defaultValue={article.categorySlug}
+                onChange={(e) => setCategorySlug(e.target.value)}
+                className={inputClass}
+              >
                 <option value="">— none —</option>
                 {categories.map((c) => (
                   <option key={c.slug} value={c.slug}>
@@ -501,6 +531,41 @@ export function ArticleEditor({
 
             {/* Tells the save action these fields were on the form. */}
             <input type="hidden" name="bylines_present" value="1" />
+
+            <Field
+              label="Content type"
+              hint={
+                typeChoice === null
+                  ? `Suggested from the section and author. Readers see "${contentTypeLabel(contentType, contentSource || leadAuthor?.name)}".`
+                  : `Readers see "${contentTypeLabel(contentType, contentSource || leadAuthor?.name)}".`
+              }
+            >
+              <select
+                name="content_type"
+                value={contentType}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  if (isContentType(next)) setTypeChoice(next);
+                }}
+                className={inputClass}
+              >
+                <option value="news">News: reporting</option>
+                <option value="opinion">Opinion: columns, editorials, essays</option>
+                <option value="press">From an organization: press release or submitted</option>
+              </select>
+            </Field>
+            {contentType === "press" && (
+              <Field label="Organization" hint={`Shown as "From …". Leave blank to use the author's name.`}>
+                <input
+                  name="content_source"
+                  value={contentSource}
+                  onChange={(e) => setContentSource(e.target.value)}
+                  placeholder={leadAuthor?.name ?? "Northeastern State University"}
+                  className={inputClass}
+                />
+              </Field>
+            )}
+            <input type="hidden" name="content_type_present" value="1" />
 
             <AuthorPicker
               name="coauthors"

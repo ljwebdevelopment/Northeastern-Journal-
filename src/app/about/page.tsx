@@ -37,7 +37,7 @@ const founders = [
     name: "Luke H. Johnson",
     role: "Co-Founder & Publisher",
     bio: [
-      "Luke H. Johnson is the Journal’s co-founder and publisher: a teenage author, journalist and political columnist from Tahlequah.",
+      "Luke H. Johnson is the Journal’s co-founder and publisher: a 16-year-old author, journalist and political columnist from Tahlequah.",
       "His syndicated columns on media, politics, education and American culture, written from a Generation Z perspective, have run in newspapers in Oklahoma, Texas, New York, Pennsylvania, Illinois and West Virginia, and on Yahoo Life. He is the author of two nonfiction books, We’re All the Same and Becoming You.",
     ],
   },

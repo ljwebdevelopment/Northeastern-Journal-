@@ -24,11 +24,13 @@ import {
   getCategories,
   getFeaturedArticles,
   getMostReadArticles,
+  getWeekItems,
 } from "@/lib/content/api";
 import { isContentDegraded } from "@/lib/content/outage";
 import { ServiceNotice } from "@/components/shared/service-notice";
 import type { Article, CategorySlug } from "@/lib/content/types";
 import { RelativeTime } from "@/components/shared/relative-time";
+import { ThisWeekStrip } from "@/components/home/this-week-strip";
 import { pickMostRead, sectionBlockPool } from "@/lib/content/homepage-sections";
 import { SECTION_SLUGS } from "@/lib/content/sections";
 
@@ -46,13 +48,14 @@ const MIN_STORIES_PER_BAND = 2;
 
 export default async function HomePage() {
   const { mostReadDays, mostReadFallbackDays } = siteConfig.homepage;
-  const [articles, featured, readRecent, readFallback, authors, categories] = await Promise.all([
+  const [articles, featured, readRecent, readFallback, authors, categories, weekItems] = await Promise.all([
     getArticles(),
     getFeaturedArticles(),
     getMostReadArticles(mostReadDays),
     getMostReadArticles(mostReadFallbackDays),
     getAuthors(),
     getCategories(),
+    getWeekItems(siteConfig.homepage.thisWeekDays, siteConfig.homepage.thisWeekMax),
   ]);
 
   // The archive is unreachable, not empty. Saying "the first edition is on
@@ -183,6 +186,8 @@ export default async function HomePage() {
       <h1 className="sr-only">
         {siteConfig.name} — {siteConfig.tagline}
       </h1>
+
+      <ThisWeekStrip items={weekItems} />
 
       {/* ---- Above the fold ---------------------------------------------------
           Source order is lead column, briefs, rail, so on a phone the lead

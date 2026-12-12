@@ -60,6 +60,10 @@ export const siteConfig = {
     mostReadDays: 7,
     /** …or over this many, when the shorter window yields fewer than 5 stories. */
     mostReadFallbackDays: 14,
+    /** "This Week" strip: items dated today through this many days, Central time… */
+    thisWeekDays: 7,
+    /** …at most this many. The strip hides itself when none qualify. */
+    thisWeekMax: 5,
   },
   /**
    * Fallback navigation, used only before anything is published. Every entry

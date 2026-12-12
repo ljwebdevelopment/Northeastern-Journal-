@@ -16,6 +16,8 @@
  * archive is fully populated the placeholders disappear on their own.
  */
 import { cache } from "react";
+import { siteDateKey } from "@/lib/dates";
+import { addDays, upcomingWeekItems, type WeekItem } from "./week-items";
 import articleAudio from "./article-audio.json";
 import {
   articles as placeholderArticles,
@@ -36,6 +38,7 @@ import {
   fetchCategories,
   fetchConversations,
   fetchMostReadSlugs,
+  fetchWeekItems,
   fetchNewsletterIssues,
   fetchPublishedArticles,
   fetchVideos,
@@ -264,6 +267,15 @@ export async function getTrendingArticles(limit = 5): Promise<Article[]> {
  * are left out rather than padding the list. Before the migration runs this
  * falls back to lifetime counts.
  */
+/** Items for the homepage "This Week" strip, as of today in Oklahoma. */
+export async function getWeekItems(days: number, max: number): Promise<WeekItem[]> {
+  const today = siteDateKey(Date.now());
+  const items = await fetchWeekItems(today, addDays(today, days - 1));
+  // RLS and the query already filter; this is the same rule applied once
+  // more in case a cached response outlives its day.
+  return upcomingWeekItems(items, today, days, max);
+}
+
 export async function getMostReadArticles(days: number, limit = 20): Promise<Article[]> {
   const all = resolved(await allArticlesMerged());
   const ranked = await fetchMostReadSlugs(days, limit);

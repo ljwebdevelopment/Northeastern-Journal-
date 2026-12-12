@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { WeekItem } from "./week-items";
 import { createPublicSupabase } from "@/lib/supabase/server";
 import type {
   ArticleWithRelations,
@@ -388,6 +389,29 @@ export async function fetchMostReadSlugs(days: number, maxItems = 20): Promise<s
     return null;
   }
   return data.map((r) => r.slug);
+}
+
+/**
+ * "This Week" items dated from `from` to `to` ("2026-12-15"), soonest first.
+ * RLS already hides past items from the public; the date range keeps the
+ * cached request keyed by day, so yesterday's answer isn't served today.
+ * An empty list on any error: the strip simply doesn't show.
+ */
+export async function fetchWeekItems(from: string, to: string): Promise<WeekItem[]> {
+  const supabase = createPublicSupabase();
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from("week_items")
+    .select("id, item_date, text, url")
+    .gte("item_date", from)
+    .lte("item_date", to)
+    .order("item_date")
+    .limit(20);
+  if (error || !data) {
+    if (error) console.warn("[content] week_items unavailable — run migration 0025.", error.message);
+    return [];
+  }
+  return data.map((r) => ({ id: r.id, date: r.item_date, text: r.text, url: r.url }));
 }
 
 export async function fetchCategories(): Promise<Category[]> {

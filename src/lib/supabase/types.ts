@@ -418,6 +418,18 @@ export type SettingRow = {
   updated_at: string;
 }
 
+/** One "This Week in Northeastern Oklahoma" item (migration 0025). */
+export type WeekItemRow = {
+  id: string;
+  /** Calendar date, "2026-12-15". Shown through the end of that day, Central time. */
+  item_date: string;
+  text: string;
+  url: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 type Table<Row, Insert = Partial<Row>, Update = Partial<Row>> = {
   Row: Row;
   Insert: Insert;
@@ -454,6 +466,8 @@ export interface Database {
       books: Table<BookRow>;
       videos: Table<VideoRow>;
       conversations: Table<ConversationRow>;
+      /** "This Week" strip on the homepage (migration 0025). */
+      week_items: Table<WeekItemRow>;
     };
     // `{ [_ in never]: never }` — an empty object type. `Record<string, never>`
     // would make every key resolve to `never` when supabase-js intersects

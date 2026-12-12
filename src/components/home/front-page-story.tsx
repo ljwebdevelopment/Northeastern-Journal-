@@ -53,6 +53,16 @@ export function storyDeck(article: Article): string {
  * The story's cover picture at a fixed aspect ratio, cropped to fill. With no
  * cover it falls back to a solid block in the masthead red carrying the
  * section name, so the grid never shows an empty box.
+ *
+ * While a real picture is still downloading, the frame is a pale neutral
+ * rather than that red: on a slow phone a column of solid red slabs reads as
+ * missing content, where a pale frame reads as a picture on its way.
+ *
+ * Square thumbnails load straight away rather than lazily. They are a few
+ * kilobytes each, and lazy loading meant they only started downloading as
+ * the reader scrolled to them, so on a slow connection each one was still a
+ * blank square on arrival. `fetchPriority="low"` keeps them from competing
+ * with the lead picture.
  */
 export function StoryImage({
   article,
@@ -68,6 +78,7 @@ export function StoryImage({
   className?: string;
 }) {
   const small = ratio === "1/1";
+  const cover = hasCover(article);
 
   return (
     <Link
@@ -75,18 +86,20 @@ export function StoryImage({
       tabIndex={-1}
       aria-hidden="true"
       className={cn(
-        "relative block overflow-hidden bg-brand",
+        "relative block overflow-hidden",
+        cover ? "bg-surface-muted" : "bg-brand",
         small ? "aspect-square" : "aspect-[3/2]",
         className
       )}
     >
-      {hasCover(article) ? (
+      {cover ? (
         <Image
           src={article.image}
           alt={article.imageAlt || article.title}
           fill
           sizes={sizes}
           priority={priority}
+          {...(small && !priority ? { loading: "eager" as const, fetchPriority: "low" as const } : null)}
           className="object-cover transition-transform duration-500 ease-out motion-safe:group-hover:scale-[1.03]"
         />
       ) : (

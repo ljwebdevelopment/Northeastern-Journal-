@@ -312,7 +312,10 @@ export default async function HomePage() {
                 <StoryImage
                   article={first}
                   ratio="3/2"
-                  sizes="(min-width: 1024px) 220px, (min-width: 640px) 40vw, 100vw"
+                  // Full width on phones, but requested at 60% of it: still
+                  // sharp at phone pixel densities, and about half the bytes
+                  // (750px instead of 1200px on a 3x iPhone).
+                  sizes="(min-width: 1024px) 220px, (min-width: 640px) 40vw, 60vw"
                 />
                 <div className="min-w-0">
                   <h3 className="text-balance font-serif text-xl font-bold leading-snug text-foreground">

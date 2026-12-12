@@ -35,6 +35,7 @@ import { AdSlot } from "@/components/shared/ad-slot";
 import { AD_SLOTS } from "@/lib/ads";
 import { cn, readingTime } from "@/lib/utils";
 import { formatViews } from "@/lib/format-views";
+import { showCommentCount, showViewCount } from "@/lib/engagement";
 import { ViewTracker } from "@/components/article/view-tracker";
 import { demoContentConfig } from "@/lib/content/demo-config";
 import { isContentDegraded } from "@/lib/content/outage";
@@ -252,7 +253,7 @@ export default async function ArticlePage({
                     </time>
                     {" · "}
                     {minutes} min read
-                    {(article.viewCount ?? 0) > 0 && (
+                    {showViewCount(article.viewCount) && (
                       <> &middot; {formatViews(article.viewCount!)} views</>
                     )}
                   </p>
@@ -288,12 +289,20 @@ export default async function ArticlePage({
             </WidgetBoundary>
             <a
               href="#comments"
-              aria-label={`Jump to comments (${commentCount})`}
+              aria-label={
+                showCommentCount(commentCount)
+                  ? `Jump to comments (${commentCount})`
+                  : "Comment on this article"
+              }
               title="Jump to comments"
               className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-border px-3 text-sm font-semibold text-muted transition-colors hover:border-brand/50 hover:text-brand"
             >
               <MessageCircle className="h-4 w-4" aria-hidden />
-              <span className="tabular-nums">{formatViews(commentCount)}</span>
+              {showCommentCount(commentCount) ? (
+                <span className="tabular-nums">{formatViews(commentCount)}</span>
+              ) : (
+                <span>Comment</span>
+              )}
             </a>
             {audio && (
               <WidgetBoundary>

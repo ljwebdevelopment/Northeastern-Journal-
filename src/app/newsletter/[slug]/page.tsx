@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { showViewCount } from "@/lib/engagement";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getNewsletterIssueBySlug, getNewsletterIssues } from "@/lib/content/api";
@@ -160,7 +161,7 @@ export default async function NewsletterIssuePage({
                     <h3 className="font-serif text-lg font-bold group-hover:text-brand">
                       {item.title}
                     </h3>
-                    {item.viewCount ? (
+                    {item.viewCount && showViewCount(item.viewCount) ? (
                       <p className="mt-1 text-sm text-muted">
                         {item.viewCount.toLocaleString()} reads
                       </p>

@@ -1,4 +1,5 @@
 import { siteConfig } from "./site-config";
+import { showCommentCount, showLikeCount } from "@/lib/engagement";
 import type { Article, Author, Book, Video } from "./content/types";
 import { toIsoOffset } from "@/lib/dates";
 
@@ -111,7 +112,7 @@ export function articleJsonLd(
    * both numbers are already on the page.
    */
   const interactions = [
-    ...(article.likeCount
+    ...(showLikeCount(article.likeCount)
       ? [
           {
             "@type": "InteractionCounter",
@@ -120,7 +121,7 @@ export function articleJsonLd(
           },
         ]
       : []),
-    ...(commentCount
+    ...(showCommentCount(commentCount)
       ? [
           {
             "@type": "InteractionCounter",
@@ -167,7 +168,7 @@ export function articleJsonLd(
       "@type": "WebPage",
       "@id": `${siteConfig.url}/article/${article.category}/${article.slug}`,
     },
-    ...(commentCount ? { commentCount } : {}),
+    ...(showCommentCount(commentCount) ? { commentCount } : {}),
     ...(interactions.length > 0 ? { interactionStatistic: interactions } : {}),
   };
 }

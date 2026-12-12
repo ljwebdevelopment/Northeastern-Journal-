@@ -1,5 +1,6 @@
 import "server-only";
 
+import { showViewCount } from "@/lib/engagement";
 import { emailConfig } from "./resend";
 import { siteConfig } from "@/lib/site-config";
 import { cdnImage } from "@/lib/image-cdn";
@@ -358,7 +359,7 @@ function listItem(item: NewsletterItemView, isLast: boolean): string {
 /** A ranked trending row: oversized numeral, headline, read count. */
 function trendingItem(item: NewsletterItemView, rank: number, isLast: boolean): string {
   const reads =
-    item.viewCount && item.viewCount > 0
+    item.viewCount && showViewCount(item.viewCount)
       ? `<div style="margin:5px 0 0 0;font-family:Helvetica,Arial,sans-serif;font-size:12px;color:${MUTED};">
            ${item.viewCount.toLocaleString()} reads
          </div>`

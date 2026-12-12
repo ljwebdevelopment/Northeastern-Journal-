@@ -48,7 +48,7 @@ export async function POST(
     return NextResponse.json({ ok: false, counted: false }, { status: 404 });
   }
 
-  const response = NextResponse.json({ ok: true, counted: true, views: data });
+  const response = NextResponse.json({ ok: true, counted: true });
   response.cookies.set(cookieName, "1", {
     maxAge: REPEAT_WINDOW_HOURS * 60 * 60,
     httpOnly: true,

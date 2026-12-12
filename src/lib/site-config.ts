@@ -33,6 +33,19 @@ export const siteConfig = {
     x: "https://x.com/northeastjou",
   },
   /**
+   * When reader-facing counts appear. Small numbers make a young site look
+   * empty, so counts stay hidden until they say something. Views are still
+   * recorded and always shown to editors in the admin area.
+   */
+  engagement: {
+    /** Show read/view counts to readers (article pages, author pages, newsletter). */
+    showViewCounts: false,
+    /** Fewest likes before the number appears beside the heart. */
+    minLikesToShow: 5,
+    /** Fewest comments before the count appears; below it, "Comment". */
+    minCommentsToShow: 1,
+  },
+  /**
    * Fallback navigation, used only before anything is published. Every entry
    * must be a page that exists unconditionally — section pages 404 while
    * empty, so they can't appear here. The real nav is assembled at request

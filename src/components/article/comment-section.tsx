@@ -1,5 +1,6 @@
 "use client";
 
+import { showCommentCount } from "@/lib/engagement";
 import {
   memo,
   useCallback,
@@ -223,9 +224,9 @@ export function CommentSection({
     >
       <h2 id="comments-heading" className="flex items-center gap-2.5 font-serif text-2xl font-bold">
         <MessageSquare className="h-5 w-5 text-brand" aria-hidden />
-        {liveCount === 0
-          ? "Comments"
-          : `${liveCount} ${liveCount === 1 ? "Comment" : "Comments"}`}
+        {showCommentCount(liveCount)
+          ? `${liveCount} ${liveCount === 1 ? "Comment" : "Comments"}`
+          : "Join the discussion"}
       </h2>
       <p className="mt-2 text-sm text-muted">
         Join the conversation. Comments are public and appear right away —

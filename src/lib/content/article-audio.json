@@ -557,6 +557,73 @@
    }
   ]
  },
+ "federal-hemp-thc-ban-takes-effect": {
+  "file": "federal-hemp-thc-ban-takes-effect-8086edd625.mp3",
+  "duration": 249.41,
+  "hash": "8086edd6257ce15ff33a02d31a6ba273d7d0a66a6f92026ddc15c295e14ad11f",
+  "segments": [
+   {
+    "block": -1,
+    "start": 0.0
+   },
+   {
+    "block": 0,
+    "start": 3.05
+   },
+   {
+    "block": 1,
+    "start": 17.14
+   },
+   {
+    "block": 2,
+    "start": 42.35
+   },
+   {
+    "block": 3,
+    "start": 67.54
+   },
+   {
+    "block": 4,
+    "start": 85.01
+   },
+   {
+    "block": 5,
+    "start": 101.43
+   },
+   {
+    "block": 6,
+    "start": 127.39
+   },
+   {
+    "block": 7,
+    "start": 151.34
+   },
+   {
+    "block": 8,
+    "start": 175.1
+   },
+   {
+    "block": 9,
+    "start": 181.2
+   },
+   {
+    "block": 10,
+    "start": 194.69
+   },
+   {
+    "block": 11,
+    "start": 213.31
+   },
+   {
+    "block": 12,
+    "start": 229.16
+   },
+   {
+    "block": 13,
+    "start": 242.85
+   }
+  ]
+ },
  "five-brothers-answered-the-call": {
   "file": "five-brothers-answered-the-call-c365fa43a5.mp3",
   "duration": 353.74,

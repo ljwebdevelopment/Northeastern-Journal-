@@ -78,11 +78,11 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ ok: true, published: 0, notified: 0 });
   }
 
-  if (justPublished.length > 0) {
-    // Route handlers can't use `updateTag`; expire the tag outright instead.
-    revalidateTag(CONTENT_CACHE_TAG, "max");
-    revalidatePath("/", "layout");
-  }
+  // Expire the cache before any email goes out, so a link to an article the
+  // database job just published can't hit a cached 404.
+  // Route handlers can't use `updateTag`; expire the tag outright instead.
+  revalidateTag(CONTENT_CACHE_TAG, "max");
+  revalidatePath("/", "layout");
 
   // Announce the ones that opted in and haven't been announced already.
   let notified = 0;
@@ -109,11 +109,16 @@ export async function GET(request: NextRequest) {
       ...((coRows ?? []) as { author_id: string }[]).map((r) => r.author_id),
     ].filter((id): id is string => Boolean(id));
 
-    // Stamp first so a retried cron run can't double-send.
-    await supabase
+    // Claim the announcement first, and only if nobody else has: two runs
+    // overlapping (this route, the daily cron, a manual call) can both have
+    // picked the article up, and only the one whose update lands may send.
+    const { data: claimed } = await supabase
       .from("articles")
       .update({ notified_at: new Date().toISOString() })
-      .eq("id", article.id);
+      .eq("id", article.id)
+      .is("notified_at", null)
+      .select("id");
+    if (!claimed || claimed.length === 0) continue;
 
     const result = await sendArticleAnnouncement({
       articleId: article.id,

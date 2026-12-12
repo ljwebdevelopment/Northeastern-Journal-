@@ -370,6 +370,22 @@ export default async function ArticlePage({
 
       {article.contentType === "opinion" && <OpinionNote categorySlug={article.category} className="mt-8" />}
 
+      {/* The moment a reader finishes is the best time to ask. Hidden in a
+          browser that has already subscribed. The bottom-of-page signup stays. */}
+      <div data-print-hide className="mx-auto mt-10 max-w-[38rem]">
+        <WidgetBoundary>
+          <NewsletterSignup variant="inline" source="article-end" />
+        </WidgetBoundary>
+        <p className="mt-4">
+          <Link
+            href={`/letters/new?article=${encodeURIComponent(article.slug)}`}
+            className="text-sm font-semibold text-accent hover:underline"
+          >
+            Write to the editor about this →
+          </Link>
+        </p>
+      </div>
+
       {/* After the story ends, before tags and author: the one unit phones and
           tablets see, and a natural pause point on desktop too. */}
       <AdSlot slot={AD_SLOTS.articleEnd} className="mx-auto mt-10 max-w-[38rem]" />
@@ -416,7 +432,7 @@ export default async function ArticlePage({
       )}
 
       {/* The heart lives up in the header now; the foot of the story keeps
-          share and the letters link, plus a route into the discussion. */}
+          share and a route into the discussion. */}
       <div className="mx-auto mt-8 flex max-w-[38rem] flex-wrap items-center justify-center gap-4 border-t border-border pt-8">
         <WidgetBoundary>
           <ShareButtons url={url} title={article.title} />
@@ -424,12 +440,6 @@ export default async function ArticlePage({
         <a href="#comments" className="text-sm font-semibold text-accent hover:underline">
           Join the discussion ↓
         </a>
-        <Link
-          href={`/letters/new?article=${encodeURIComponent(article.slug)}`}
-          className="text-sm font-semibold text-accent hover:underline"
-        >
-          Write to the editor about this →
-        </Link>
       </div>
 
       {/* ---------------------------------------------------------------- */}

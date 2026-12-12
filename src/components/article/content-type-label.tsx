@@ -48,8 +48,19 @@ export function ContentTypeLabel({
   );
 }
 
-/** Closes every opinion piece, linking to the Journal's standards. */
-export function OpinionNote({ className }: { className?: string }) {
+/**
+ * Closes every opinion piece, linking to the Journal's standards. Faith
+ * essays get a fuller note: readers of every belief should know the Journal
+ * is independent and that a columnist's faith is not the paper's position.
+ */
+export function OpinionNote({
+  categorySlug,
+  className,
+}: {
+  categorySlug?: string | null;
+  className?: string;
+}) {
+  const faith = categorySlug === "faith";
   return (
     <p
       className={cn(
@@ -58,7 +69,9 @@ export function OpinionNote({ className }: { className?: string }) {
       )}
     >
       <Link href="/standards" className="underline decoration-1 underline-offset-4 hover:text-accent">
-        This is an opinion piece. Views are the author&rsquo;s own.
+        {faith
+          ? "This is an opinion piece. The Northeastern Journal is an independent publication that respects all religions. Views expressed here are the author\u2019s own and do not necessarily reflect those of the Northeastern Journal."
+          : "This is an opinion piece. Views are the author\u2019s own."}
       </Link>
     </p>
   );

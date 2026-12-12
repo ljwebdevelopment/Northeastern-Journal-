@@ -356,7 +356,7 @@ export default async function ArticlePage({
         </div>
       </div>
 
-      {article.contentType === "opinion" && <OpinionNote className="mt-8" />}
+      {article.contentType === "opinion" && <OpinionNote categorySlug={article.category} className="mt-8" />}
 
       {/* After the story ends, before tags and author: the one unit phones and
           tablets see, and a natural pause point on desktop too. */}

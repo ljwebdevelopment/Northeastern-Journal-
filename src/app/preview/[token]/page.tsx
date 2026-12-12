@@ -191,7 +191,7 @@ export default async function PreviewPage({
           </p>
         )}
 
-        {contentType.type === "opinion" && <OpinionNote className="mt-8" />}
+        {contentType.type === "opinion" && <OpinionNote categorySlug={category?.slug} className="mt-8" />}
 
         <p className="mx-auto mt-12 max-w-[38rem] border-t border-border pt-6 text-xs text-muted">
           Last edited {formatDateTime(row.updated_at)}.

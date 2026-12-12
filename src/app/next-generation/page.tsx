@@ -7,6 +7,8 @@ import { Breadcrumbs } from "@/components/shared/breadcrumbs";
 import { ArticleCard } from "@/components/article/article-card";
 import { BookCard } from "@/components/shared/book-card";
 import { NewsletterSignup } from "@/components/shared/newsletter-signup";
+import { PageSection, hasText } from "@/components/shared/page-section";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Next Generation",
@@ -19,6 +21,15 @@ const readingLists = [
   { title: "Civic Foundations", items: ["The Porch Light", "Letters to the Next Council", "What the River Remembers"] },
   { title: "Essays on Belonging", items: ["The Long Table", "What We Owe Each Other (essay)", "Youth Council Reader"] },
 ];
+
+/**
+ * Copy for the "Youth Perspectives & Projects" block. The block stays hidden
+ * while this is blank; fill it in once the program's project track has a
+ * real description. The earlier draft read: "Next Generation fellows also run
+ * independent projects — oral history collection, civic data visualizations,
+ * and neighborhood zines."
+ */
+const PROJECTS_COPY: string = "";
 
 const upcomingBooks = [
   { title: "The Waiting Room", author: "A Next Generation Fellow", date: "Fall 2026" },
@@ -69,91 +80,96 @@ export default async function NextGenerationPage() {
         </div>
       </section>
 
-      <div className="content-container">
+      {/* Every section below renders only when it has real content; the first
+          one that does show drops its top rule so it sits under the
+          breadcrumbs cleanly. */}
+      <div className="content-container [&>section:first-of-type]:border-t-0">
         <div className="pt-6">
           <Breadcrumbs items={[{ name: "Next Generation", href: "/next-generation" }]} />
         </div>
 
-        {/* Featured Articles */}
-        <section className="py-10">
-          <h2 className="rule-red font-serif text-2xl font-bold">Featured Articles</h2>
+        <PageSection title="Featured Articles" show={articles.length > 0}>
           <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
             {articles.map((a) => (
               <ArticleCard key={a.slug} article={a} />
             ))}
           </div>
-        </section>
+        </PageSection>
 
-        {/* Books + Upcoming */}
-        <section className="grid gap-10 border-t border-border py-10 lg:grid-cols-[1fr_1.4fr]">
-          <div>
-            <h2 className="rule-red font-serif text-2xl font-bold">Books</h2>
-            <div className="mt-8 grid max-w-xs grid-cols-1">
-              {book && <BookCard book={book} authorName={fellow?.name} />}
-            </div>
-          </div>
-          <div>
-            <h2 className="rule-red font-serif text-2xl font-bold">Upcoming Books</h2>
-            <ul className="mt-8 grid gap-4 sm:grid-cols-2">
-              {upcomingBooks.map((b) => (
-                <li
-                  key={b.title}
-                  className="flex items-start gap-3 rounded-xl border border-border bg-surface p-5 card-shadow transition-shadow hover:shadow-lg"
-                >
-                  <Rocket className="mt-0.5 h-5 w-5 shrink-0 text-brand" aria-hidden="true" />
-                  <div>
-                    <p className="font-semibold">{b.title}</p>
-                    <p className="mt-1 text-sm text-muted">
-                      {b.author} &middot; {b.date}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        {/* Reading Lists */}
-        <section className="border-t border-border py-10">
-          <h2 className="rule-red font-serif text-2xl font-bold">Reading Lists</h2>
-          <div className="mt-8 grid gap-6 sm:grid-cols-2">
-            {readingLists.map((list) => (
-              <div
-                key={list.title}
-                className="rounded-2xl border border-border bg-surface p-6 card-shadow transition-shadow hover:shadow-lg"
-              >
-                <div className="flex items-center gap-2">
-                  <BookOpen className="h-4.5 w-4.5 text-brand" aria-hidden="true" />
-                  <h3 className="font-serif text-lg font-bold">{list.title}</h3>
+        {/* Books + Upcoming: side by side when both exist, full width alone. */}
+        {(book || upcomingBooks.length > 0) && (
+          <section
+            className={cn(
+              "grid gap-10 border-t border-border py-10",
+              book && upcomingBooks.length > 0 && "lg:grid-cols-[1fr_1.4fr]"
+            )}
+          >
+            {book && (
+              <div>
+                <h2 className="rule-red font-serif text-2xl font-bold">Books</h2>
+                <div className="mt-8 grid max-w-xs grid-cols-1">
+                  <BookCard book={book} authorName={fellow?.name} />
                 </div>
-                <ul className="mt-4 flex flex-wrap gap-2">
-                  {list.items.map((item) => (
+              </div>
+            )}
+            {upcomingBooks.length > 0 && (
+              <div>
+                <h2 className="rule-red font-serif text-2xl font-bold">Upcoming Books</h2>
+                <ul className="mt-8 grid gap-4 sm:grid-cols-2">
+                  {upcomingBooks.map((b) => (
                     <li
-                      key={item}
-                      className="rounded-full bg-surface-muted px-3 py-1 text-xs font-medium text-foreground/80"
+                      key={b.title}
+                      className="flex items-start gap-3 rounded-xl border border-border bg-surface p-5 card-shadow transition-shadow hover:shadow-lg"
                     >
-                      {item}
+                      <Rocket className="mt-0.5 h-5 w-5 shrink-0 text-brand" aria-hidden="true" />
+                      <div>
+                        <p className="font-semibold">{b.title}</p>
+                        <p className="mt-1 text-sm text-muted">
+                          {b.author} &middot; {b.date}
+                        </p>
+                      </div>
                     </li>
                   ))}
                 </ul>
               </div>
-            ))}
-          </div>
-        </section>
+            )}
+          </section>
+        )}
 
-        {/* Projects / Youth Perspectives */}
-        <section className="border-t border-border py-10">
-          <h2 className="rule-red font-serif text-2xl font-bold">Youth Perspectives &amp; Projects</h2>
+        <PageSection title="Reading Lists" show={readingLists.some((l) => l.items.length > 0)}>
+          <div className="mt-8 grid gap-6 sm:grid-cols-2">
+            {readingLists
+              .filter((list) => list.items.length > 0)
+              .map((list) => (
+                <div
+                  key={list.title}
+                  className="rounded-2xl border border-border bg-surface p-6 card-shadow transition-shadow hover:shadow-lg"
+                >
+                  <div className="flex items-center gap-2">
+                    <BookOpen className="h-4.5 w-4.5 text-brand" aria-hidden="true" />
+                    <h3 className="font-serif text-lg font-bold">{list.title}</h3>
+                  </div>
+                  <ul className="mt-4 flex flex-wrap gap-2">
+                    {list.items.map((item) => (
+                      <li
+                        key={item}
+                        className="rounded-full bg-surface-muted px-3 py-1 text-xs font-medium text-foreground/80"
+                      >
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+          </div>
+        </PageSection>
+
+        <PageSection title={<>Youth Perspectives &amp; Projects</>} show={hasText(PROJECTS_COPY)}>
           <div className="mt-8 flex items-start gap-4 rounded-2xl border border-border bg-surface-muted p-6">
             <PenLine className="mt-0.5 h-6 w-6 shrink-0 text-brand" aria-hidden="true" />
-            <p className="max-w-2xl text-sm leading-relaxed text-muted">
-              Next Generation fellows also run independent projects &mdash;
-              oral history collection, civic data visualizations, and
-              neighborhood zines. Placeholder description of the program&apos;s
-              project track for the rebuild.
-            </p>
+            <p className="max-w-2xl text-sm leading-relaxed text-muted">{PROJECTS_COPY}</p>
           </div>
-        </section>
+        </PageSection>
 
         <div className="py-10">
           <NewsletterSignup />

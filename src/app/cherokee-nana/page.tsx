@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Facebook, Mic, Quote, Rss as SubstackIcon, Twitter, Youtube } from "lucide-react";
+import { ArrowUpRight, Facebook, Mic, Quote, Rss as SubstackIcon, Twitter, Youtube } from "lucide-react";
 import { getArticlesByAuthor, getAuthorBySlug, getVideos } from "@/lib/content/api";
 import { siteConfig } from "@/lib/site-config";
 import { breadcrumbJsonLd, personJsonLd } from "@/lib/jsonld";
@@ -10,6 +9,8 @@ import { Breadcrumbs } from "@/components/shared/breadcrumbs";
 import { ArticleCard } from "@/components/article/article-card";
 import { VideoCard } from "@/components/shared/video-card";
 import { NewsletterSignup } from "@/components/shared/newsletter-signup";
+import { PageSection, hasText } from "@/components/shared/page-section";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Cherokee Nana",
@@ -18,22 +19,26 @@ export const metadata: Metadata = {
   alternates: { canonical: `${siteConfig.url}/cherokee-nana` },
 };
 
-const featuredQuote =
+/*
+ * Built-in copy for the hub, used only where her author profile (edited in
+ * /admin/profile) leaves the matching field empty. Profile data always wins.
+ */
+const fallbackFeaturedQuote =
   "Listening is the first civic duty. Everything I've ever written started with sitting still long enough to hear someone else's version of the truth.";
 
-const quotes = [
+const fallbackQuotes = [
   "“A family that argues at the table is a family that still trusts each other.”",
   "“The news is just the neighborhood, written down.”",
   "“Memory is a civic resource. We ought to fund it like one.”",
 ];
 
-const readingList = [
+const fallbackReadingList = [
   { title: "The Porch Light", note: "My own collection of essays on neighborliness." },
   { title: "What the River Remembers", note: "Victor's history of the county's waterways." },
   { title: "The Long Table", note: "Renata's love letter to Main Street." },
 ];
 
-const timeline = [
+const fallbackTimeline = [
   { year: "1968", label: "The Journal's earliest predecessor begins as a mimeographed community bulletin." },
   { year: "1991", label: "Cherokee Nana writes her first Sunday column." },
   { year: "2015", label: "The Sunday Letter newsletter launches." },
@@ -58,6 +63,16 @@ export default async function CherokeeNanaPage() {
   const herVideos = videos.filter((v) => v.playlist === "Cherokee Nana Talks");
   const popularColumns = columns.filter((c) => c.mostRead || c.trending);
   const recentColumns = columns.slice(0, 6);
+  const featuredVideos = herVideos.length ? herVideos : videos.slice(0, 2);
+
+  const featuredQuote = author.featuredQuote?.trim() || fallbackFeaturedQuote;
+  const quotes = author.quotes?.length
+    ? author.quotes.map((q) => `\u201c${q.text}\u201d`)
+    : fallbackQuotes;
+  const readingList = author.readingList?.length
+    ? author.readingList.map((r) => ({ title: r.title, note: r.note ?? "" }))
+    : fallbackReadingList;
+  const timeline = author.timeline?.length ? author.timeline : fallbackTimeline;
 
   return (
     <div>
@@ -96,15 +111,19 @@ export default async function CherokeeNanaPage() {
           <div className="lg:pt-[calc(var(--seam)-3rem+2.5rem)]">
             <p className="kicker-inverted">Founding Columnist &middot; Flagship Voice</p>
             <h1 className="mt-3 font-serif text-4xl font-bold sm:text-6xl">{author.name}</h1>
-            <div className="mt-6 max-w-2xl">
-              <Quote className="h-8 w-8 text-white/40" aria-hidden="true" />
-              <p className="mt-2 text-balance font-serif text-2xl italic leading-snug text-white sm:text-3xl">
-                {featuredQuote}
+            {hasText(featuredQuote) && (
+              <div className="mt-6 max-w-2xl">
+                <Quote className="h-8 w-8 text-white/40" aria-hidden="true" />
+                <p className="mt-2 text-balance font-serif text-2xl italic leading-snug text-white sm:text-3xl">
+                  {featuredQuote}
+                </p>
+              </div>
+            )}
+            {hasText(author.longBio) && (
+              <p className="mt-6 max-w-2xl text-sm leading-relaxed text-white/80">
+                {author.longBio}
               </p>
-            </div>
-            <p className="mt-6 max-w-2xl text-sm leading-relaxed text-white/80">
-              {author.longBio}
-            </p>
+            )}
             <div className="mt-7 flex flex-wrap gap-3">
               {socialLinks
                 .filter((s) => author.social[s.key])
@@ -124,135 +143,119 @@ export default async function CherokeeNanaPage() {
         </div>
       </section>
 
-      <div className="content-container">
+      {/* Every section below renders only when it has real content; the first
+          one that does show drops its top rule so it sits under the
+          breadcrumbs cleanly. Her Substack has no feed integration yet, so it
+          is linked from the hero buttons rather than given an empty embed. */}
+      <div className="content-container [&>section:first-of-type]:border-t-0">
         <div className="pt-6">
           <Breadcrumbs items={[{ name: "Cherokee Nana", href: "/cherokee-nana" }]} />
         </div>
 
-        {/* Recent Columns */}
-        <section className="py-10">
-          <h2 className="rule-red font-serif text-2xl font-bold">Recent Columns</h2>
+        <PageSection title="Recent Columns" show={recentColumns.length > 0}>
           <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
             {recentColumns.map((a) => (
               <ArticleCard key={a.slug} article={a} />
             ))}
           </div>
-        </section>
+        </PageSection>
 
-        {/* Popular Columns */}
-        {popularColumns.length > 0 && (
-          <section className="border-t border-border py-10">
-            <h2 className="rule-red font-serif text-2xl font-bold">Popular Columns</h2>
-            <div className="mt-8 flex flex-col divide-y divide-border">
-              {popularColumns.map((a, i) => (
-                <div key={a.slug} className="flex items-baseline gap-4 py-3.5 first:pt-0">
-                  <span className="font-serif text-2xl font-bold text-brand">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <ArticleCard article={a} variant="compact" />
-                </div>
-              ))}
-            </div>
+        <PageSection title="Popular Columns" show={popularColumns.length > 0}>
+          <div className="mt-8 flex flex-col divide-y divide-border">
+            {popularColumns.map((a, i) => (
+              <div key={a.slug} className="flex items-baseline gap-4 py-3.5 first:pt-0">
+                <span className="font-serif text-2xl font-bold text-brand">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <ArticleCard article={a} variant="compact" />
+              </div>
+            ))}
+          </div>
+        </PageSection>
+
+        <PageSection title="Featured Videos" show={featuredVideos.length > 0}>
+          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {featuredVideos.map((v) => (
+              <VideoCard key={v.slug} video={v} />
+            ))}
+          </div>
+        </PageSection>
+
+        <PageSection title="Podcast" show={hasText(author.podcastUrl)}>
+          <a
+            href={author.podcastUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-8 flex items-center gap-4 rounded-xl border border-border bg-surface p-6 transition-colors card-shadow hover:border-brand"
+          >
+            <Mic className="h-8 w-8 shrink-0 text-brand" aria-hidden="true" />
+            <p className="font-serif text-lg font-bold">Listen to {author.name}</p>
+            <ArrowUpRight className="ml-auto h-5 w-5 shrink-0 text-muted" aria-hidden="true" />
+          </a>
+        </PageSection>
+
+        {/* Quotes + Reading list: side by side when both exist, full width alone. */}
+        {(quotes.length > 0 || readingList.length > 0) && (
+          <section
+            className={cn(
+              "grid gap-8 border-t border-border py-10",
+              quotes.length > 0 && readingList.length > 0 && "lg:grid-cols-2"
+            )}
+          >
+            {quotes.length > 0 && (
+              <div>
+                <h2 className="rule-red font-serif text-2xl font-bold">Favorite Quotes</h2>
+                <ul className="mt-8 space-y-4">
+                  {quotes.map((q) => (
+                    <li key={q} className="border-l-2 border-brand pl-4 font-serif text-lg italic text-foreground/85">
+                      {q}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {readingList.length > 0 && (
+              <div>
+                <h2 className="rule-red font-serif text-2xl font-bold">Reading Recommendations</h2>
+                <ul className="mt-8 space-y-3">
+                  {readingList.map((r) => (
+                    <li key={r.title} className="rounded-lg border border-border p-4 card-shadow">
+                      <p className="font-semibold">{r.title}</p>
+                      {hasText(r.note) && <p className="mt-1 text-sm text-muted">{r.note}</p>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </section>
         )}
 
-        {/* Substack + Videos */}
-        <section className="grid gap-8 border-t border-border py-10 lg:grid-cols-2">
-          <div>
-            <h2 className="rule-red font-serif text-2xl font-bold">On Substack</h2>
-            <div className="mt-8 flex aspect-[4/3] flex-col items-center justify-center rounded-xl border border-dashed border-border bg-surface-muted p-6 text-center">
-              <SubstackIcon className="h-8 w-8 text-muted" aria-hidden="true" />
-              <p className="mt-3 max-w-xs text-sm text-muted">
-                Substack embed placeholder. Connect Cherokee Nana&apos;s
-                publication URL to display recent posts here.
-              </p>
-              <a
-                href={author.social.substack}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-4 rounded-full bg-brand px-4 py-2 text-xs font-semibold text-brand-foreground"
-              >
-                Visit Substack
-              </a>
-            </div>
-          </div>
-          <div>
-            <h2 className="rule-red font-serif text-2xl font-bold">Featured Videos</h2>
-            <div className="mt-8 grid gap-6 sm:grid-cols-2">
-              {(herVideos.length ? herVideos : videos.slice(0, 2)).map((v) => (
-                <VideoCard key={v.slug} video={v} />
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Podcast */}
-        <section className="border-t border-border py-10">
-          <h2 className="rule-red font-serif text-2xl font-bold">The Porch Light Podcast</h2>
-          <div className="mt-8 flex items-center gap-4 rounded-xl border border-border bg-surface p-6 card-shadow">
-            <Mic className="h-8 w-8 shrink-0 text-brand" aria-hidden="true" />
-            <p className="text-sm text-muted">
-              Podcast embed placeholder &mdash; connect an RSS feed from
-              Apple Podcasts, Spotify, or a self-hosted player to surface
-              episodes here.
-            </p>
-          </div>
-        </section>
-
-        {/* Quotes + Reading list */}
-        <section className="grid gap-8 border-t border-border py-10 lg:grid-cols-2">
-          <div>
-            <h2 className="rule-red font-serif text-2xl font-bold">Favorite Quotes</h2>
-            <ul className="mt-8 space-y-4">
-              {quotes.map((q) => (
-                <li key={q} className="border-l-2 border-brand pl-4 font-serif text-lg italic text-foreground/85">
-                  {q}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <h2 className="rule-red font-serif text-2xl font-bold">Reading Recommendations</h2>
-            <ul className="mt-8 space-y-3">
-              {readingList.map((r) => (
-                <li key={r.title} className="rounded-lg border border-border p-4 card-shadow">
-                  <p className="font-semibold">{r.title}</p>
-                  <p className="mt-1 text-sm text-muted">{r.note}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        {/* Timeline */}
-        <section className="border-t border-border py-10">
-          <h2 className="rule-red font-serif text-2xl font-bold">Timeline</h2>
+        <PageSection title="Timeline" show={timeline.length > 0}>
           <ol className="mt-9 space-y-7 border-l-2 border-border pl-7">
             {timeline.map((t) => (
-              <li key={t.year} className="relative">
+              <li key={`${t.year}-${t.label}`} className="relative">
                 <span className="absolute -left-[2.15rem] top-1 h-3.5 w-3.5 rounded-full border-2 border-background bg-brand" />
                 <p className="kicker">{t.year}</p>
                 <p className="mt-1 text-sm text-foreground/85">{t.label}</p>
               </li>
             ))}
           </ol>
-        </section>
+        </PageSection>
 
-        {/* Speaking */}
-        <section className="border-t border-border py-10">
-          <h2 className="rule-red font-serif text-2xl font-bold">Speaking</h2>
-          <p className="mt-8 max-w-2xl text-sm leading-relaxed text-muted">
-            Cherokee Nana speaks regularly at civic forums, library events,
-            and community gatherings on memory, place, and local journalism.
-            Placeholder booking information for the rebuild.
+        {/* Only once her profile carries real speaking/booking details. */}
+        <PageSection title="Speaking" show={hasText(author.speaking)}>
+          <p className="mt-8 max-w-2xl whitespace-pre-line text-sm leading-relaxed text-muted">
+            {author.speaking}
           </p>
-          <Link
-            href="/about"
-            className="mt-4 inline-block rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-brand-foreground transition-opacity hover:opacity-90"
-          >
-            Request a Speaking Engagement
-          </Link>
-        </section>
+          {hasText(author.email) && (
+            <a
+              href={`mailto:${author.email}`}
+              className="mt-4 inline-block rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-brand-foreground transition-opacity hover:opacity-90"
+            >
+              Request a Speaking Engagement
+            </a>
+          )}
+        </PageSection>
 
         <div className="py-10">
           <NewsletterSignup />

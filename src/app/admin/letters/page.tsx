@@ -5,6 +5,7 @@ import { requireNewsroomUser, canPublish } from "@/lib/auth/roles";
 import { moderateLetterForm } from "@/app/admin/actions";
 import { cn } from "@/lib/utils";
 import type { LetterStatus } from "@/lib/supabase/types";
+import { formatShortDateTime } from "@/lib/dates";
 
 export const metadata = { title: "Letters" };
 
@@ -112,7 +113,7 @@ export default async function AdminLettersPage({
                       <a href={`mailto:${letter.email}`} className="hover:text-brand">
                         {letter.email}
                       </a>{" "}
-                      · {new Date(letter.created_at).toLocaleString()}
+                      · {formatShortDateTime(letter.created_at)}
                     </p>
                     {article && (
                       <p className="mt-1 text-xs text-muted">

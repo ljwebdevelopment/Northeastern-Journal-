@@ -27,6 +27,7 @@ import { NewsletterSignup } from "@/components/shared/newsletter-signup";
 import { Pagination } from "@/components/shared/pagination";
 import { SubstackIcon } from "@/components/icons/brand-icons";
 import { formatViews } from "@/lib/format-views";
+import { showViewCount } from "@/lib/engagement";
 import type { ProfessionalLinkKind } from "@/lib/content/types";
 import { isContentDegraded } from "@/lib/content/outage";
 import { ServiceNotice } from "@/components/shared/service-notice";
@@ -280,7 +281,7 @@ export default async function AuthorPage({
           },
         ]
       : []),
-    ...(totalViews > 0 ? [{ value: formatViews(totalViews), label: "Total reads" }] : []),
+    ...(showViewCount(totalViews) ? [{ value: formatViews(totalViews), label: "Total reads" }] : []),
     ...(outsideWork > 0 ? [{ value: outsideWork, label: "Outside bylines" }] : []),
     ...(awards > 0 ? [{ value: awards, label: "Awards" }] : []),
   ];

@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { resolveContentType, sectionRepeatsLabel } from "@/lib/content/content-type";
+import { CorrectionNote } from "@/components/article/correction-note";
+import { ContentTypeLabel, OpinionNote } from "@/components/article/content-type-label";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -6,8 +9,9 @@ import { createAdminSupabase } from "@/lib/supabase/server";
 import { hasServiceRole } from "@/lib/supabase/env";
 import { ARTICLE_PROSE_CLASS } from "@/components/article/prose";
 import { StatusBadge } from "@/components/admin/status-badge";
-import { cn, formatDate } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import type { ArticleStatus } from "@/lib/supabase/types";
+import { formatDate, formatDateTime } from "@/lib/dates";
 
 /**
  * Draft preview.
@@ -67,6 +71,24 @@ export default async function PreviewPage({
 
   const isLive = row.status === "published";
 
+  // Read apart from the main query: a database without migration 0022
+  // fails this one, and the label then falls back to the derived default.
+  const { data: typeRow } = await supabase
+    .from("articles")
+    .select("content_type, content_source")
+    .eq("id", row.id)
+    .maybeSingle();
+  // Same for the correction (migration 0027).
+  const { data: correctionRow } = await supabase
+    .from("articles")
+    .select("correction_note, correction_at")
+    .eq("id", row.id)
+    .maybeSingle();
+  const contentType = resolveContentType(
+    { type: typeRow?.content_type, source: typeRow?.content_source },
+    { categorySlug: category?.slug, authorRole: author?.role, authorName: author?.name }
+  );
+
   return (
     <div className="content-container py-8 sm:py-10">
       {/* ---------------------------------------------------------------- */}
@@ -92,7 +114,15 @@ export default async function PreviewPage({
 
       <article>
         <header className="mx-auto max-w-3xl">
-          <p className="kicker">{category?.name ?? "Unfiled"}</p>
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <ContentTypeLabel
+              article={{ contentType: contentType.type, contentSource: contentType.source }}
+              size="md"
+            />
+            {!sectionRepeatsLabel(contentType.type, category?.slug) && (
+              <span className="kicker">{category?.name ?? "Unfiled"}</span>
+            )}
+          </p>
 
           <h1 className="mt-3 text-balance font-serif text-[2rem] font-bold leading-[1.12] sm:text-5xl">
             {row.title}
@@ -102,10 +132,6 @@ export default async function PreviewPage({
             <p className="mt-4 text-balance font-serif text-xl leading-snug text-muted sm:text-2xl">
               {row.subtitle}
             </p>
-          )}
-
-          {row.excerpt && (
-            <p className="mt-4 text-lg leading-relaxed text-muted">{row.excerpt}</p>
           )}
 
           <div className="mt-7 flex flex-wrap items-center gap-3 border-y border-border py-4 text-sm">
@@ -168,8 +194,16 @@ export default async function PreviewPage({
           </p>
         )}
 
+        <CorrectionNote
+          note={correctionRow?.correction_note}
+          date={correctionRow?.correction_at}
+          className="mt-8"
+        />
+
+        {contentType.type === "opinion" && <OpinionNote categorySlug={category?.slug} className="mt-8" />}
+
         <p className="mx-auto mt-12 max-w-[38rem] border-t border-border pt-6 text-xs text-muted">
-          Last edited {new Date(row.updated_at).toLocaleString()}.
+          Last edited {formatDateTime(row.updated_at)}.
         </p>
       </article>
     </div>

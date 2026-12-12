@@ -6,6 +6,7 @@ import {
   XIcon,
 } from "@/components/icons/brand-icons";
 import { siteConfig } from "@/lib/site-config";
+import { siteYear } from "@/lib/dates";
 import type { NavItem } from "@/lib/navigation";
 
 export function Footer({
@@ -15,8 +16,10 @@ export function Footer({
 }) {
   return (
     <footer data-site-footer className="border-t border-border bg-surface">
-      <div className="content-container grid gap-10 py-14 lg:grid-cols-[1.3fr_1fr_1fr_1fr]">
-        <div>
+      {/* Phones: masthead and Contact span the width, link lists pair up two
+          to a row. Desktop: masthead + Contact, then up to three lists. */}
+      <div className="content-container grid grid-cols-2 gap-x-6 gap-y-10 py-12 lg:grid-cols-[1.3fr_1fr_1fr_1fr] lg:gap-10 lg:py-14">
+        <div className="col-span-2 lg:col-span-1">
           <p className="font-serif text-xl font-bold text-foreground">
             Northeastern <span className="text-accent">Journal</span>
           </p>
@@ -43,17 +46,45 @@ export function Footer({
               </a>
             ))}
           </div>
+
+          <nav aria-label="Contact" className="mt-8">
+            <h3 className="kicker">Contact</h3>
+            <p className="mt-3 text-sm text-muted">
+              Tips and corrections:{" "}
+              <a
+                href={`mailto:${siteConfig.contactEmail}`}
+                className="font-semibold text-foreground [overflow-wrap:anywhere] hover:text-accent"
+              >
+                {siteConfig.contactEmail}
+              </a>
+            </p>
+            <ul className="mt-1 flex flex-wrap gap-x-5 text-sm">
+              {[
+                { label: "About", href: "/about" },
+                { label: "Write for Us", href: "/contribute" },
+              ].map((link) => (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    className="inline-block py-1.5 text-muted transition-colors hover:text-accent"
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
 
         {columns.map((col) => (
           <nav key={col.title} aria-label={col.title}>
             <h3 className="kicker">{col.title}</h3>
-            <ul className="mt-4 space-y-2.5">
+            <ul className="mt-3 space-y-0.5 lg:mt-4 lg:space-y-1">
               {col.links.map((link) => (
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-sm text-muted transition-colors hover:text-accent"
+                    className="inline-block py-1.5 text-sm text-muted transition-colors hover:text-accent lg:py-0.5"
                   >
                     {link.label}
                   </Link>
@@ -65,24 +96,22 @@ export function Footer({
       </div>
 
       <div className="border-t border-border">
-        <div className="content-container flex flex-col items-center justify-between gap-3 py-6 text-xs text-muted sm:flex-row">
-          <p>
-            &copy; {new Date().getFullYear()} {siteConfig.name}. Independent
+        <div className="content-container flex flex-col items-center justify-between gap-2 py-6 text-xs text-muted sm:flex-row">
+          <p className="text-center sm:text-left">
+            &copy; {siteYear()} {siteConfig.name}. Independent
             local journalism for northeastern Oklahoma.
           </p>
-          <div className="flex gap-4">
-            <Link href="/about" className="hover:text-accent">
-              About
-            </Link>
-            <Link href="/newsletter" className="hover:text-accent">
-              Newsletter
-            </Link>
-            <Link href="/search" className="hover:text-accent">
-              Search
-            </Link>
-            <Link href="/login" className="hover:text-accent">
-              Editor Sign In
-            </Link>
+          <div className="flex flex-wrap justify-center gap-x-5">
+            {[
+              { label: "Search", href: "/search" },
+              { label: "Standards", href: "/standards" },
+              { label: "Privacy", href: "/privacy" },
+              { label: "Editor Sign In", href: "/login" },
+            ].map((link) => (
+              <Link key={link.href} href={link.href} className="py-1.5 hover:text-accent">
+                {link.label}
+              </Link>
+            ))}
           </div>
         </div>
       </div>

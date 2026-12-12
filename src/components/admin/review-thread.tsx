@@ -3,6 +3,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { reviewDecisionForm, resolveNoteForm } from "@/app/admin/actions";
 import { cn } from "@/lib/utils";
 import type { EditorialNoteKind } from "@/lib/supabase/types";
+import { formatShortDateTime } from "@/lib/dates";
 
 /**
  * The conversation about a piece: who sent it in, what the desk asked for, and
@@ -137,7 +138,7 @@ export async function ReviewThread({
                   </span>
                   <span className="text-xs text-muted">
                     {author?.full_name || author?.email || "Someone"} ·{" "}
-                    {new Date(note.created_at).toLocaleString()}
+                    {formatShortDateTime(note.created_at)}
                   </span>
                   {note.resolved_at && (
                     <span className="text-xs text-emerald-700 dark:text-emerald-400">Resolved</span>

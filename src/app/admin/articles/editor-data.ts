@@ -20,7 +20,7 @@ export async function loadEditorContext(isAdmin: boolean) {
   const [{ data: categories }, { data: authors }, authorSubscriberCounts, subscriberCount] =
     await Promise.all([
     supabase.from("categories").select("slug, name").order("sort_order"),
-    supabase.from("authors").select("slug, name").eq("is_active", true).order("name"),
+    supabase.from("authors").select("slug, name, role").eq("is_active", true).order("name"),
     // Announcements go only to an author's followers, so the editor shows
     // that number rather than the size of the whole list.
     isAdmin
@@ -81,6 +81,11 @@ export const blankArticle = (authorSlug: string): EditorArticle => ({
   notifySubscribers: false,
   notifyAudience: "author",
   notifiedAt: null,
+  displayUpdatedAt: null,
+  correctionNote: "",
+  correctionAt: null,
+  contentType: null,
+  contentSource: "",
 });
 
 /**

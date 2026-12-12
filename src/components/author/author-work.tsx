@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { cn, formatDate } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { formatDate, toIsoOffset } from "@/lib/dates";
 
 export type WorkKind = "article" | "column" | "book" | "conversation";
 export type WorkRole = "Byline" | "Co-author" | "Author" | "Participant" | "Tagged" | "Mentioned";
@@ -148,7 +149,7 @@ export function WorkList({ items, empty }: { items: WorkItem[]; empty: string })
               {item.excerpt && (
                 <span className="mt-1 line-clamp-2 block text-sm text-muted">{item.excerpt}</span>
               )}
-              <time dateTime={item.publishedAt} className="mt-1.5 block text-xs text-muted">
+              <time dateTime={toIsoOffset(item.publishedAt)} className="mt-1.5 block text-xs text-muted">
                 {formatDate(item.publishedAt)}
               </time>
             </span>

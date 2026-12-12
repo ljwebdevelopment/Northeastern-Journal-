@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 import { Loader2, Mail, MailCheck } from "lucide-react";
 import { CaptchaWidget } from "./captcha-widget";
 
@@ -8,14 +8,47 @@ import { CaptchaWidget } from "./captcha-widget";
  * Newsletter signup — single opt-in. Posts to /api/newsletter/subscribe,
  * which subscribes the reader immediately and sends a welcome email. There
  * is no confirmation link to click.
+ *
+ * `inline` is the one-line version that sits right after an article. It
+ * hides itself in a browser that has already subscribed: a successful
+ * signup from any form on the site is remembered in localStorage. That is
+ * the only signal the site has (readers don't sign in, and newsletter links
+ * aren't tagged), so a subscriber on a new device will still see it.
  */
+
+const SUBSCRIBED_KEY = "nj:subscribed";
+
+function rememberSubscribed() {
+  try {
+    localStorage.setItem(SUBSCRIBED_KEY, "1");
+  } catch {
+    // Private mode or storage disabled: nothing to remember with.
+  }
+}
+
+function readSubscribed() {
+  try {
+    return localStorage.getItem(SUBSCRIBED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+const noSubscribe = () => () => {};
+
 export function NewsletterSignup({
   compact = false,
+  variant = "panel",
   source = "website",
 }: {
   compact?: boolean;
+  variant?: "panel" | "inline";
   source?: string;
 }) {
+  // The server can't know, so it renders the inline form hidden and the
+  // browser shows it after checking. It sits below the story, out of view
+  // when the page loads, so it never shifts what the reader is looking at.
+  const alreadySubscribed = useSyncExternalStore(noSubscribe, readSubscribed, () => true);
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
@@ -40,13 +73,100 @@ export function NewsletterSignup({
 
       setMessage(data.message);
       setState(data.ok ? "done" : "error");
-      if (data.ok) setEmail("");
+      if (data.ok) {
+        setEmail("");
+        rememberSubscribed();
+      }
     } catch {
       setState("error");
       setMessage("Network error. Please try again.");
     }
   }
 
+  const honeypot = (
+    <div aria-hidden className="absolute left-[-9999px] h-0 w-0 overflow-hidden">
+      <label htmlFor={`newsletter-company-${source}`}>Company</label>
+      <input
+        id={`newsletter-company-${source}`}
+        type="text"
+        tabIndex={-1}
+        autoComplete="off"
+        value={company}
+        onChange={(e) => setCompany(e.target.value)}
+      />
+    </div>
+  );
+
+  if (variant === "inline") {
+    // Stay visible to show the thank-you after signing up here.
+    if (alreadySubscribed && state !== "done") return null;
+    return (
+      <div className="rounded-xl border border-border bg-surface px-5 py-5 sm:px-6">
+        {state === "done" ? (
+          <p role="status" className="flex items-center gap-2 text-sm font-medium">
+            <MailCheck className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+            {message}
+          </p>
+        ) : (
+          <>
+            <p className="font-serif text-lg font-semibold leading-snug">
+              Get the week&apos;s northeastern Oklahoma news every Sunday morning.
+            </p>
+            <form
+              onSubmit={onSubmit}
+              className="mt-3 flex flex-col gap-2 sm:flex-row"
+              aria-label="Newsletter signup"
+            >
+              {honeypot}
+              <label htmlFor={`newsletter-email-${source}`} className="sr-only">
+                Email address
+              </label>
+              <input
+                id={`newsletter-email-${source}`}
+                type="email"
+                name="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="min-h-11 w-full flex-1 rounded-full border border-border bg-background px-4 text-sm placeholder:text-muted"
+              />
+              <button
+                type="submit"
+                disabled={state === "sending"}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-accent px-6 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+              >
+                {state === "sending" && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                Subscribe
+              </button>
+            </form>
+            {/* Spaced only when a visible widget (Turnstile) renders. */}
+            <div className="mt-3 empty:hidden">
+              <CaptchaWidget onToken={onToken} />
+            </div>
+            {state === "error" && (
+              <p role="alert" className="mt-2 text-sm font-medium text-accent">
+                {message}
+              </p>
+            )}
+          </>
+        )}
+      </div>
+    );
+  }
+
+  /*
+   * Contrast on the red panel (WCAG AA), light / dark theme:
+   *   Subscribe button vs the panel ......... 8.6 / 5.0 (3:1 needed)
+   *     (the page color: cream in light, near-black in dark)
+   *   button text on the button ............. 15.7 / 15.9
+   *   hovered: outline, panel text color .... 9.1 / 5.0
+   *   placeholder, brand-foreground/85 ...... 5.8 / 4.7
+   *   field border, brand-foreground/70 ..... 5.2 / 3.4 (3:1 needed)
+   *   small print, full brand-foreground .... 9.1 / 5.0
+   * Lighter placeholder or small print falls under 4.5:1 in the dark theme.
+   */
   return (
     <div className="rounded-2xl border border-border bg-brand px-6 py-10 text-brand-foreground sm:px-10">
       <div className="mx-auto max-w-xl text-center">
@@ -75,17 +195,7 @@ export function NewsletterSignup({
               className="mx-auto mt-6 flex max-w-md flex-col gap-3 sm:flex-row"
               aria-label="Newsletter signup"
             >
-              <div aria-hidden className="absolute left-[-9999px] h-0 w-0 overflow-hidden">
-                <label htmlFor={`newsletter-company-${source}`}>Company</label>
-                <input
-                  id={`newsletter-company-${source}`}
-                  type="text"
-                  tabIndex={-1}
-                  autoComplete="off"
-                  value={company}
-                  onChange={(e) => setCompany(e.target.value)}
-                />
-              </div>
+              {honeypot}
 
               <label htmlFor={`newsletter-email-${source}`} className="sr-only">
                 Email address
@@ -99,12 +209,12 @@ export function NewsletterSignup({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full flex-1 rounded-full border border-white/30 bg-white/10 px-4 py-2.5 text-sm text-brand-foreground placeholder:text-brand-foreground/60 focus:bg-white/20"
+                className="min-h-11 w-full flex-1 rounded-full border border-brand-foreground/70 bg-white/10 px-4 py-2.5 text-sm text-brand-foreground outline-none placeholder:text-brand-foreground/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-foreground"
               />
               <button
                 type="submit"
                 disabled={state === "sending"}
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border-2 border-background bg-background px-6 py-2 text-sm font-bold text-foreground transition-colors hover:bg-transparent hover:text-brand-foreground hover:border-brand-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-foreground disabled:opacity-60"
               >
                 {state === "sending" && (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -124,7 +234,7 @@ export function NewsletterSignup({
             )}
 
             {!compact && (
-              <p className="mt-3 text-xs opacity-70">
+              <p className="mt-3 text-xs">
                 No confirmation email needed &mdash; you&apos;re subscribed the
                 moment you submit. Unsubscribe in one click, any time. We never
                 sell or share your address &mdash; see our{" "}

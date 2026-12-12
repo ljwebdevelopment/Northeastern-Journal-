@@ -1,5 +1,7 @@
 import { siteConfig } from "./site-config";
+import { showCommentCount, showLikeCount } from "@/lib/engagement";
 import type { Article, Author, Book, Video } from "./content/types";
+import { toIsoOffset } from "@/lib/dates";
 
 export function organizationJsonLd() {
   return {
@@ -110,7 +112,7 @@ export function articleJsonLd(
    * both numbers are already on the page.
    */
   const interactions = [
-    ...(article.likeCount
+    ...(showLikeCount(article.likeCount)
       ? [
           {
             "@type": "InteractionCounter",
@@ -119,7 +121,7 @@ export function articleJsonLd(
           },
         ]
       : []),
-    ...(commentCount
+    ...(showCommentCount(commentCount)
       ? [
           {
             "@type": "InteractionCounter",
@@ -132,13 +134,19 @@ export function articleJsonLd(
 
   return {
     "@context": "https://schema.org",
-    "@type": "NewsArticle",
+    // schema.org has a dedicated type for opinion; press material stays a
+    // NewsArticle, credited to its source in the visible label.
+    "@type": article.contentType === "opinion" ? "OpinionNewsArticle" : "NewsArticle",
     headline: article.title.slice(0, 110), // Google truncates past 110 chars
     alternativeHeadline: article.subtitle,
     description: article.metaDescription || article.excerpt,
     image: [article.image],
-    datePublished: article.publishedAt,
-    dateModified: article.updatedAt ?? article.publishedAt,
+    datePublished: toIsoOffset(article.publishedAt),
+    // The editor-set "Updated" time when there is one: it is the revision
+    // readers are told about, so it is the one search engines should see.
+    dateModified: toIsoOffset(
+      article.displayUpdatedAt ?? article.updatedAt ?? article.publishedAt
+    ),
     articleSection: article.category,
     keywords: article.tags.join(", "),
     wordCount: article.wordCount,
@@ -160,7 +168,7 @@ export function articleJsonLd(
       "@type": "WebPage",
       "@id": `${siteConfig.url}/article/${article.category}/${article.slug}`,
     },
-    ...(commentCount ? { commentCount } : {}),
+    ...(showCommentCount(commentCount) ? { commentCount } : {}),
     ...(interactions.length > 0 ? { interactionStatistic: interactions } : {}),
   };
 }
@@ -194,7 +202,7 @@ export function videoJsonLd(video: Video) {
     name: video.title,
     description: video.description,
     thumbnailUrl: [video.thumbnail],
-    uploadDate: video.publishedAt,
+    uploadDate: toIsoOffset(video.publishedAt),
     embedUrl: `https://www.youtube.com/embed/${video.youtubeId}`,
   };
 }
@@ -207,6 +215,6 @@ export function bookJsonLd(book: Book, authorName?: string) {
     author: authorName ? { "@type": "Person", name: authorName } : undefined,
     image: book.cover,
     description: book.synopsis,
-    datePublished: book.publishedAt,
+    datePublished: toIsoOffset(book.publishedAt),
   };
 }

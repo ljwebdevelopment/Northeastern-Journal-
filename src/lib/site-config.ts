@@ -7,6 +7,8 @@ export const siteConfig = {
   description:
     "Northeastern Journal is an independent newsroom covering northeastern Oklahoma — local reporting, civic accountability, culture, and community voices.",
   url: "https://www.northeasternjournal.com",
+  /** Newsroom inbox for tips and corrections; shown in the footer and on About. */
+  contactEmail: "editor@northeasternjournal.com",
   ogImage: "https://www.northeasternjournal.com/opengraph-image",
   /**
    * The people who founded and operate the Journal. Rendered on the About
@@ -16,7 +18,7 @@ export const siteConfig = {
    */
   founders: [
     { name: "Cheryl Leeds", role: "Co-Founder & Editor" },
-    { name: "Luke Johnson", role: "Co-Founder & Publisher" },
+    { name: "Luke H. Johnson", role: "Co-Founder & Publisher" },
   ],
   /**
    * Official accounts. Every value is rendered in the footer and emitted as
@@ -29,6 +31,39 @@ export const siteConfig = {
     facebook: "https://www.facebook.com/share/19GKdQA5Q5/?mibextid=wwXIfr",
     instagram: "https://www.instagram.com/northeasternjournaloffical",
     x: "https://x.com/northeastjou",
+  },
+  /**
+   * When reader-facing counts appear. Small numbers make a young site look
+   * empty, so counts stay hidden until they say something. Views are still
+   * recorded and always shown to editors in the admin area.
+   */
+  engagement: {
+    /** Show read/view counts to readers (article pages, author pages, newsletter). */
+    showViewCounts: false,
+    /** Fewest likes before the number appears beside the heart. */
+    minLikesToShow: 5,
+    /** Fewest comments before the count appears; below it, "Comment". */
+    minCommentsToShow: 1,
+  },
+  /** Rules for the section blocks below the fold on the homepage. */
+  homepage: {
+    /** Stories older than this many days drop out of the section blocks. */
+    sectionMaxAgeDays: 30,
+    /**
+     * Sections whose homepage block shows News-type stories only; their
+     * opinion pieces run in the Opinion column instead. Press releases are
+     * left out too; add "press" to `newsOnlyTypes` to let them in.
+     */
+    newsOnlySections: ["local-news", "politics", "education"],
+    newsOnlyTypes: ["news"],
+    /** Most Read ranks by reads over this many days… */
+    mostReadDays: 7,
+    /** …or over this many, when the shorter window yields fewer than 5 stories. */
+    mostReadFallbackDays: 14,
+    /** "This Week" strip: items dated today through this many days, Central time… */
+    thisWeekDays: 7,
+    /** …at most this many. The strip hides itself when none qualify. */
+    thisWeekMax: 5,
   },
   /**
    * Fallback navigation, used only before anything is published. Every entry
@@ -44,26 +79,17 @@ export const siteConfig = {
   ],
   /**
    * Evergreen footer links only — every page here exists regardless of what
-   * has been published. Sections and collections are appended at request
+   * has been published. About and Write for Us live in the footer's Contact
+   * block, and Search and Privacy in its bottom bar, so none repeat here. Sections and collections are appended at request
    * time by `buildFooterColumns`, which knows which ones have content.
    */
   footerColumns: [
     {
       title: "The Journal",
       links: [
-        { label: "About", href: "/about" },
         { label: "Contributors", href: "/authors" },
         { label: "Cherokee Nana", href: "/cherokee-nana" },
-        { label: "Next Generation", href: "/next-generation" },
         { label: "Newsletter", href: "/newsletter" },
-      ],
-    },
-    {
-      title: "More",
-      links: [
-        { label: "Write for Us", href: "/contribute" },
-        { label: "Search", href: "/search" },
-        { label: "Privacy", href: "/privacy" },
       ],
     },
   ],

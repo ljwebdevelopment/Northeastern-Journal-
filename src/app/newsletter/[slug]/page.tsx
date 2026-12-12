@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { showViewCount } from "@/lib/engagement";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getNewsletterIssueBySlug, getNewsletterIssues } from "@/lib/content/api";
@@ -7,9 +8,9 @@ import { socialImage, twitterMetadata } from "@/lib/social-image";
 import { breadcrumbJsonLd } from "@/lib/jsonld";
 import { Breadcrumbs } from "@/components/shared/breadcrumbs";
 import { NewsletterSignup } from "@/components/shared/newsletter-signup";
-import { formatDate } from "@/lib/utils";
 import { isContentDegraded } from "@/lib/content/outage";
 import { ServiceNotice } from "@/components/shared/service-notice";
+import { formatDate, toIsoOffset } from "@/lib/dates";
 
 export async function generateStaticParams() {
   const issues = await getNewsletterIssues();
@@ -80,7 +81,7 @@ export default async function NewsletterIssuePage({
       <header className="mx-auto max-w-2xl">
         <p className="kicker">Issue No. {issue.issueNumber}</p>
         <h1 className="mt-2 font-serif text-3xl font-bold sm:text-4xl">{issue.title}</h1>
-        <time dateTime={issue.publishedAt} className="mt-2 block text-sm text-muted">
+        <time dateTime={toIsoOffset(issue.publishedAt)} className="mt-2 block text-sm text-muted">
           {formatDate(issue.publishedAt)}
         </time>
         {issue.summary && (
@@ -160,7 +161,7 @@ export default async function NewsletterIssuePage({
                     <h3 className="font-serif text-lg font-bold group-hover:text-brand">
                       {item.title}
                     </h3>
-                    {item.viewCount ? (
+                    {item.viewCount && showViewCount(item.viewCount) ? (
                       <p className="mt-1 text-sm text-muted">
                         {item.viewCount.toLocaleString()} reads
                       </p>

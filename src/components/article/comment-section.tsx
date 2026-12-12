@@ -1,5 +1,6 @@
 "use client";
 
+import { showCommentCount } from "@/lib/engagement";
 import {
   memo,
   useCallback,
@@ -12,7 +13,8 @@ import {
 import { MessageSquare, Trash2 } from "lucide-react";
 import type { PublicCommentRow } from "@/lib/supabase/types";
 import { CaptchaWidget, captchaEnabled } from "@/components/shared/captcha-widget";
-import { cn, formatDate, relativeTime } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { RelativeTime } from "@/components/shared/relative-time";
 
 /**
  * Reader comments for one article.
@@ -222,9 +224,9 @@ export function CommentSection({
     >
       <h2 id="comments-heading" className="flex items-center gap-2.5 font-serif text-2xl font-bold">
         <MessageSquare className="h-5 w-5 text-brand" aria-hidden />
-        {liveCount === 0
-          ? "Comments"
-          : `${liveCount} ${liveCount === 1 ? "Comment" : "Comments"}`}
+        {showCommentCount(liveCount)
+          ? `${liveCount} ${liveCount === 1 ? "Comment" : "Comments"}`
+          : "Join the discussion"}
       </h2>
       <p className="mt-2 text-sm text-muted">
         Join the conversation. Comments are public and appear right away —
@@ -296,32 +298,9 @@ export function CommentSection({
   );
 }
 
-/**
- * A comment's age.
- *
- * Rendered absolute first and swapped to relative after mount. The server's
- * "3 minutes ago" is computed when the page is generated, not when it is
- * read, so on a cached page it is both wrong and a hydration mismatch; the
- * absolute date is stable across both passes.
- *
- * The swap is a `useSyncExternalStore` with no store behind it — an age never
- * changes in response to anything, it just needs a client reading and a
- * server reading, which is precisely what the two snapshots give.
- */
-const subscribeToNothing = () => () => {};
-
+/** A comment's age: computed in the browser, the date on the server. */
 function TimeStamp({ iso }: { iso: string }) {
-  const label = useSyncExternalStore(
-    subscribeToNothing,
-    () => relativeTime(iso),
-    () => formatDate(iso)
-  );
-
-  return (
-    <time dateTime={iso} className="text-xs text-muted">
-      {label}
-    </time>
-  );
+  return <RelativeTime value={iso} className="text-xs text-muted" />;
 }
 
 /**

@@ -156,6 +156,18 @@ export type ArticleRow = {
 
   view_count: number;
   like_count: number;
+  /**
+   * The "Updated" time an editor chose to show readers (migration 0021).
+   * Separate from `updated_at`, which moves on every save and every read.
+   * Absent before the migration runs; null when no update is shown.
+   */
+  display_updated_at?: string | null;
+  /** Correction shown at the end of the story, and when it was last changed (migration 0027). */
+  correction_note?: string | null;
+  correction_at?: string | null;
+  /** Migration 0022. Null = derive from section and byline. */
+  content_type?: "news" | "opinion" | "press" | null;
+  content_source?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -409,6 +421,23 @@ export type SettingRow = {
   updated_at: string;
 }
 
+/** One "This Week in Northeastern Oklahoma" item (migration 0025). */
+export type WeekItemRow = {
+  id: string;
+  /** Calendar date, "2026-12-15". Shown through the end of that day, Central time. */
+  item_date: string;
+  /** "17:30:00", or null for an all-day item (migration 0026). */
+  item_time: string | null;
+  text: string;
+  location: string | null;
+  url: string | null;
+  /** Off the homepage without being deleted (migration 0026). */
+  is_hidden: boolean;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 type Table<Row, Insert = Partial<Row>, Update = Partial<Row>> = {
   Row: Row;
   Insert: Insert;
@@ -445,6 +474,8 @@ export interface Database {
       books: Table<BookRow>;
       videos: Table<VideoRow>;
       conversations: Table<ConversationRow>;
+      /** "This Week" strip on the homepage (migration 0025). */
+      week_items: Table<WeekItemRow>;
     };
     // `{ [_ in never]: never }` — an empty object type. `Record<string, never>`
     // would make every key resolve to `never` when supabase-js intersects
@@ -459,6 +490,11 @@ export interface Database {
       is_staff: { Args: Record<string, never>; Returns: boolean };
       can_write: { Args: Record<string, never>; Returns: boolean };
       increment_article_view: { Args: { article_slug: string }; Returns: number | null };
+      /** Migration 0024. Slugs only, ranked; no counts. */
+      most_read_recent: {
+        Args: { days?: number; max_items?: number };
+        Returns: { slug: string }[];
+      };
       set_article_like: {
         Args: { article_slug: string; liked: boolean };
         Returns: number | null;

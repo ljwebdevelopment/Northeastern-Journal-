@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import type { ArticleStatus } from "@/lib/supabase/types";
+import { formatShortDateTime } from "@/lib/dates";
 
 /**
  * Its own module rather than living in the editor: the preview page and the
@@ -23,12 +24,7 @@ export function StatusBadge({
 
   const label =
     status === "scheduled" && scheduledFor
-      ? `Scheduled · ${new Date(scheduledFor).toLocaleString(undefined, {
-          month: "short",
-          day: "numeric",
-          hour: "numeric",
-          minute: "2-digit",
-        })}`
+      ? `Scheduled · ${formatShortDateTime(scheduledFor)}`
       : status === "in_review"
         ? "In review"
         : status[0].toUpperCase() + status.slice(1);

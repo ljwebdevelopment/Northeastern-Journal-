@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { MessageCircle } from "lucide-react";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import {
   getArticleBySlug,
   getArticleAudio,
@@ -27,17 +27,22 @@ import { ListenButton } from "@/components/article/listen-button";
 import { ImageLightbox } from "@/components/article/image-lightbox";
 import { AuthorSubscribe } from "@/components/shared/author-subscribe";
 import { CommentSection } from "@/components/article/comment-section";
+import { CorrectionNote } from "@/components/article/correction-note";
 import { NewsletterSignup } from "@/components/shared/newsletter-signup";
 import { ARTICLE_PROSE_CLASS } from "@/components/article/prose";
+import { ContentTypeLabel, OpinionNote } from "@/components/article/content-type-label";
+import { sectionRepeatsLabel } from "@/lib/content/content-type";
 import { AdSlot } from "@/components/shared/ad-slot";
 import { AD_SLOTS } from "@/lib/ads";
-import { cn, formatDate, readingTime } from "@/lib/utils";
+import { cn, readingTime } from "@/lib/utils";
 import { formatViews } from "@/lib/format-views";
+import { showCommentCount, showViewCount } from "@/lib/engagement";
 import { ViewTracker } from "@/components/article/view-tracker";
 import { demoContentConfig } from "@/lib/content/demo-config";
 import { isContentDegraded } from "@/lib/content/outage";
 import { ServiceNotice } from "@/components/shared/service-notice";
 import { WidgetBoundary } from "@/components/shared/widget-boundary";
+import { formatDate, formatDateTime, toIsoOffset } from "@/lib/dates";
 
 /**
  * Published articles are static until something changes; `revalidateTag` in
@@ -113,7 +118,12 @@ export default async function ArticlePage({
   const { category: categorySlug, slug } = await params;
   const article = await getArticleBySlug(slug);
   if (!article && isContentDegraded()) return <ServiceNotice />;
-  if (!article || article.category !== categorySlug) notFound();
+  if (!article) notFound();
+  // A story whose section changed (or an old link with the wrong section)
+  // moves permanently to its current address rather than 404ing.
+  if (article.category !== categorySlug) {
+    permanentRedirect(`/article/${article.category}/${article.slug}`);
+  }
 
   const [bylines, featured, category, related, comments, subscriberCount, audio] = await Promise.all([
     // Lead author first, then co-authors in byline order.
@@ -135,11 +145,9 @@ export default async function ArticlePage({
   const minutes =
     article.readingMinutes ?? readingTime(article.body.join(" ").split(/\s+/).length);
 
-  // Only surface an "updated" line when the revision is meaningfully later
-  // than publication — a same-day typo fix isn't news.
-  const updatedLater =
-    article.updatedAt &&
-    +new Date(article.updatedAt) - +new Date(article.publishedAt) > 12 * 60 * 60 * 1000;
+  // Shown only when an editor has marked the story as updated. `updatedAt`
+  // moves on every save and view, so it says nothing to a reader.
+  const displayUpdatedAt = article.displayUpdatedAt;
 
   return (
     <article className="content-container py-8 sm:py-10">
@@ -181,10 +189,13 @@ export default async function ArticlePage({
       {/* Headline block                                                    */}
       {/* ---------------------------------------------------------------- */}
       <header className="mx-auto max-w-3xl">
-        <p className="kicker">
-          <Link href={`/category/${article.category}`}>
-            {category?.name ?? article.category}
-          </Link>
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <ContentTypeLabel article={article} size="md" />
+          {!sectionRepeatsLabel(article.contentType, article.category) && (
+            <Link href={`/category/${article.category}`} className="kicker">
+              {category?.name ?? article.category}
+            </Link>
+          )}
         </p>
 
         <h1 className="mt-3 text-balance font-serif text-[2rem] font-bold leading-[1.12] sm:text-5xl">
@@ -196,8 +207,6 @@ export default async function ArticlePage({
             {article.subtitle}
           </p>
         )}
-
-        <p className="mt-4 text-lg leading-relaxed text-muted">{article.excerpt}</p>
 
         <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-y border-border py-4">
           <div className="flex items-start gap-3">
@@ -243,15 +252,23 @@ export default async function ArticlePage({
                     </WidgetBoundary>
                   </div>
                   <p className="text-muted">
-                    <time dateTime={article.publishedAt}>
+                    <time dateTime={toIsoOffset(article.publishedAt)}>
                       {formatDate(article.publishedAt)}
                     </time>
                     {" · "}
                     {minutes} min read
-                    {(article.viewCount ?? 0) > 0 && (
+                    {showViewCount(article.viewCount) && (
                       <> &middot; {formatViews(article.viewCount!)} views</>
                     )}
                   </p>
+                  {displayUpdatedAt && (
+                    <p className="text-muted">
+                      Updated{" "}
+                      <time dateTime={toIsoOffset(displayUpdatedAt)}>
+                        {formatDateTime(displayUpdatedAt)}
+                      </time>
+                    </p>
+                  )}
                   <a
                     href="#comments"
                     className="mt-1 inline-block text-xs text-muted transition-colors hover:text-accent hover:underline"
@@ -276,12 +293,20 @@ export default async function ArticlePage({
             </WidgetBoundary>
             <a
               href="#comments"
-              aria-label={`Jump to comments (${commentCount})`}
+              aria-label={
+                showCommentCount(commentCount)
+                  ? `Jump to comments (${commentCount})`
+                  : "Comment on this article"
+              }
               title="Jump to comments"
               className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-border px-3 text-sm font-semibold text-muted transition-colors hover:border-brand/50 hover:text-brand"
             >
               <MessageCircle className="h-4 w-4" aria-hidden />
-              <span className="tabular-nums">{formatViews(commentCount)}</span>
+              {showCommentCount(commentCount) ? (
+                <span className="tabular-nums">{formatViews(commentCount)}</span>
+              ) : (
+                <span>Comment</span>
+              )}
             </a>
             {audio && (
               <WidgetBoundary>
@@ -298,12 +323,6 @@ export default async function ArticlePage({
           </div>
         </div>
 
-        {updatedLater && (
-          <p className="mt-3 text-xs text-muted">
-            Updated{" "}
-            <time dateTime={article.updatedAt}>{formatDate(article.updatedAt!)}</time>
-          </p>
-        )}
       </header>
 
       {/* ---------------------------------------------------------------- */}
@@ -348,6 +367,26 @@ export default async function ArticlePage({
         <div className="hidden xl:block">
           <AdSlot slot={AD_SLOTS.articleRail} variant="rail" className="sticky top-24 w-[160px]" />
         </div>
+      </div>
+
+      <CorrectionNote note={article.correctionNote} date={article.correctionAt} className="mt-8" />
+
+      {article.contentType === "opinion" && <OpinionNote categorySlug={article.category} className="mt-8" />}
+
+      {/* The moment a reader finishes is the best time to ask. Hidden in a
+          browser that has already subscribed. The bottom-of-page signup stays. */}
+      <div data-print-hide className="mx-auto mt-10 max-w-[38rem]">
+        <WidgetBoundary>
+          <NewsletterSignup variant="inline" source="article-end" />
+        </WidgetBoundary>
+        <p className="mt-4">
+          <Link
+            href={`/letters/new?article=${encodeURIComponent(article.slug)}`}
+            className="text-sm font-semibold text-accent hover:underline"
+          >
+            Write to the editor about this →
+          </Link>
+        </p>
       </div>
 
       {/* After the story ends, before tags and author: the one unit phones and
@@ -396,7 +435,7 @@ export default async function ArticlePage({
       )}
 
       {/* The heart lives up in the header now; the foot of the story keeps
-          share and the letters link, plus a route into the discussion. */}
+          share and a route into the discussion. */}
       <div className="mx-auto mt-8 flex max-w-[38rem] flex-wrap items-center justify-center gap-4 border-t border-border pt-8">
         <WidgetBoundary>
           <ShareButtons url={url} title={article.title} />
@@ -404,12 +443,6 @@ export default async function ArticlePage({
         <a href="#comments" className="text-sm font-semibold text-accent hover:underline">
           Join the discussion ↓
         </a>
-        <Link
-          href={`/letters/new?article=${encodeURIComponent(article.slug)}`}
-          className="text-sm font-semibold text-accent hover:underline"
-        >
-          Write to the editor about this →
-        </Link>
       </div>
 
       {/* ---------------------------------------------------------------- */}

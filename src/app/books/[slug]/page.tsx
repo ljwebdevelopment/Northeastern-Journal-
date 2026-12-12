@@ -8,10 +8,10 @@ import { socialImage, twitterMetadata } from "@/lib/social-image";
 import { bookJsonLd, breadcrumbJsonLd } from "@/lib/jsonld";
 import { Breadcrumbs } from "@/components/shared/breadcrumbs";
 import { ArticleCard } from "@/components/article/article-card";
-import { formatDate } from "@/lib/utils";
 import { BookOpen, ExternalLink } from "lucide-react";
 import { isContentDegraded } from "@/lib/content/outage";
 import { ServiceNotice } from "@/components/shared/service-notice";
+import { formatDate, toIsoOffset } from "@/lib/dates";
 
 export async function generateStaticParams() {
   const books = await getBooks();
@@ -93,7 +93,7 @@ export default async function BookPage({
                 {author.name}
               </Link>
               {" · "}
-              <time dateTime={book.publishedAt}>{formatDate(book.publishedAt)}</time>
+              <time dateTime={toIsoOffset(book.publishedAt)}>{formatDate(book.publishedAt)}</time>
             </p>
           )}
           <p className="mt-4 max-w-xl text-base leading-relaxed text-foreground/90">{book.synopsis}</p>

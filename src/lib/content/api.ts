@@ -16,6 +16,8 @@
  * archive is fully populated the placeholders disappear on their own.
  */
 import { cache } from "react";
+import { siteDateKey } from "@/lib/dates";
+import { addDays, upcomingWeekItems, type WeekItem } from "./week-items";
 import articleAudio from "./article-audio.json";
 import {
   articles as placeholderArticles,
@@ -35,6 +37,8 @@ import {
   fetchBooks,
   fetchCategories,
   fetchConversations,
+  fetchMostReadSlugs,
+  fetchWeekItems,
   fetchNewsletterIssues,
   fetchPublishedArticles,
   fetchVideos,
@@ -123,9 +127,14 @@ const allAuthorsMerged = cache(async (): Promise<Author[]> => {
   return [...live, ...placeholderAuthors.filter((a) => !seen.has(a.slug))];
 });
 
+/**
+ * The seven sections, in masthead order. Names and descriptions come from
+ * the database when it has them; any other row there (a retired section, if
+ * migration 0023 hasn't run) is ignored, so every list on the site agrees.
+ */
 const allCategoriesMerged = cache(async (): Promise<Category[]> => {
-  const live = await fetchCategories();
-  return live.length > 0 ? live : placeholderCategories;
+  const live = new Map((await fetchCategories()).map((c) => [c.slug as string, c]));
+  return placeholderCategories.map((c) => live.get(c.slug) ?? c);
 });
 
 // --- Categories -------------------------------------------------------------
@@ -251,21 +260,29 @@ export async function getTrendingArticles(limit = 5): Promise<Article[]> {
 }
 
 /**
- * The most-read stories, by actual reads.
+ * The most-read stories over the last `days` days, best first.
  *
- * This used to key off a hand-set `mostRead` flag and, finding none — nothing
- * sets it on a Supabase article — fall back to the newest few. So the rail
- * said "Most Read" and showed the latest, which is a claim about readers that
- * wasn't true. `view_count` has been maintained by `increment_article_view`
- * since migration 0005, so rank on that instead.
- *
- * Stories nobody has opened yet are left out rather than padding the list:
- * an article with zero reads is not among the most read, and a short honest
- * rail beats a long invented one. That means the section is empty on a site
- * with no traffic yet, and the homepage hides it until there is some.
+ * Ranked by reads in that window (migration 0024), so a story read heavily in
+ * August doesn't hold the list forever. Stories nobody opened in the window
+ * are left out rather than padding the list. Before the migration runs this
+ * falls back to lifetime counts.
  */
-export async function getMostReadArticles(limit = 5): Promise<Article[]> {
+/** Items for the homepage "This Week" strip, as of today in Oklahoma. */
+export async function getWeekItems(days: number, max: number): Promise<WeekItem[]> {
+  const today = siteDateKey(Date.now());
+  const items = await fetchWeekItems(today, addDays(today, days - 1));
+  // RLS and the query already filter; this is the same rule applied once
+  // more in case a cached response outlives its day.
+  return upcomingWeekItems(items, today, days, max);
+}
+
+export async function getMostReadArticles(days: number, limit = 20): Promise<Article[]> {
   const all = resolved(await allArticlesMerged());
+  const ranked = await fetchMostReadSlugs(days, limit);
+  if (ranked) {
+    const bySlug = new Map(all.map((a) => [a.slug, a]));
+    return ranked.map((slug) => bySlug.get(slug)).filter((a): a is Article => Boolean(a));
+  }
   return all
     .filter((a) => (a.viewCount ?? 0) > 0)
     // `all` is newest-first and sort is stable, so equal view counts fall back

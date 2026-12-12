@@ -14,6 +14,7 @@ import { StatusBadge } from "@/components/admin/status-badge";
 import { isResendConfigured } from "@/lib/email/resend";
 import { cn } from "@/lib/utils";
 import type { ArticleStatus } from "@/lib/supabase/types";
+import { formatShortDate } from "@/lib/dates";
 
 export const metadata = { title: "Dashboard" };
 
@@ -109,7 +110,7 @@ export default async function AdminDashboard() {
           <Send className="h-4 w-4 shrink-0" />
           Last announcement: <strong className="font-semibold text-foreground">{lastSend.subject}</strong> —{" "}
           {lastSend.succeeded.toLocaleString()} recipients,{" "}
-          {new Date(lastSend.created_at).toLocaleDateString()}
+          {formatShortDate(lastSend.created_at)}
         </p>
       )}
 
@@ -133,7 +134,7 @@ export default async function AdminDashboard() {
                   <span className="flex shrink-0 items-center gap-3">
                     <StatusBadge status={a.status} scheduledFor={a.scheduled_for} />
                     <span className="text-xs text-muted">
-                      {new Date(a.updated_at).toLocaleDateString()}
+                      {formatShortDate(a.updated_at)}
                     </span>
                   </span>
                 </Link>

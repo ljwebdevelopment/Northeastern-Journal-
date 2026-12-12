@@ -9,6 +9,7 @@ import { sendNewsletterIssue, sendNewsletterTest } from "@/lib/email/send";
 import { issueView, resolveIssue, suggestIssueContent } from "@/lib/newsletter/issue";
 import type { ActionState } from "@/app/admin/actions";
 import type { NewsletterIssueRow } from "@/lib/supabase/types";
+import { formatDate } from "@/lib/dates";
 
 /**
  * Composing and sending the weekly newsletter.
@@ -40,12 +41,7 @@ async function staffSupabase() {
   return { user, supabase };
 }
 
-const defaultTitle = () =>
-  `The Sunday Letter — ${new Date().toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  })}`;
+const defaultTitle = () => `The Sunday Letter — ${formatDate(Date.now())}`;
 
 /** Appends -2, -3, … until the slug is free. Mirrors the article editor. */
 async function uniqueSlug(

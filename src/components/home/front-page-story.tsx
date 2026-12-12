@@ -2,7 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Article } from "@/lib/content/types";
 import { categories } from "@/lib/content/data";
-import { cn, formatDate } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { formatDate, toIsoOffset } from "@/lib/dates";
+import { ContentTypeLabel } from "@/components/article/content-type-label";
+import { sectionRepeatsLabel } from "@/lib/content/content-type";
 
 /**
  * Story blocks for the newspaper-style front page.
@@ -52,6 +55,16 @@ export function storyDeck(article: Article): string {
  * The story's cover picture at a fixed aspect ratio, cropped to fill. With no
  * cover it falls back to a solid block in the masthead red carrying the
  * section name, so the grid never shows an empty box.
+ *
+ * While a real picture is still downloading, the frame is a pale neutral
+ * rather than that red: on a slow phone a column of solid red slabs reads as
+ * missing content, where a pale frame reads as a picture on its way.
+ *
+ * Square thumbnails load straight away rather than lazily. They are a few
+ * kilobytes each, and lazy loading meant they only started downloading as
+ * the reader scrolled to them, so on a slow connection each one was still a
+ * blank square on arrival. `fetchPriority="low"` keeps them from competing
+ * with the lead picture.
  */
 export function StoryImage({
   article,
@@ -61,12 +74,13 @@ export function StoryImage({
   className,
 }: {
   article: Article;
-  ratio: "3/2" | "1/1";
+  ratio: "3/2" | "16/9" | "1/1";
   sizes: string;
   priority?: boolean;
   className?: string;
 }) {
   const small = ratio === "1/1";
+  const cover = hasCover(article);
 
   return (
     <Link
@@ -74,18 +88,20 @@ export function StoryImage({
       tabIndex={-1}
       aria-hidden="true"
       className={cn(
-        "relative block overflow-hidden bg-brand",
-        small ? "aspect-square" : "aspect-[3/2]",
+        "relative block overflow-hidden",
+        cover ? "bg-surface-muted" : "bg-brand",
+        small ? "aspect-square" : ratio === "16/9" ? "aspect-video" : "aspect-[3/2]",
         className
       )}
     >
-      {hasCover(article) ? (
+      {cover ? (
         <Image
           src={article.image}
           alt={article.imageAlt || article.title}
           fill
           sizes={sizes}
           priority={priority}
+          {...(small && !priority ? { loading: "eager" as const, fetchPriority: "low" as const } : null)}
           className="object-cover transition-transform duration-500 ease-out motion-safe:group-hover:scale-[1.03]"
         />
       ) : (
@@ -127,23 +143,32 @@ export function FrontPageStory({
   const deck =
     variant === "lead" ? article.subtitle?.trim() || storyDeck(article) : storyDeck(article);
 
+  const lead = variant === "lead";
+
+  // The lead puts its words first: on a phone the headline used to sit below
+  // a full-width picture, and at 1280x800 it fell below the fold entirely.
+  // Order: label, headline, deck, then the picture with its caption, then the
+  // byline — except on desktop, where the byline moves up under the deck
+  // (`lg:order-last` on the figure) so the whole text block reads together.
+  const leadFigure = lead && (
+    <figure className="mt-4 lg:order-last lg:mt-5">
+      <StoryImage
+        article={article}
+        ratio="16/9"
+        priority={priority}
+        sizes="(min-width: 1280px) 720px, (min-width: 1024px) 60vw, 100vw"
+      />
+      {article.imageCaption && (
+        <figcaption className="mt-2 text-xs leading-snug text-muted">
+          {article.imageCaption}
+        </figcaption>
+      )}
+    </figure>
+  );
+
   return (
-    <article className={cn("group min-w-0", className)}>
-      {variant === "lead" ? (
-        <figure className="mb-5">
-          <StoryImage
-            article={article}
-            ratio="3/2"
-            priority={priority}
-            sizes="(min-width: 1280px) 720px, (min-width: 1024px) 60vw, 100vw"
-          />
-          {article.imageCaption && (
-            <figcaption className="mt-2 text-xs leading-snug text-muted">
-              {article.imageCaption}
-            </figcaption>
-          )}
-        </figure>
-      ) : (
+    <article className={cn("group min-w-0", lead && "flex flex-col", className)}>
+      {!lead && (
         <StoryImage
           article={article}
           ratio="3/2"
@@ -156,16 +181,15 @@ export function FrontPageStory({
         />
       )}
 
-      {(showKicker || label) && (
-        <p className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-          {label && (
-            <span className="bg-brand px-1.5 py-0.5 font-sans text-[10px] font-extrabold uppercase tracking-[0.14em] text-brand-foreground">
-              {label}
-            </span>
-          )}
-          {showKicker && <span className={kickerClass}>{categoryName(article.category)}</span>}
-        </p>
-      )}
+      <p className="mb-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        {label && (
+          <span className="bg-brand px-1.5 py-0.5 font-sans text-[10px] font-extrabold uppercase tracking-[0.14em] text-brand-foreground">
+            {label}
+          </span>
+        )}
+        <ContentTypeLabel article={article} />
+        {showKicker && !sectionRepeatsLabel(article.contentType, article.category) && <span className={kickerClass}>{categoryName(article.category)}</span>}
+      </p>
 
       <Heading
         className={cn(
@@ -196,7 +220,14 @@ export function FrontPageStory({
         </p>
       )}
 
-      <StoryMeta article={article} byline={byline} showReadTime={variant === "lead"} />
+      {leadFigure}
+
+      <StoryMeta
+        article={article}
+        byline={byline}
+        showReadTime={lead}
+        className={lead ? "mt-3" : undefined}
+      />
     </article>
   );
 }
@@ -212,7 +243,7 @@ export function ThumbStory({
   className,
 }: {
   article: Article;
-  /** Small line over the headline: an author, a time. */
+  /** Small text beside the content-type label over the headline: an author, a time. */
   above?: React.ReactNode;
   /** Small line under the headline. */
   meta?: React.ReactNode;
@@ -221,7 +252,10 @@ export function ThumbStory({
   return (
     <article className={cn("group flex items-start gap-3", className)}>
       <div className="min-w-0 flex-1">
-        {above}
+        <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <ContentTypeLabel article={article} />
+          {above}
+        </div>
         <h3 className="font-serif text-base font-bold leading-snug text-foreground">
           <Link href={storyHref(article)} className={headlineLink}>
             {article.title}
@@ -239,17 +273,24 @@ export function StoryMeta({
   article,
   byline,
   showReadTime = false,
+  className,
 }: {
   article: Article;
   byline?: string;
   /** Only where there's room; in narrow columns it just adds a wrapped line. */
   showReadTime?: boolean;
+  className?: string;
 }) {
   return (
-    <p className="mt-2 font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
+    <p
+      className={cn(
+        "mt-2 font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-muted",
+        className
+      )}
+    >
       {byline && <span className="text-foreground/80">By {byline}</span>}
       {byline && <span aria-hidden="true"> · </span>}
-      <time dateTime={article.publishedAt}>{formatDate(article.publishedAt)}</time>
+      <time dateTime={toIsoOffset(article.publishedAt)}>{formatDate(article.publishedAt)}</time>
       {showReadTime && article.readingMinutes ? (
         <>
           <span aria-hidden="true"> · </span>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SectionHeader } from "@/components/shared/section-header";
 import { siteConfig } from "@/lib/site-config";
+import { formatMonthDay, toIsoOffset } from "@/lib/dates";
 import { AdSlot } from "@/components/shared/ad-slot";
 import { AD_SLOTS } from "@/lib/ads";
 import { NewsletterSignup } from "@/components/shared/newsletter-signup";
@@ -16,63 +17,45 @@ import {
   storyDeck,
   storyHref,
 } from "@/components/home/front-page-story";
+import { ContentTypeLabel } from "@/components/article/content-type-label";
 import {
   getArticles,
   getAuthors,
   getCategories,
   getFeaturedArticles,
   getMostReadArticles,
+  getWeekItems,
 } from "@/lib/content/api";
 import { isContentDegraded } from "@/lib/content/outage";
 import { ServiceNotice } from "@/components/shared/service-notice";
 import type { Article, CategorySlug } from "@/lib/content/types";
-import { relativeTime } from "@/lib/utils";
+import { RelativeTime } from "@/components/shared/relative-time";
+import { ThisWeekStrip } from "@/components/home/this-week-strip";
+import { pickMostRead, sectionBlockPool } from "@/lib/content/homepage-sections";
+import { SECTION_SLUGS } from "@/lib/content/sections";
 
 // Short revalidate so the outage notice retires itself once the backend
-// recovers — no redeploy needed. It also keeps the "Latest" times honest.
+// recovers — no redeploy needed. ("Latest" ages are computed in the browser,
+// so they don't depend on this.)
 export const revalidate = 300;
 
-/**
- * Sections whose writing argues or reflects rather than reports. They run in
- * the Opinion column, not in the news slots at the top of the page, the way a
- * printed front page keeps its op-eds off the news hole.
- */
-const OPINION_FAMILY = new Set<CategorySlug>([
-  "opinion",
-  "editorial",
-  "essays",
-  "personal-essay",
-  "reflections",
-  "memoir",
-  "criticism",
-  "poetry",
-  "community-voices",
-]);
-
-/** Order of the section bands below the fold; unlisted sections follow. */
-const SECTION_ORDER: CategorySlug[] = [
-  "local-news",
-  "politics",
-  "education",
-  "community",
-  "culture",
-  "faith",
-  "opinion",
-  "editorial",
-  "national-news",
-  "world-news",
-];
+/** Section blocks below the fold follow the masthead order. */
+const SECTION_ORDER: readonly CategorySlug[] = SECTION_SLUGS;
 
 const MAX_SECTION_BANDS = 6;
 const STORIES_PER_BAND = 4;
+const MIN_STORIES_PER_BAND = 2;
 
 export default async function HomePage() {
-  const [articles, featured, mostRead, authors, categories] = await Promise.all([
+  const { mostReadDays, mostReadFallbackDays } = siteConfig.homepage;
+  const [articles, featured, readRecent, readFallback, authors, categories, weekItems] = await Promise.all([
     getArticles(),
     getFeaturedArticles(),
-    getMostReadArticles(),
+    getMostReadArticles(mostReadDays),
+    getMostReadArticles(mostReadFallbackDays),
     getAuthors(),
     getCategories(),
+    getWeekItems(siteConfig.homepage.thisWeekDays, siteConfig.homepage.thisWeekMax),
   ]);
 
   // The archive is unreachable, not empty. Saying "the first edition is on
@@ -148,12 +131,16 @@ export default async function HomePage() {
     return picked;
   };
 
-  const news = articles.filter((a) => !OPINION_FAMILY.has(a.category));
-  const opinionPool = articles.filter((a) => OPINION_FAMILY.has(a.category));
+  // Opinion pieces run in the Opinion column, never in the news slots. The
+  // content type is set per story, so a column filed under Politics still
+  // counts as opinion.
+  const isOpinion = (a: Article) => a.contentType === "opinion";
+  const news = articles.filter((a) => !isOpinion(a));
+  const opinionPool = articles.filter(isOpinion);
   // A thin news week shouldn't leave holes on the front: fall back to
   // everything, newest first.
   const newsOrAll = news.length >= 7 ? news : articles;
-  const featuredNews = featured.filter((a) => !OPINION_FAMILY.has(a.category));
+  const featuredNews = featured.filter((a) => !isOpinion(a));
 
   const [lead] = take([...featuredNews, ...featured, ...newsOrAll], 1);
   const secondary = take([...featuredNews, ...newsOrAll], 2);
@@ -162,7 +149,13 @@ export default async function HomePage() {
   // Latest is a timeline, not a placement: it lists the newest stories
   // whether or not they appear elsewhere on the page.
   const latest = articles.slice(0, 6);
+  // Ranked by recent reads, never press releases or the lead itself, and 3
+  // or 6 long so the grid fills evenly.
+  const mostRead = pickMostRead(readRecent, readFallback, new Set(lead ? [lead.slug] : []));
 
+  // The page is cached for `revalidate` seconds, so the 30-day cutoff can be
+  // up to that much stale; harmless at day scale.
+  const renderedAt = new Date().getTime();
   const rank = (slug: CategorySlug) => {
     const i = SECTION_ORDER.indexOf(slug);
     return i === -1 ? 99 : i;
@@ -170,9 +163,13 @@ export default async function HomePage() {
   const bands = [...categories]
     .sort((a, b) => rank(a.slug) - rank(b.slug))
     .map((c) => {
-      const pool = articles.filter((a) => a.category === c.slug && !placed.has(a.slug));
+      // Recent stories only, and News only in the news sections (rules in
+      // siteConfig.homepage). Fewer stories beat old ones.
+      const pool = sectionBlockPool(articles, c.slug, siteConfig.homepage, renderedAt).filter(
+        (a) => !placed.has(a.slug)
+      );
       // A band of one story looks like a mistake; leave it to the section page.
-      if (pool.length < 2) return null;
+      if (pool.length < MIN_STORIES_PER_BAND) return null;
       return { category: c, stories: take(pool, STORIES_PER_BAND) };
     })
     .filter((b): b is NonNullable<typeof b> => b !== null)
@@ -189,6 +186,8 @@ export default async function HomePage() {
       <h1 className="sr-only">
         {siteConfig.name} — {siteConfig.tagline}
       </h1>
+
+      <ThisWeekStrip items={weekItems} className="mb-6 lg:mb-8" />
 
       {/* ---- Above the fold ---------------------------------------------------
           Source order is lead column, briefs, rail, so on a phone the lead
@@ -257,7 +256,7 @@ export default async function HomePage() {
                       key={a.slug}
                       article={a}
                       className="py-3.5 first:pt-0"
-                      above={who && <p className={`mb-1 ${kickerClass}`}>{who}</p>}
+                      above={who && <span className={kickerClass}>{who}</span>}
                     />
                   );
                 })}
@@ -273,12 +272,12 @@ export default async function HomePage() {
                   <ThumbStory
                     article={a}
                     above={
-                      <time
-                        dateTime={a.publishedAt}
-                        className="mb-0.5 block font-sans text-[11px] font-bold uppercase tracking-[0.08em] text-muted"
-                      >
-                        {relativeTime(a.publishedAt)}
-                      </time>
+                      // Relative ages are computed in the browser, never baked
+                      // into this cached page; see <RelativeTime>.
+                      <RelativeTime
+                        value={a.publishedAt}
+                        className="font-sans text-[11px] font-bold uppercase tracking-[0.08em] text-muted"
+                      />
                     }
                   />
                 </li>
@@ -311,9 +310,13 @@ export default async function HomePage() {
                 <StoryImage
                   article={first}
                   ratio="3/2"
-                  sizes="(min-width: 1024px) 220px, (min-width: 640px) 40vw, 100vw"
+                  // Full width on phones, but requested at 60% of it: still
+                  // sharp at phone pixel densities, and about half the bytes
+                  // (750px instead of 1200px on a 3x iPhone).
+                  sizes="(min-width: 1024px) 220px, (min-width: 640px) 40vw, 60vw"
                 />
                 <div className="min-w-0">
+                  <ContentTypeLabel article={first} className="mb-1.5" />
                   <h3 className="text-balance font-serif text-xl font-bold leading-snug text-foreground">
                     <Link href={storyHref(first)} className={headlineLink}>
                       {first.title}
@@ -346,7 +349,9 @@ export default async function HomePage() {
       {mostRead.length > 0 && (
         <section aria-labelledby="home-most-read" className="mt-12">
           <ColumnHead id="home-most-read" title="Most Read" />
-          <ol className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
+          <ol
+            className={`grid gap-x-8 ${mostRead.length === 6 ? "sm:grid-cols-2 lg:grid-cols-3" : "lg:grid-cols-3"}`}
+          >
             {mostRead.map((a, i) => (
               <li key={a.slug} className="flex items-start gap-3 border-b border-border py-3">
                 <span
@@ -355,7 +360,15 @@ export default async function HomePage() {
                 >
                   {i + 1}
                 </span>
-                <ThumbStory article={a} className="flex-1" />
+                <ThumbStory
+                  article={a}
+                  className="flex-1"
+                  meta={
+                    <p className="mt-1 font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
+                      <time dateTime={toIsoOffset(a.publishedAt)}>{formatMonthDay(a.publishedAt)}</time>
+                    </p>
+                  }
+                />
               </li>
             ))}
           </ol>

@@ -11,6 +11,7 @@ import {
   getVideos,
 } from "@/lib/content/api";
 import { demoContentConfig } from "@/lib/content/demo-config";
+import { toIsoOffset } from "@/lib/dates";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [articles, authors, categories, books, videos, conversations, issues, tags] =
@@ -48,8 +49,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${siteConfig.url}/authors`, changeFrequency: "weekly", priority: 0.7 },
     { url: `${siteConfig.url}/contribute`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${siteConfig.url}/privacy`, changeFrequency: "yearly", priority: 0.2 },
+    { url: `${siteConfig.url}/standards`, changeFrequency: "yearly", priority: 0.3 },
     { url: `${siteConfig.url}/cherokee-nana`, changeFrequency: "weekly", priority: 0.8 },
-    { url: `${siteConfig.url}/next-generation`, changeFrequency: "weekly", priority: 0.8 },
     { url: `${siteConfig.url}/newsletter`, changeFrequency: "weekly", priority: 0.7 },
     { url: `${siteConfig.url}/search`, changeFrequency: "monthly", priority: 0.3 },
     ...(tags.length > 0
@@ -62,19 +63,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Most recent publish date per category/author, so the sitemap gives
   // crawlers an accurate freshness signal instead of no date at all.
-  const latestByCategory = new Map<string, string>();
-  const latestByAuthor = new Map<string, string>();
+  // Compared as instants, not strings: stored timestamps don't all share one
+  // format or offset, so a string comparison can pick the older of two.
+  const latestByCategory = new Map<string, number>();
+  const latestByAuthor = new Map<string, number>();
   for (const a of articles) {
-    const date = a.updatedAt ?? a.publishedAt;
-    if (!latestByCategory.has(a.category) || date > latestByCategory.get(a.category)!) {
+    const date = +new Date(a.updatedAt ?? a.publishedAt);
+    if (Number.isNaN(date)) continue;
+    if (date > (latestByCategory.get(a.category) ?? -Infinity)) {
       latestByCategory.set(a.category, date);
     }
     for (const slug of [a.authorSlug, ...(a.coAuthorSlugs ?? [])]) {
-      if (!latestByAuthor.has(slug) || date > latestByAuthor.get(slug)!) {
+      if (date > (latestByAuthor.get(slug) ?? -Infinity)) {
         latestByAuthor.set(slug, date);
       }
     }
   }
+  const lastModified = (ms: number | undefined) =>
+    ms === undefined ? undefined : toIsoOffset(ms);
 
   return [
     ...staticRoutes,
@@ -83,13 +89,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .filter((c) => usedCategories.has(c.slug))
       .map((c) => ({
         url: `${siteConfig.url}/category/${c.slug}`,
-        lastModified: latestByCategory.get(c.slug),
+        lastModified: lastModified(latestByCategory.get(c.slug)),
         changeFrequency: "daily" as const,
         priority: 0.7,
       })),
     ...authors.map((a) => ({
       url: `${siteConfig.url}/author/${a.slug}`,
-      lastModified: latestByAuthor.get(a.slug),
+      lastModified: lastModified(latestByAuthor.get(a.slug)),
       changeFrequency: "weekly" as const,
       priority: 0.6,
     })),
@@ -106,7 +112,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .filter((a) => !a.isDemo || demoContentConfig.indexable)
       .map((a) => ({
         url: `${siteConfig.url}/article/${a.category}/${a.slug}`,
-        lastModified: a.updatedAt ?? a.publishedAt,
+        lastModified: toIsoOffset(a.updatedAt ?? a.publishedAt),
         changeFrequency: "monthly" as const,
         priority: 0.8,
         images: [a.image],

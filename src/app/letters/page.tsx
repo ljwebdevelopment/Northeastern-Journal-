@@ -3,7 +3,7 @@ import Link from "next/link";
 import { createPublicSupabase } from "@/lib/supabase/server";
 import { siteConfig } from "@/lib/site-config";
 import { Breadcrumbs } from "@/components/shared/breadcrumbs";
-import { formatDate } from "@/lib/utils";
+import { formatDate, toIsoOffset } from "@/lib/dates";
 
 export const revalidate = 300;
 
@@ -98,7 +98,7 @@ export default async function LettersPage() {
                   <span className="font-semibold text-foreground">{letter.name}</span>
                   {letter.location && <>, {letter.location}</>}
                   {" · "}
-                  <time dateTime={letter.created_at}>{formatDate(letter.created_at)}</time>
+                  <time dateTime={toIsoOffset(letter.created_at)}>{formatDate(letter.created_at)}</time>
                 </footer>
               </article>
             );

@@ -3,6 +3,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { restoreRevisionForm } from "@/app/admin/actions";
 import { ConfirmSubmit } from "./confirm-submit";
 import type { RevisionKind } from "@/lib/supabase/types";
+import { formatShortDateTime } from "@/lib/dates";
 
 const KIND_LABEL: Record<RevisionKind, string> = {
   autosave: "Autosave",
@@ -69,7 +70,7 @@ export async function RevisionHistory({ articleId }: { articleId: string }) {
               </span>
 
               <span className="hidden w-40 shrink-0 text-right text-xs text-muted sm:block">
-                {new Date(rev.created_at).toLocaleString()}
+                {formatShortDateTime(rev.created_at)}
               </span>
 
               {/* The current text is snapshotted before the swap, so this is
@@ -79,9 +80,7 @@ export async function RevisionHistory({ articleId }: { articleId: string }) {
                 <input type="hidden" name="id" value={articleId} />
                 <input type="hidden" name="revision_id" value={rev.id} />
                 <ConfirmSubmit
-                  message={`Replace the current text with the version from ${new Date(
-                    rev.created_at
-                  ).toLocaleString()}? The text you have now is kept in the history.`}
+                  message={`Replace the current text with the version from ${formatShortDateTime(rev.created_at)}? The text you have now is kept in the history.`}
                   className="rounded-md px-2 py-1 text-xs font-semibold text-muted hover:text-brand"
                 >
                   Restore

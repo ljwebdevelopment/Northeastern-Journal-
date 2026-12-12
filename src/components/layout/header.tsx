@@ -9,14 +9,21 @@ import type { NavItem } from "@/lib/navigation";
 import { Weather } from "@/components/layout/weather";
 import { NjMark } from "@/components/layout/nj-mark";
 import { cn } from "@/lib/utils";
+import { formatWeekdayDate, siteDateKey } from "@/lib/dates";
+import { useClientNow } from "@/components/shared/relative-time";
 
-const todayLabel = () =>
-  new Date().toLocaleDateString("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
+/**
+ * Today's date in Oklahoma, filled in by the browser.
+ *
+ * The masthead is part of every cached page, some of them static for days,
+ * so a date rendered on the server would be whatever day the page was built,
+ * and in UTC besides. The server renders a blank of the same height instead.
+ */
+function TodayLabel() {
+  const now = useClientNow();
+  if (now === null) return <span aria-hidden="true">&nbsp;</span>;
+  return <time dateTime={siteDateKey(now)}>{formatWeekdayDate(now)}</time>;
+}
 
 export function Header({ nav }: { nav: NavItem[] }) {
   const [open, setOpen] = useState(false);
@@ -44,34 +51,40 @@ function MobileNav({
         open ? "grid-rows-[1fr]" : "grid-rows-[0fr] border-t-0"
       )}
     >
-      <div className="min-h-0">
-        <div className="content-container flex flex-col gap-1 py-3">
-          {nav.map((item) => {
-            const active = pathname === item.href || pathname?.startsWith(`${item.href}/`);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setOpen(false)}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "rounded-md px-2 py-2.5 text-sm font-semibold",
-                  active ? "bg-surface-muted text-brand" : "text-foreground/85 hover:bg-surface-muted"
-                )}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-          <Link
-            href="/newsletter"
-            onClick={() => setOpen(false)}
-            className="mt-2 rounded-full bg-brand px-4 py-2.5 text-center text-sm font-semibold text-brand-foreground"
-          >
-            Subscribe
-          </Link>
-          <Weather className="mt-3 px-2 text-xs font-medium uppercase tracking-wide text-muted" />
-        </div>
+      {/* Links exist only while the menu is open. Collapsed but present, they
+          were a second copy of the section links in the page: read out by
+          screen readers, shown as a bare text row in reader views and link
+          previews, and visible for a moment before the styles loaded. */}
+      <div className="min-h-0" inert={!open}>
+        {open && (
+          <div className="content-container flex flex-col gap-1 py-3">
+            {nav.map((item) => {
+              const active = pathname === item.href || pathname?.startsWith(`${item.href}/`);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setOpen(false)}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "rounded-md px-2 py-2.5 text-sm font-semibold",
+                    active ? "bg-surface-muted text-brand" : "text-foreground/85 hover:bg-surface-muted"
+                  )}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+            <Link
+              href="/newsletter"
+              onClick={() => setOpen(false)}
+              className="mt-2 rounded-full bg-brand px-4 py-2.5 text-center text-sm font-semibold text-brand-foreground"
+            >
+              Subscribe
+            </Link>
+            <Weather className="mt-3 px-2 text-xs font-medium uppercase tracking-wide text-muted" />
+          </div>
+        )}
       </div>
     </nav>
   );
@@ -99,35 +112,44 @@ function MastheadHeader({
   return (
     <header data-site-header className="border-b border-border bg-background">
       <div className="content-container">
-        {/* Utility row */}
-        <div className="flex h-12 items-center justify-between gap-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
-          <div className="flex items-center gap-2">
+        {/* Utility row. Each control is a 44x44 tap target (the row is 48px
+            tall) around a smaller visual, so the row looks as it did on
+            desktop while staying easy to hit on a phone. */}
+        <div className="flex h-12 items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
+          <div className="-ml-1.5 flex items-center gap-1">
             <Link
               href="/search"
               aria-label="Search"
               aria-keyshortcuts="/"
               title="Search (press /)"
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-surface-muted"
+              className="group inline-flex h-11 w-11 shrink-0 items-center justify-center text-foreground"
             >
-              <Search className="h-4 w-4" aria-hidden="true" />
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors group-hover:bg-surface-muted">
+                <Search className="h-4 w-4" aria-hidden="true" />
+              </span>
             </Link>
             <Weather className="hidden md:flex" />
           </div>
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="-mr-1.5 flex items-center gap-1 md:mr-0">
+            {/* Shown at every width: on phones it was only inside the menu. */}
             <Link
               href="/newsletter"
-              className="hidden rounded-sm bg-foreground px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-background transition-opacity hover:opacity-85 sm:inline-block"
+              className="group inline-flex h-11 min-w-11 shrink-0 items-center justify-center"
             >
-              Subscribe
+              <span className="rounded-sm bg-foreground px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-background transition-opacity group-hover:opacity-85 sm:px-3.5">
+                Subscribe
+              </span>
             </Link>
             <button
               type="button"
               aria-label="Toggle menu"
               aria-expanded={open}
               onClick={() => setOpen((v) => !v)}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border text-foreground md:hidden"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-foreground md:hidden"
             >
-              {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border">
+                {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+              </span>
             </button>
           </div>
         </div>
@@ -152,7 +174,7 @@ function MastheadHeader({
 
         {/* Dateline between double rules */}
         <div className="flex items-center justify-center gap-3 border-y-[3px] border-double border-foreground/80 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-foreground/80">
-          <span>{todayLabel()}</span>
+          <TodayLabel />
           <span aria-hidden="true" className="hidden sm:inline">·</span>
           <span className="hidden sm:inline">Northeastern Oklahoma</span>
         </div>

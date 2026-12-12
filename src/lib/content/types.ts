@@ -6,31 +6,11 @@
  * re-implementing `api.ts` against these same shapes.
  */
 
-export type CategorySlug =
-  | "politics"
-  | "community"
-  | "education"
-  | "faith"
-  | "culture"
-  | "history"
-  | "opinion"
-  | "editorial"
-  // The essay family. Opinion argues a position and Editorial speaks for the
-  // Journal; these are the sections for writing that thinks out loud instead.
-  | "essays"
-  | "personal-essay"
-  | "reflections"
-  | "memoir"
-  | "criticism"
-  | "poetry"
-  | "generations"
-  | "interviews"
-  | "books"
-  | "local-news"
-  | "national-news"
-  | "world-news"
-  | "events"
-  | "community-voices";
+import type { ContentType } from "./content-type";
+import type { SectionSlug } from "./sections";
+
+/** The seven sections; see `./sections.ts`. */
+export type CategorySlug = SectionSlug;
 
 export interface Category {
   slug: CategorySlug;
@@ -132,7 +112,24 @@ export interface Article {
   /** Contributors tagged on the piece ("Featuring"), who are not its authors. */
   featuredAuthorSlugs?: string[];
   publishedAt: string; // ISO
+  /** Last saved (or touched by a read count). Not shown to readers. */
   updatedAt?: string;
+  /**
+   * When an editor marked the story as updated. Shown under the byline as
+   * "Updated …" only when set.
+   */
+  displayUpdatedAt?: string;
+  /** A correction, shown with its date at the end of the story (see /standards). */
+  correctionNote?: string;
+  correctionAt?: string;
+  /**
+   * News, Opinion, or press material "From <organization>". Always set: when
+   * the database has no value the section and byline supply a default. See
+   * `lib/content/content-type.ts`.
+   */
+  contentType: ContentType;
+  /** For press material: the organization named in the label. */
+  contentSource?: string;
   image: string;
   imageAlt: string;
   imageCaption?: string;

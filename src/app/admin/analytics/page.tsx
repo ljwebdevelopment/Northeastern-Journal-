@@ -4,6 +4,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { requireNewsroomUser, canPublish } from "@/lib/auth/roles";
 import { formatViews } from "@/lib/format-views";
 import { cn } from "@/lib/utils";
+import { formatCalendarDay } from "@/lib/dates";
 
 export const metadata = { title: "Analytics" };
 
@@ -132,16 +133,16 @@ export default async function AnalyticsPage({
               {series.map((d) => (
                 <div
                   key={d.day}
-                  title={`${new Date(d.day).toLocaleDateString()}: ${d.views} reads`}
+                  title={`${formatCalendarDay(d.day)}: ${d.views} reads`}
                   style={{ height: `${Math.max(2, (Number(d.views) / peak) * 100)}%` }}
                   className="min-w-[3px] flex-1 rounded-t bg-brand/70 transition-colors hover:bg-brand"
                 />
               ))}
             </div>
             <p className="mt-2 flex justify-between text-xs text-muted">
-              <span>{new Date(series[0].day).toLocaleDateString()}</span>
+              <span>{formatCalendarDay(series[0].day)}</span>
               <span>Peak {peak.toLocaleString()} in a day</span>
-              <span>{new Date(series[series.length - 1].day).toLocaleDateString()}</span>
+              <span>{formatCalendarDay(series[series.length - 1].day)}</span>
             </p>
           </>
         ) : (

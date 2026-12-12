@@ -2,7 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Article } from "@/lib/content/types";
 import { categories } from "@/lib/content/data";
-import { formatDate, cn } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { formatDate, toIsoOffset } from "@/lib/dates";
+import { ContentTypeLabel } from "./content-type-label";
+import { sectionRepeatsLabel } from "@/lib/content/content-type";
 
 const categoryName = (slug: string) =>
   categories.find((c) => c.slug === slug)?.name ?? slug;
@@ -27,6 +30,14 @@ export function ArticleCard({
   priority?: boolean;
 }) {
   const href = `/article/${article.category}/${article.slug}`;
+  const repeats = sectionRepeatsLabel(article.contentType, article.category);
+  // Content type first, then the section: "Opinion  Politics".
+  const kicker = (className?: string) => (
+    <p className={cn("flex flex-wrap items-center gap-x-2.5 gap-y-1", className)}>
+      <ContentTypeLabel article={article} size="md" />
+      {!repeats && <span className="kicker">{categoryName(article.category)}</span>}
+    </p>
+  );
 
   if (variant === "compact") {
     return (
@@ -45,7 +56,7 @@ export function ArticleCard({
           />
         </Link>
         <div className="min-w-0">
-          <p className="kicker">{categoryName(article.category)}</p>
+          {kicker()}
           <h3 className="mt-1 line-clamp-2 font-serif text-sm font-semibold leading-snug">
             <Link href={href} className="transition-colors hover:text-brand">
               {article.title}
@@ -73,7 +84,7 @@ export function ArticleCard({
           />
         </Link>
         <div className="flex flex-col justify-center">
-          <p className="kicker">{categoryName(article.category)}</p>
+          {kicker()}
           <h3 className="mt-1.5 font-serif text-lg font-bold leading-snug">
             <Link href={href} className="transition-colors hover:text-brand">
               {article.title}
@@ -83,7 +94,7 @@ export function ArticleCard({
             {article.excerpt}
           </p>
           <time
-            dateTime={article.publishedAt}
+            dateTime={toIsoOffset(article.publishedAt)}
             className="mt-2.5 text-xs text-muted"
           >
             {formatDate(article.publishedAt)}
@@ -123,7 +134,10 @@ export function ArticleCard({
         {/* `pointer-events-none` so the caption doesn't punch a dead zone in
             the link behind it; the headline re-enables them for itself. */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 p-6 sm:p-10">
-          <p className="kicker-inverted">{categoryName(article.category)}</p>
+          <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <ContentTypeLabel article={article} size="md" tone="inverted" />
+            {!repeats && <span className="kicker-inverted">{categoryName(article.category)}</span>}
+          </p>
           <h1 className="mt-3 max-w-2xl text-balance font-serif text-3xl font-bold leading-[1.05] text-white sm:text-5xl">
             <Link href={href} className="pointer-events-auto">
               {article.title}
@@ -132,7 +146,7 @@ export function ArticleCard({
           <p className="mt-4 hidden max-w-xl text-base text-white/85 sm:line-clamp-2">
             {article.excerpt}
           </p>
-          <time dateTime={article.publishedAt} className="mt-4 block text-xs font-medium uppercase tracking-wide text-white/70">
+          <time dateTime={toIsoOffset(article.publishedAt)} className="mt-4 block text-xs font-medium uppercase tracking-wide text-white/70">
             {formatDate(article.publishedAt)}
           </time>
         </div>
@@ -155,14 +169,14 @@ export function ArticleCard({
           className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
         />
       </Link>
-      <p className="kicker mt-4">{categoryName(article.category)}</p>
+      {kicker("mt-4")}
       <h3 className="mt-1.5 font-serif text-lg font-bold leading-snug transition-colors">
         <Link href={href} className="hover:text-brand">
           {article.title}
         </Link>
       </h3>
       <p className="mt-2 line-clamp-2 text-sm text-muted">{article.excerpt}</p>
-      <time dateTime={article.publishedAt} className="mt-2.5 text-xs text-muted">
+      <time dateTime={toIsoOffset(article.publishedAt)} className="mt-2.5 text-xs text-muted">
         {formatDate(article.publishedAt)}
       </time>
     </article>

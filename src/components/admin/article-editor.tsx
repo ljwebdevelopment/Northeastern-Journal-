@@ -23,7 +23,19 @@ import { CopyLink } from "./copy-link";
 import { StatusBadge } from "./status-badge";
 import { autoExcerpt, htmlToText, readingMinutesFor, slugify } from "@/lib/richtext";
 import { cn } from "@/lib/utils";
+import {
+  formatDateTime,
+  formatTime,
+  fromSiteInputValue,
+  toSiteInputValue,
+} from "@/lib/dates";
 import type { ArticleStatus } from "@/lib/supabase/types";
+import {
+  contentTypeLabel,
+  deriveContentType,
+  isContentType,
+  type ContentType,
+} from "@/lib/content/content-type";
 
 export interface EditorArticle {
   id?: string;
@@ -57,6 +69,16 @@ export interface EditorArticle {
   notifyAudience: "author" | "all";
   notifiedAt: string | null;
   updatedAt?: string | null;
+  /** The "Updated" time shown to readers; null shows none. */
+  displayUpdatedAt?: string | null;
+  /** Correction note shown at the end of the story; "" for none. */
+  correctionNote: string;
+  /** When the note last changed; stamped on save. */
+  correctionAt?: string | null;
+  /** News, Opinion or press. Null until set: the editor then suggests one. */
+  contentType: ContentType | null;
+  /** For press: the organization in "From <organization>". */
+  contentSource: string;
   /** Powers the shareable /preview/<token> link. */
   previewToken?: string | null;
 }
@@ -64,6 +86,8 @@ export interface EditorArticle {
 interface Option {
   slug: string;
   name: string;
+  /** Authors only: drives the suggested content type. */
+  role?: string | null;
 }
 
 const initialState: ActionState = { ok: true, message: "" };
@@ -105,17 +129,15 @@ export function ArticleEditor({
   const [imageAlt, setImageAlt] = useState(article.featuredImageAlt);
   const [notify, setNotify] = useState(article.notifySubscribers);
   const [audience, setAudience] = useState(article.notifyAudience);
-  const [scheduledFor, setScheduledFor] = useState(
-    article.scheduledFor ? toLocalInput(article.scheduledFor) : ""
+  // Date fields are entered in Central time, the paper's clock, wherever the
+  // editor's laptop is, and sent to the server as absolute UTC instants.
+  const [scheduledFor, setScheduledFor] = useState(toSiteInputValue(article.scheduledFor));
+  const scheduledForIso = useMemo(() => fromSiteInputValue(scheduledFor), [scheduledFor]);
+  const [displayUpdated, setDisplayUpdated] = useState(
+    toSiteInputValue(article.displayUpdatedAt)
   );
-  // Absolute instant for the datetime-local value, resolved in the browser's
-  // timezone. `new Date("2026-08-01T14:30")` is local time here, which is what
-  // the editor means; the server cannot infer that on its own.
-  const scheduledForIso = useMemo(() => {
-    if (!scheduledFor) return "";
-    const parsed = new Date(scheduledFor);
-    return Number.isNaN(+parsed) ? "" : parsed.toISOString();
-  }, [scheduledFor]);
+  const displayUpdatedIso = useMemo(() => fromSiteInputValue(displayUpdated), [displayUpdated]);
+  const [correction, setCorrection] = useState(article.correctionNote);
   const [intent, setIntent] = useState("save");
   const [markdownMode, setMarkdownMode] = useState(false);
   const [markdown, setMarkdown] = useState(article.bodyMarkdown);
@@ -128,6 +150,19 @@ export function ArticleEditor({
   // can't also be tagged, so the lists below filter on each other.
   const [leadSlug, setLeadSlug] = useState(article.authorSlug);
   const [coAuthors, setCoAuthors] = useState<string[]>(article.coAuthorSlugs);
+
+  // Content type: suggested from the section and lead author until an editor
+  // picks one (or the article already has one saved).
+  const [categorySlug, setCategorySlug] = useState(article.categorySlug);
+  const [typeChoice, setTypeChoice] = useState<ContentType | null>(article.contentType);
+  const [contentSource, setContentSource] = useState(article.contentSource);
+  const leadAuthor = authors.find((a) => a.slug === leadSlug);
+  const suggestedType = deriveContentType({
+    categorySlug,
+    authorRole: leadAuthor?.role,
+    authorName: leadAuthor?.name,
+  });
+  const contentType = typeChoice ?? suggestedType.type;
   // Followers can overlap across co-authors, so with a shared byline this is
   // an upper bound; the send itself de-duplicates.
   const followerCount = [leadSlug, ...coAuthors].reduce(
@@ -463,7 +498,12 @@ export function ArticleEditor({
           {/* Organise */}
           <Panel title="Organise">
             <Field label="Category">
-              <select name="category" defaultValue={article.categorySlug} className={inputClass}>
+              <select
+                name="category"
+                defaultValue={article.categorySlug}
+                onChange={(e) => setCategorySlug(e.target.value)}
+                className={inputClass}
+              >
                 <option value="">— none —</option>
                 {categories.map((c) => (
                   <option key={c.slug} value={c.slug}>
@@ -496,6 +536,41 @@ export function ArticleEditor({
 
             {/* Tells the save action these fields were on the form. */}
             <input type="hidden" name="bylines_present" value="1" />
+
+            <Field
+              label="Content type"
+              hint={
+                typeChoice === null
+                  ? `Suggested from the section and author. Readers see "${contentTypeLabel(contentType, contentSource || leadAuthor?.name)}".`
+                  : `Readers see "${contentTypeLabel(contentType, contentSource || leadAuthor?.name)}".`
+              }
+            >
+              <select
+                name="content_type"
+                value={contentType}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  if (isContentType(next)) setTypeChoice(next);
+                }}
+                className={inputClass}
+              >
+                <option value="news">News: reporting</option>
+                <option value="opinion">Opinion: columns, editorials, essays</option>
+                <option value="press">From an organization: press release or submitted</option>
+              </select>
+            </Field>
+            {contentType === "press" && (
+              <Field label="Organization" hint={`Shown as "From …". Leave blank to use the author's name.`}>
+                <input
+                  name="content_source"
+                  value={contentSource}
+                  onChange={(e) => setContentSource(e.target.value)}
+                  placeholder={leadAuthor?.name ?? "Northeastern State University"}
+                  className={inputClass}
+                />
+              </Field>
+            )}
+            <input type="hidden" name="content_type_present" value="1" />
 
             <AuthorPicker
               name="coauthors"
@@ -557,8 +632,8 @@ export function ArticleEditor({
             </Field>
 
             <Field
-              label="Schedule for later"
-              hint={scheduledForIso ? `Publishes ${new Date(scheduledForIso).toLocaleString()} your time.` : undefined}
+              label="Schedule for later (Central time)"
+              hint={scheduledForIso ? `Publishes ${formatDateTime(scheduledForIso)} Central.` : undefined}
             >
               <input
                 type="datetime-local"
@@ -570,13 +645,76 @@ export function ArticleEditor({
             </Field>
             {/*
               `datetime-local` submits no timezone, so the server would read it
-              as UTC and publish hours early. Send the absolute instant, resolved
-              in the editor's own timezone, and let the server prefer it.
+              as UTC and publish hours early. Send the absolute instant, read as
+              Central time, and let the server prefer it.
             */}
             <input type="hidden" name="scheduled_for_iso" value={scheduledForIso} />
             {state.errors?.scheduled_for && (
               <p className="text-xs text-brand">{state.errors.scheduled_for}</p>
             )}
+
+            <Field
+              label="Updated (Central time)"
+              hint={
+                displayUpdatedIso
+                  ? `Readers see "Updated ${formatDateTime(displayUpdatedIso)}" under the byline.`
+                  : "Optional. Set it when a published story changes in a way readers should know about."
+              }
+            >
+              <div className="flex gap-2">
+                <input
+                  type="datetime-local"
+                  aria-label="Updated time shown to readers"
+                  value={displayUpdated}
+                  onChange={(e) => setDisplayUpdated(e.target.value)}
+                  className={inputClass}
+                />
+                <button
+                  type="button"
+                  onClick={() => setDisplayUpdated(toSiteInputValue(Date.now()))}
+                  className="shrink-0 rounded-full border border-border px-3 text-xs font-semibold hover:border-brand"
+                >
+                  Now
+                </button>
+                {displayUpdated && (
+                  <button
+                    type="button"
+                    onClick={() => setDisplayUpdated("")}
+                    className="shrink-0 rounded-full px-2 text-xs font-semibold text-muted hover:text-brand"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+            </Field>
+            {/* Always sent, so clearing the field removes the line. */}
+            <input type="hidden" name="display_updated_present" value="1" />
+            <input type="hidden" name="display_updated_at_iso" value={displayUpdatedIso} />
+
+            <Field
+              label="Correction"
+              hint={
+                correction.trim()
+                  ? correction.trim() === article.correctionNote.trim() && article.correctionAt
+                    ? `Shown at the end of the story, dated ${formatDateTime(article.correctionAt)}. Changing the text re-dates it.`
+                    : "Shown at the end of the story, dated when you save."
+                  : "For a factual error in a published story: say what was wrong and what is right. Spelling and style fixes don't need one."
+              }
+            >
+              <textarea
+                name="correction_note"
+                aria-label="Correction shown to readers"
+                rows={3}
+                maxLength={1000}
+                value={correction}
+                onChange={(e) => setCorrection(e.target.value)}
+                placeholder="An earlier version of this story gave the wrong date for the meeting. It is Dec. 15."
+                className={inputClass}
+              />
+            </Field>
+            {/* Always sent, so clearing the field removes the note. */}
+            <input type="hidden" name="correction_present" value="1" />
+            <input type="hidden" name="correction_original" value={article.correctionNote} />
 
             <button
               type="button"
@@ -645,7 +783,7 @@ export function ArticleEditor({
                 <span className="font-semibold">Notify subscribers</span>
                 <span className="mt-0.5 block text-xs leading-relaxed text-muted">
                   {article.notifiedAt
-                    ? `Announcement already sent ${new Date(article.notifiedAt).toLocaleString()}.`
+                    ? `Announcement already sent ${formatDateTime(article.notifiedAt)}.`
                     : "Emails readers when this publishes. Leave unchecked to publish silently."}
                 </span>
               </span>
@@ -760,7 +898,7 @@ export function ArticleEditor({
 
           {article.updatedAt && (
             <p className="px-1 text-xs text-muted">
-              Last saved {new Date(article.updatedAt).toLocaleString()}
+              Last saved {formatDateTime(article.updatedAt)}
             </p>
           )}
         </aside>
@@ -911,10 +1049,7 @@ function AutosaveIndicator({
       : status.state === "error"
         ? status.message ?? "Autosave failed."
         : status.state === "saved" && status.at
-          ? `${status.savedToArticle ? "Autosaved" : "Version captured"} at ${status.at.toLocaleTimeString(
-              undefined,
-              { hour: "numeric", minute: "2-digit" }
-            )}${status.savedToArticle ? "" : " — published text is unchanged until you press Update"}`
+          ? `${status.savedToArticle ? "Autosaved" : "Version captured"} at ${formatTime(status.at)}${status.savedToArticle ? "" : " — published text is unchanged until you press Update"}`
           : null;
 
   if (!text) return null;
@@ -930,11 +1065,4 @@ function AutosaveIndicator({
       {text}
     </p>
   );
-}
-
-/** `datetime-local` needs a local-time string, not an ISO/UTC one. */
-function toLocalInput(iso: string): string {
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }

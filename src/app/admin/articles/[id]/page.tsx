@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { isContentType } from "@/lib/content/content-type";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { requireNewsroomUser, canPublish } from "@/lib/auth/roles";
 import { ArticleEditor, type EditorArticle } from "@/components/admin/article-editor";
@@ -72,6 +73,11 @@ export default async function EditArticlePage({
     notifyAudience: row.notify_audience ?? "author",
     notifiedAt: row.notified_at,
     updatedAt: row.updated_at,
+    displayUpdatedAt: row.display_updated_at ?? null,
+    correctionNote: row.correction_note ?? "",
+    correctionAt: row.correction_at ?? null,
+    contentType: isContentType(row.content_type) ? row.content_type : null,
+    contentSource: row.content_source ?? "",
     previewToken: row.preview_token,
   };
 

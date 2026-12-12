@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Heart } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatViews } from "@/lib/format-views";
+import { showLikeCount } from "@/lib/engagement";
 
 /**
  * Heart toggle for an article.
@@ -152,8 +153,16 @@ export function LikeButton({
             />
           )}
         </span>
-        <span className="tabular-nums">{formatViews(count)}</span>
-        <span className="sr-only">{count === 1 ? "like" : "likes"}</span>
+        {/* Below the threshold the heart stands alone: "0" or "2" next to it
+            reads as an empty room, not as an invitation. */}
+        {showLikeCount(count) ? (
+          <>
+            <span className="tabular-nums">{formatViews(count)}</span>
+            <span className="sr-only">likes</span>
+          </>
+        ) : (
+          <span className={compact ? "sr-only" : undefined}>Like</span>
+        )}
       </button>
 
       {/* Floated rather than inline so a failure doesn't reflow the row the

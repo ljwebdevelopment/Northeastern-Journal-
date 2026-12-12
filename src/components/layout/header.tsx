@@ -51,34 +51,40 @@ function MobileNav({
         open ? "grid-rows-[1fr]" : "grid-rows-[0fr] border-t-0"
       )}
     >
-      <div className="min-h-0">
-        <div className="content-container flex flex-col gap-1 py-3">
-          {nav.map((item) => {
-            const active = pathname === item.href || pathname?.startsWith(`${item.href}/`);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setOpen(false)}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "rounded-md px-2 py-2.5 text-sm font-semibold",
-                  active ? "bg-surface-muted text-brand" : "text-foreground/85 hover:bg-surface-muted"
-                )}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-          <Link
-            href="/newsletter"
-            onClick={() => setOpen(false)}
-            className="mt-2 rounded-full bg-brand px-4 py-2.5 text-center text-sm font-semibold text-brand-foreground"
-          >
-            Subscribe
-          </Link>
-          <Weather className="mt-3 px-2 text-xs font-medium uppercase tracking-wide text-muted" />
-        </div>
+      {/* Links exist only while the menu is open. Collapsed but present, they
+          were a second copy of the section links in the page: read out by
+          screen readers, shown as a bare text row in reader views and link
+          previews, and visible for a moment before the styles loaded. */}
+      <div className="min-h-0" inert={!open}>
+        {open && (
+          <div className="content-container flex flex-col gap-1 py-3">
+            {nav.map((item) => {
+              const active = pathname === item.href || pathname?.startsWith(`${item.href}/`);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setOpen(false)}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "rounded-md px-2 py-2.5 text-sm font-semibold",
+                    active ? "bg-surface-muted text-brand" : "text-foreground/85 hover:bg-surface-muted"
+                  )}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+            <Link
+              href="/newsletter"
+              onClick={() => setOpen(false)}
+              className="mt-2 rounded-full bg-brand px-4 py-2.5 text-center text-sm font-semibold text-brand-foreground"
+            >
+              Subscribe
+            </Link>
+            <Weather className="mt-3 px-2 text-xs font-medium uppercase tracking-wide text-muted" />
+          </div>
+        )}
       </div>
     </nav>
   );

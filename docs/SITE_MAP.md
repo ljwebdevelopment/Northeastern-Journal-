@@ -54,6 +54,7 @@ setup notice. Full walkthrough: `docs/SETUP.md`.
 | Masthead logo mark / weather / search `/` shortcut / back-to-top | `src/components/layout/{nj-mark,weather,search-shortcut,back-to-top}.tsx` (weather data: `src/lib/weather.ts`, `src/app/api/weather/route.ts`) |
 | **Footer** (incl. Contact block: tips email, About, Write for Us) | `src/components/layout/footer.tsx`; email in `siteConfig.contactEmail` |
 | Nav + footer columns (built from published sections) | `src/lib/navigation.ts`; evergreen links + social URLs in `src/lib/site-config.ts` |
+| **The seven sections** + retired-section map | `src/lib/content/sections.ts` (Local News, Politics, Education, Culture, Faith, Opinion, Essays); redirects in `next.config.ts`; DB consolidation in migration 0023 |
 | **Newsletter signup component** | `src/components/shared/newsletter-signup.tsx` → `src/app/api/newsletter/subscribe/route.ts` (also `confirm/`, `unsubscribe/`) |
 | **About** | `src/app/about/page.tsx` |
 | **Newsletter** page (+ archive, issue, preferences, confirmed/unsubscribed) | `src/app/newsletter/page.tsx`, `src/app/newsletter/*` |
@@ -70,7 +71,7 @@ setup notice. Full walkthrough: `docs/SETUP.md`.
 ### Homepage blocks (`src/app/page.tsx`)
 
 Placement uses a `take()` helper so a story appears once in the news hole and bands.
-Opinion-family categories (`OPINION_FAMILY`) are kept out of the news slots.
+Opinion pieces (content type `opinion`) are kept out of the news slots.
 
 | Block | How it's chosen | Rendered with |
 |---|---|---|
@@ -80,7 +81,7 @@ Opinion-family categories (`OPINION_FAMILY`) are kept out of the news slots.
 | **Opinion** (right rail) | 4 from opinion family | `ThumbStory` with byline above |
 | **Latest** (right rail) | `articles.slice(0, 6)` — not deduped | `ThumbStory` + `relativeTime()` |
 | Home ad | `AD_SLOTS.home` | `AdSlot` |
-| **Section blocks** ("bands") | `SECTION_ORDER`, max 6, 4 stories each, need ≥2 unplaced stories; odd last band dropped | `ColumnHead` + `StoryImage` + `ThumbStory` |
+| **Section blocks** ("bands") | masthead order, max 6, 4 stories each, need ≥2 unplaced recent stories (`siteConfig.homepage`); News only in Local News/Politics/Education; odd last band dropped | `ColumnHead` + `StoryImage` + `ThumbStory` |
 | **Most Read** | `getMostReadArticles()` — `view_count > 0` only, top 5; hidden if empty | numbered `ThumbStory` list |
 | Newsletter | — | `NewsletterSignup` |
 | Section index | categories with ≥1 article | links |

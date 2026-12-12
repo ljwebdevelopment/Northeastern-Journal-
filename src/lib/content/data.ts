@@ -9,28 +9,14 @@ import type {
 } from "./types";
 
 export const categories: Category[] = [
-  { slug: "politics", name: "Politics", description: "Civic power, policy, and the people it affects." },
-  { slug: "community", name: "Community", description: "The people and institutions shaping daily life." },
-  { slug: "education", name: "Education", description: "Schools, learning, and the future of our classrooms." },
-  { slug: "faith", name: "Faith", description: "Belief, congregation, and moral life in the region." },
-  { slug: "culture", name: "Culture", description: "Art, tradition, and the stories we tell each other." },
-  { slug: "history", name: "History", description: "The long memory of a place and its people." },
-  { slug: "opinion", name: "Opinion", description: "Argued perspectives from our contributors." },
-  { slug: "editorial", name: "Editorial", description: "The Journal's institutional voice." },
-  { slug: "essays", name: "Essays", description: "Long-form inquiry — an idea followed wherever it leads." },
-  { slug: "personal-essay", name: "Personal Essay", description: "First-person writing on a life as it was actually lived." },
-  { slug: "reflections", name: "Reflections", description: "Shorter meditations on place, season, and the passage of time." },
-  { slug: "memoir", name: "Memoir", description: "Remembered lives, told by the people who lived them." },
-  { slug: "criticism", name: "Criticism", description: "Close readings of the art, books, and ideas in circulation." },
-  { slug: "poetry", name: "Poetry", description: "Verse from our contributors and the wider community." },
-  { slug: "generations", name: "Generations", description: "Viewpoints across age and era, from longtime residents to first-time voters." },
-  { slug: "interviews", name: "Interviews", description: "Conversations with the people making news." },
-  { slug: "books", name: "Books", description: "Reviews, excerpts, and reading recommendations." },
+  // Same order as SECTION_SLUGS in ./sections.ts: the masthead order.
   { slug: "local-news", name: "Local News", description: "Reporting from our home communities." },
-  { slug: "national-news", name: "National News", description: "The stories shaping the country." },
-  { slug: "world-news", name: "World News", description: "Dispatches beyond our borders." },
-  { slug: "events", name: "Events", description: "Gatherings, forums, and civic calendars." },
-  { slug: "community-voices", name: "Community Voices", description: "Reader-submitted letters and essays." },
+  { slug: "politics", name: "Politics", description: "Civic power, policy, and the people it affects." },
+  { slug: "education", name: "Education", description: "Schools, learning, and the future of our classrooms." },
+  { slug: "culture", name: "Culture", description: "Art, tradition, and the stories we tell each other." },
+  { slug: "faith", name: "Faith", description: "Belief, congregation, and moral life in the region." },
+  { slug: "opinion", name: "Opinion", description: "Argued perspectives from our contributors." },
+  { slug: "essays", name: "Essays", description: "Personal essays, reflections and memoir: first-person writing on a life as it is lived." },
 ];
 
 /**

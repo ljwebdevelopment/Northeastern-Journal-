@@ -123,9 +123,14 @@ const allAuthorsMerged = cache(async (): Promise<Author[]> => {
   return [...live, ...placeholderAuthors.filter((a) => !seen.has(a.slug))];
 });
 
+/**
+ * The seven sections, in masthead order. Names and descriptions come from
+ * the database when it has them; any other row there (a retired section, if
+ * migration 0023 hasn't run) is ignored, so every list on the site agrees.
+ */
 const allCategoriesMerged = cache(async (): Promise<Category[]> => {
-  const live = await fetchCategories();
-  return live.length > 0 ? live : placeholderCategories;
+  const live = new Map((await fetchCategories()).map((c) => [c.slug as string, c]));
+  return placeholderCategories.map((c) => live.get(c.slug) ?? c);
 });
 
 // --- Categories -------------------------------------------------------------

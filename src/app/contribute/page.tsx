@@ -18,7 +18,7 @@ const paths = [
   },
   {
     title: "Columns & Opinion",
-    body: "Argued perspective grounded in this region. We publish disagreement, including with us — see the Conversations section.",
+    body: "Argued perspective grounded in this region. We publish disagreement, including with us.",
   },
   {
     title: "Essays & Reflection",

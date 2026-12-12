@@ -7,32 +7,10 @@
  */
 
 import type { ContentType } from "./content-type";
+import type { SectionSlug } from "./sections";
 
-export type CategorySlug =
-  | "politics"
-  | "community"
-  | "education"
-  | "faith"
-  | "culture"
-  | "history"
-  | "opinion"
-  | "editorial"
-  // The essay family. Opinion argues a position and Editorial speaks for the
-  // Journal; these are the sections for writing that thinks out loud instead.
-  | "essays"
-  | "personal-essay"
-  | "reflections"
-  | "memoir"
-  | "criticism"
-  | "poetry"
-  | "generations"
-  | "interviews"
-  | "books"
-  | "local-news"
-  | "national-news"
-  | "world-news"
-  | "events"
-  | "community-voices";
+/** The seven sections; see `./sections.ts`. */
+export type CategorySlug = SectionSlug;
 
 export interface Category {
   slug: CategorySlug;

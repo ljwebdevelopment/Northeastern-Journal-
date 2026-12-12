@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { MessageCircle } from "lucide-react";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import {
   getArticleBySlug,
   getArticleAudio,
@@ -117,7 +117,12 @@ export default async function ArticlePage({
   const { category: categorySlug, slug } = await params;
   const article = await getArticleBySlug(slug);
   if (!article && isContentDegraded()) return <ServiceNotice />;
-  if (!article || article.category !== categorySlug) notFound();
+  if (!article) notFound();
+  // A story whose section changed (or an old link with the wrong section)
+  // moves permanently to its current address rather than 404ing.
+  if (article.category !== categorySlug) {
+    permanentRedirect(`/article/${article.category}/${article.slug}`);
+  }
 
   const [bylines, featured, category, related, comments, subscriberCount, audio] = await Promise.all([
     // Lead author first, then co-authors in byline order.

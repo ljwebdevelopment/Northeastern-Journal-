@@ -29,25 +29,15 @@ import { ServiceNotice } from "@/components/shared/service-notice";
 import type { Article, CategorySlug } from "@/lib/content/types";
 import { RelativeTime } from "@/components/shared/relative-time";
 import { sectionBlockPool } from "@/lib/content/homepage-sections";
+import { SECTION_SLUGS } from "@/lib/content/sections";
 
 // Short revalidate so the outage notice retires itself once the backend
 // recovers — no redeploy needed. ("Latest" ages are computed in the browser,
 // so they don't depend on this.)
 export const revalidate = 300;
 
-/** Order of the section bands below the fold; unlisted sections follow. */
-const SECTION_ORDER: CategorySlug[] = [
-  "local-news",
-  "politics",
-  "education",
-  "community",
-  "culture",
-  "faith",
-  "opinion",
-  "editorial",
-  "national-news",
-  "world-news",
-];
+/** Section blocks below the fold follow the masthead order. */
+const SECTION_ORDER: readonly CategorySlug[] = SECTION_SLUGS;
 
 const MAX_SECTION_BANDS = 6;
 const STORIES_PER_BAND = 4;

@@ -27,19 +27,6 @@ export interface NavItem {
   href: string;
 }
 
-/** Preferred masthead order; anything else falls in behind. */
-const PRIMARY_ORDER = [
-  "local-news",
-  "politics",
-  "community",
-  "education",
-  "culture",
-  "opinion",
-  "editorial",
-  "national-news",
-  "world-news",
-];
-
 async function activeCategories() {
   const [articles, categories] = await Promise.all([getArticles(), getCategories()]);
   const used = new Set(articles.map((a) => a.category));
@@ -47,17 +34,13 @@ async function activeCategories() {
 }
 
 export async function buildNav(): Promise<NavItem[]> {
+  // Every section that has something in it, in masthead order (see
+  // lib/content/sections.ts). The footer's Sections column is the same list.
   const categories = await activeCategories();
-
-  const ranked = [...categories].sort((a, b) => {
-    const ai = PRIMARY_ORDER.indexOf(a.slug);
-    const bi = PRIMARY_ORDER.indexOf(b.slug);
-    return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
-  });
-
-  const items: NavItem[] = ranked
-    .slice(0, 6)
-    .map((c) => ({ label: c.name, href: `/category/${c.slug}` }));
+  const items: NavItem[] = categories.map((c) => ({
+    label: c.name,
+    href: `/category/${c.slug}`,
+  }));
 
   items.push({ label: "Contributors", href: "/authors" });
 
@@ -85,9 +68,7 @@ export async function buildFooterColumns(): Promise<
   if (categories.length > 0) {
     columns.push({
       title: "Sections",
-      links: categories
-        .slice(0, 8)
-        .map((c) => ({ label: c.name, href: `/category/${c.slug}` })),
+      links: categories.map((c) => ({ label: c.name, href: `/category/${c.slug}` })),
     });
   }
 

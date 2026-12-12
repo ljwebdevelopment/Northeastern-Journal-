@@ -28,6 +28,7 @@ import type {
 import { categories as fallbackCategories } from "./data";
 import { markContentDegraded } from "./outage";
 import { resolveContentType } from "./content-type";
+import { RETIRED_SECTIONS } from "./sections";
 
 /**
  * Reads published content out of Supabase and maps it onto the app's domain
@@ -96,6 +97,9 @@ const knownCategorySlugs = new Set(fallbackCategories.map((c) => c.slug));
 
 function asCategorySlug(slug: string | undefined | null): CategorySlug {
   if (slug && knownCategorySlugs.has(slug as CategorySlug)) return slug as CategorySlug;
+  // A retired section (migration 0023) reads as the section that replaced
+  // it, so stories land in the right place even before the migration runs.
+  if (slug && RETIRED_SECTIONS[slug]) return RETIRED_SECTIONS[slug];
   // A category added in the CMS that predates the union type still renders;
   // it just doesn't get compile-time narrowing.
   return (slug ?? "local-news") as CategorySlug;
@@ -159,7 +163,8 @@ export function mapAuthor(row: AuthorRow): Author {
     bio: row.bio,
     longBio: row.long_bio || row.bio,
     social: (row.social ?? {}) as Author["social"],
-    relatedTopics: (row.related_topics ?? []).map(asCategorySlug),
+    // Retired sections map onto their replacements, which can repeat.
+    relatedTopics: [...new Set((row.related_topics ?? []).map(asCategorySlug))],
     username: row.username ?? undefined,
     location: row.location ?? undefined,
     email: row.email ?? undefined,
@@ -179,7 +184,9 @@ export function mapAuthor(row: AuthorRow): Author {
 
 export function mapCategory(row: CategoryRow): Category {
   return {
-    slug: asCategorySlug(row.slug),
+    // The row's own slug, not remapped: a retired section's row must not
+    // stand in for the section that replaced it (api.ts drops such rows).
+    slug: row.slug as CategorySlug,
     name: row.name,
     description: row.description,
   };

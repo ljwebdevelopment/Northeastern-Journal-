@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { RETIRED_SECTIONS } from "./src/lib/content/sections";
 
 /**
  * Supabase Storage serves uploaded images from the project's own hostname, so
@@ -78,14 +79,20 @@ const nextConfig: NextConfig = {
   compress: true,
 
   async redirects() {
-    return [
+    // Retired sections (migration 0023) point at the section that took in
+    // their stories, and so do articles filed under them. A story moved on
+    // its own (not with its whole section) is redirected by the article
+    // page, which knows each story's current section.
+    // 301 rather than Next's default 308: same meaning to search engines,
+    // and the code every SEO tool expects for a moved page.
+    return Object.entries(RETIRED_SECTIONS).flatMap(([from, to]) => [
+      { source: `/category/${from}`, destination: `/category/${to}`, statusCode: 301 as const },
       {
-        // The old "Family Perspectives" section is now "Generations".
-        source: "/category/family-perspectives",
-        destination: "/category/generations",
-        permanent: true,
+        source: `/article/${from}/:slug`,
+        destination: `/article/${to}/:slug`,
+        statusCode: 301 as const,
       },
-    ];
+    ]);
   },
 
   async headers() {

@@ -89,7 +89,6 @@ export const siteConfig = {
       links: [
         { label: "Contributors", href: "/authors" },
         { label: "Cherokee Nana", href: "/cherokee-nana" },
-        { label: "Next Generation", href: "/next-generation" },
         { label: "Newsletter", href: "/newsletter" },
       ],
     },

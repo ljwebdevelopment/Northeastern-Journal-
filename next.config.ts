@@ -85,7 +85,7 @@ const nextConfig: NextConfig = {
     // page, which knows each story's current section.
     // 301 rather than Next's default 308: same meaning to search engines,
     // and the code every SEO tool expects for a moved page.
-    return Object.entries(RETIRED_SECTIONS).flatMap(([from, to]) => [
+    const sections = Object.entries(RETIRED_SECTIONS).flatMap(([from, to]) => [
       { source: `/category/${from}`, destination: `/category/${to}`, statusCode: 301 as const },
       {
         source: `/article/${from}/:slug`,
@@ -93,6 +93,13 @@ const nextConfig: NextConfig = {
         statusCode: 301 as const,
       },
     ]);
+    // The Next Generation page was removed; anyone looking for it is
+    // looking for a way to write for the Journal.
+    const removedPages = [
+      { source: "/next-generation", destination: "/contribute", statusCode: 301 as const },
+      { source: "/next-generation/:path*", destination: "/contribute", statusCode: 301 as const },
+    ];
+    return [...sections, ...removedPages];
   },
 
   async headers() {

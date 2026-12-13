@@ -197,7 +197,7 @@ export function FrontPageStory({
           // A balanced lead wraps into short, ragged lines; let it fill.
           variant === "lead" ? "text-pretty" : "text-balance",
           variant === "lead" &&
-            "text-[2.25rem] font-extrabold leading-[1.02] tracking-[-0.02em] sm:text-5xl lg:text-[3.5rem]",
+            "text-[2.4rem] font-black leading-[1.0] tracking-[-0.02em] sm:text-[3.25rem] lg:text-[3.85rem]",
           variant === "secondary" && "text-[1.4rem] font-bold leading-[1.15] sm:text-2xl",
           variant === "brief" && "text-[1.05rem] font-bold leading-snug"
         )}
@@ -302,17 +302,22 @@ export function StoryMeta({
 }
 
 /**
- * The label that opens a column or a section band: a heavy black rule and the
- * name in bold small caps, linking to the section when there is one.
+ * The label that opens a column or a section band: a heavy double rule, as a
+ * Sunday paper opens its sections, and the name in bold small caps, linking
+ * to the section when there is one. A section band can carry its letter
+ * ("Section B"), set in a black box before the name.
  */
 export function ColumnHead({
   title,
   href,
   id,
   as: Tag = "h2",
+  section,
   className,
 }: {
   title: string;
+  /** Sunday-paper section letter, e.g. "B". */
+  section?: string;
   href?: string;
   /** For a section's aria-labelledby. */
   id?: string;
@@ -322,14 +327,25 @@ export function ColumnHead({
   return (
     <div
       className={cn(
-        "mb-4 flex items-baseline justify-between gap-4 border-t border-foreground/80 pt-2",
+        "mb-4 flex items-center justify-between gap-4 border-t-[5px] border-double border-foreground pt-2",
         className
       )}
     >
       <Tag
         id={id}
-        className="font-sans text-[13px] font-extrabold uppercase tracking-[0.16em] text-foreground"
+        className="flex items-center gap-2.5 font-sans text-[13px] font-extrabold uppercase tracking-[0.16em] text-foreground"
       >
+        {section && (
+          <span className="inline-flex items-center gap-1.5">
+            <span className="sr-only">Section {section}:</span>
+            <span
+              aria-hidden="true"
+              className="inline-flex h-7 w-7 items-center justify-center bg-foreground font-serif text-lg font-bold leading-none tracking-normal text-background"
+            >
+              {section}
+            </span>
+          </span>
+        )}
         {href ? (
           <Link href={href} className={headlineLink}>
             {title}

@@ -3,13 +3,13 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  /* Classic Northeastern Journal palette: masthead red + warm newsprint */
-  --background: #faf8f5;
-  --foreground: #1e1e1e;
-  --surface: #ffffff;
-  --surface-muted: #f2ede6;
-  --border: #e6ddd2;
-  --muted: #666666;
+  /* Sunday-paper palette: masthead red, ink black on newsprint */
+  --background: #f6f2e9;
+  --foreground: #161412;
+  --surface: #fcfaf5;
+  --surface-muted: #ece6d9;
+  --border: #d8cfbf;
+  --muted: #5f5a53;
   --brand: #8b1e1e; /* primary masthead red */
   --brand-foreground: #ffffff;
   --accent: #a52a2a; /* secondary red */
@@ -50,6 +50,8 @@
 
   --font-serif: var(--font-source-serif), Georgia, "Times New Roman", serif;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  /* The nameplate only: an Old English letter, as on the American broadsheets. */
+  --font-blackletter: var(--font-unifraktur), "Old English Text MT", "Engravers Old English", serif;
 
   --container-content: 80rem;
 }

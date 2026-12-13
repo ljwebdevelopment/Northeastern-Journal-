@@ -987,6 +987,69 @@
    }
   ]
  },
+ "howe-police-department-resigns-after-officer-uses-taser-on-70-year-old-woman": {
+  "file": "howe-police-department-resigns-after-officer-uses-taser-on-70-year-old-woman-0a3d220513.mp3",
+  "duration": 228.25,
+  "hash": "0a3d22051308d4aacc2af6aeed3dd30ef8a9b8dfc2dd63d0bc3347dbf7370b09",
+  "segments": [
+   {
+    "block": -1,
+    "start": 0.0
+   },
+   {
+    "block": 0,
+    "start": 6.25
+   },
+   {
+    "block": 1,
+    "start": 21.13
+   },
+   {
+    "block": 2,
+    "start": 45.7
+   },
+   {
+    "block": 3,
+    "start": 67.01
+   },
+   {
+    "block": 4,
+    "start": 78.14
+   },
+   {
+    "block": 5,
+    "start": 114.69
+   },
+   {
+    "block": 6,
+    "start": 129.56
+   },
+   {
+    "block": 7,
+    "start": 154.66
+   },
+   {
+    "block": 8,
+    "start": 158.18
+   },
+   {
+    "block": 9,
+    "start": 175.58
+   },
+   {
+    "block": 10,
+    "start": 197.25
+   },
+   {
+    "block": 11,
+    "start": 216.61
+   },
+   {
+    "block": 12,
+    "start": 226.21
+   }
+  ]
+ },
  "if-youve-been-there-for-years-where-is-the-change": {
   "file": "if-youve-been-there-for-years-where-is-the-change-dd2147d8a7.mp3",
   "duration": 221.88,
@@ -1674,6 +1737,61 @@
    {
     "block": 8,
     "start": 130.77
+   }
+  ]
+ },
+ "oklahoma-bids-for-the-pentagons-next-great-american-base-what-it-could-mean": {
+  "file": "oklahoma-bids-for-the-pentagons-next-great-american-base-what-it-could-mean-09c6ef4c56.mp3",
+  "duration": 179.05,
+  "hash": "09c6ef4c56284989d46ebf2fdbf53fe609dac179fb8d09485f3c784ba09dae80",
+  "segments": [
+   {
+    "block": -1,
+    "start": 0.0
+   },
+   {
+    "block": 0,
+    "start": 5.67
+   },
+   {
+    "block": 1,
+    "start": 18.36
+   },
+   {
+    "block": 2,
+    "start": 49.43
+   },
+   {
+    "block": 3,
+    "start": 59.62
+   },
+   {
+    "block": 4,
+    "start": 77.13
+   },
+   {
+    "block": 5,
+    "start": 104.09
+   },
+   {
+    "block": 6,
+    "start": 108.48
+   },
+   {
+    "block": 7,
+    "start": 120.51
+   },
+   {
+    "block": 8,
+    "start": 145.89
+   },
+   {
+    "block": 9,
+    "start": 168.2
+   },
+   {
+    "block": 10,
+    "start": 177.0
    }
   ]
  },

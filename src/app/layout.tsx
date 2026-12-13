@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Source_Serif_4, UnifrakturMaguntia } from "next/font/google";
+import { Inter, Source_Serif_4 } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Header } from "@/components/layout/header";
@@ -21,14 +21,6 @@ const inter = Inter({
 
 const sourceSerif = Source_Serif_4({
   variable: "--font-source-serif",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-// Nameplate only. A Sunday broadsheet sets its name in blackletter.
-const blackletter = UnifrakturMaguntia({
-  variable: "--font-unifraktur",
-  weight: "400",
   subsets: ["latin"],
   display: "swap",
 });
@@ -71,7 +63,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport = {
-  themeColor: "#f6f2e9",
+  themeColor: "#faf8f5",
 };
 
 export default async function RootLayout({
@@ -84,7 +76,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${sourceSerif.variable} ${blackletter.variable} h-full antialiased`}
+      className={`${inter.variable} ${sourceSerif.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>

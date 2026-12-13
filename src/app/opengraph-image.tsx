@@ -22,7 +22,7 @@ export default function OpengraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "72px",
-          background: "#f6f2e9",
+          background: "#faf8f5",
           fontFamily: "serif",
         }}
       >

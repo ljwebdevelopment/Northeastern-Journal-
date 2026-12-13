@@ -91,9 +91,9 @@ function MobileNav({
 }
 
 /**
- * The site masthead, on every page, dressed as an American Sunday paper: a
- * blackletter nameplate flanked by ears, a folio line between double rules,
- * and a plain row of sections — the furniture of a printed front page.
+ * The site masthead, on every page: a centered nameplate between thin rules,
+ * a dateline, and a plain row of sections — the furniture of a printed front
+ * page.
  *
  * It scrolls away rather than sticking: a nameplate this size pinned to the
  * top would eat a third of a laptop screen.
@@ -110,7 +110,7 @@ function MastheadHeader({
   pathname: string | null;
 }) {
   return (
-    <header data-site-header className="border-b-2 border-foreground bg-background">
+    <header data-site-header className="border-b border-border bg-background">
       <div className="content-container">
         {/* Utility row. Each control is a 44x44 tap target (the row is 48px
             tall) around a smaller visual, so the row looks as it did on
@@ -128,7 +128,7 @@ function MastheadHeader({
                 <Search className="h-4 w-4" aria-hidden="true" />
               </span>
             </Link>
-            <Weather className="hidden md:flex lg:hidden" />
+            <Weather className="hidden md:flex" />
           </div>
           <div className="-mr-1.5 flex items-center gap-1 md:mr-0">
             {/* Shown at every width: on phones it was only inside the menu. */}
@@ -154,52 +154,29 @@ function MastheadHeader({
           </div>
         </div>
 
-        {/* Nameplate, Sunday-broadsheet style: the name in blackletter
-            between two "ears", the boxed notices that flank a front-page
-            nameplate. The ears appear only where there is room beside the
-            name; on smaller screens the motto sits under it instead. */}
-        <div className="border-t-[3px] border-foreground pb-3 pt-4 sm:pb-4 sm:pt-5 lg:grid lg:grid-cols-[11rem_minmax(0,1fr)_11rem] lg:items-center lg:gap-6 xl:grid-cols-[13rem_minmax(0,1fr)_13rem]">
-          <div className="hidden border border-foreground/70 px-3 py-2 text-center lg:block">
-            <p className="font-serif text-[0.8rem] italic leading-snug text-foreground">
-              &ldquo;{siteConfig.tagline}&rdquo;
-            </p>
-          </div>
-
-          <div className="text-center">
-            {/* Mark and name share one line at every width. The name scales
-                with the viewport on phones so the pair never wraps, down to
-                320px; the mark is sized in em to stay a touch under the
-                name's height. */}
-            <Link
-              href="/"
-              className="inline-flex items-center justify-center gap-[0.22em] whitespace-nowrap font-blackletter text-[clamp(1.7rem,9vw,2.6rem)] font-normal leading-none text-foreground sm:text-6xl lg:text-[3.6rem] xl:text-7xl"
-            >
-              <NjMark className="h-[0.72em] w-auto shrink-0 text-brand" />
-              <span>Northeastern Journal</span>
-            </Link>
-            <p className="mt-2 whitespace-nowrap font-serif text-[clamp(0.7rem,3.6vw,0.875rem)] italic text-muted sm:mt-3 sm:text-base lg:hidden">
-              {siteConfig.tagline}
-            </p>
-          </div>
-
-          <div className="hidden border border-foreground/70 px-3 py-2 text-center lg:block">
-            <p className="font-serif text-lg font-bold uppercase leading-none tracking-[0.08em] text-foreground">
-              Sunday
-            </p>
-            <p className="mt-1 font-sans text-[10px] font-bold uppercase tracking-[0.14em] text-muted">
-              Edition
-            </p>
-            <Weather className="mt-1.5 flex justify-center text-[10px] font-semibold uppercase tracking-[0.06em] text-muted" />
-          </div>
+        {/* Nameplate */}
+        <div className="border-t border-foreground/80 pb-3 pt-4 text-center sm:pb-4 sm:pt-6">
+          {/* Mark and name share one line at every width. The name scales
+              with the viewport on phones so the pair never wraps, down to
+              320px; the mark is sized in em to stay a touch under the
+              name's height. */}
+          <Link
+            href="/"
+            className="inline-flex items-center justify-center gap-[0.22em] whitespace-nowrap font-serif text-[clamp(1.4rem,7.6vw,2.1rem)] font-bold leading-none tracking-tight text-foreground sm:text-6xl lg:text-7xl"
+          >
+            <NjMark className="h-[0.86em] w-auto shrink-0 text-brand" />
+            <span>Northeastern Journal</span>
+          </Link>
+          <p className="mt-2 whitespace-nowrap font-serif text-[clamp(0.7rem,3.6vw,0.875rem)] italic text-muted sm:mt-3 sm:text-base">
+            {siteConfig.tagline}
+          </p>
         </div>
 
-        {/* Folio line between rules: edition, date, place. */}
-        <div className="grid grid-cols-1 items-center border-y-[3px] border-double border-foreground py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-foreground sm:grid-cols-[1fr_auto_1fr]">
-          <span className="hidden text-left sm:inline">Sunday Edition</span>
-          <span className="text-center font-bold">
-            <TodayLabel />
-          </span>
-          <span className="hidden text-right sm:inline">Northeastern Oklahoma · Free to Read</span>
+        {/* Dateline between double rules */}
+        <div className="flex items-center justify-center gap-3 border-y-[3px] border-double border-foreground/80 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-foreground/80">
+          <TodayLabel />
+          <span aria-hidden="true" className="hidden sm:inline">·</span>
+          <span className="hidden sm:inline">Northeastern Oklahoma</span>
         </div>
 
         {/* Sections */}

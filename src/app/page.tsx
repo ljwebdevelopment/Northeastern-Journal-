@@ -295,9 +295,7 @@ export default async function HomePage() {
           thumbnails. */}
       {bands.length > 0 && (
         <div className="mt-12 grid gap-y-12 lg:grid-cols-2 lg:gap-x-0">
-          {/* Lettered like the sections of a Sunday paper: the front is A,
-              so the bands run from B. */}
-          {bands.map(({ category, stories: [first, ...rest] }, i) => (
+          {bands.map(({ category, stories: [first, ...rest] }) => (
             <section
               key={category.slug}
               aria-labelledby={`band-${category.slug}`}
@@ -305,7 +303,6 @@ export default async function HomePage() {
             >
               <ColumnHead
                 id={`band-${category.slug}`}
-                section={String.fromCharCode(66 + i)}
                 title={category.name}
                 href={`/category/${category.slug}`}
               />

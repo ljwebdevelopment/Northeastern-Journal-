@@ -1,0 +1,36 @@
+# Calls the scheduled-publishing endpoint every 10 minutes.
+#
+# Supabase's pg_cron (migration 0028) already puts scheduled articles live
+# within a minute. This run does the two things the database can't: email
+# subscribers about those articles, and refresh the site's cache right away.
+# Vercel's own cron for it can only run once a day on the Hobby plan.
+#
+# Needs one repository secret, CRON_SECRET, with the same value as the
+# CRON_SECRET environment variable in Vercel. Without it the run does nothing.
+name: Publish scheduled articles
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: publish-scheduled
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call /api/cron/publish-scheduled
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "CRON_SECRET repository secret is not set; skipping."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error --max-time 60 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            https://www.northeasternjournal.com/api/cron/publish-scheduled

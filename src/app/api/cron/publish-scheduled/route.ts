@@ -13,10 +13,12 @@ import { emailConfig } from "@/lib/email/resend";
  * token; requests without it are rejected so the endpoint can't be triggered
  * by anyone who finds the URL.
  *
- * The schedule is once daily (`0 11 * * *`) because the Vercel Hobby plan
- * rejects any deployment whose cron runs more often than that. On Pro, change
- * it in vercel.json to a five-minute interval. This endpoint is also safe to
- * call by hand at any time.
+ * The Vercel schedule is once daily (`0 11 * * *`) because the Hobby plan
+ * rejects any deployment whose cron runs more often than that. The going-live
+ * part doesn't depend on it: migration 0028 has Supabase's pg_cron call
+ * publish_due_articles() every minute. That job can't send email, so this
+ * route also announces articles it published that haven't been announced yet.
+ * This endpoint is safe to call by hand at any time.
  */
 
 export const runtime = "nodejs";
@@ -52,11 +54,32 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ ok: false, message: error.message }, { status: 500 });
   }
 
-  const rows = published ?? [];
+  const justPublished = published ?? [];
+
+  // Articles the database job (migration 0028) already published that asked
+  // for an announcement and haven't had one. `scheduled_for` stays set after
+  // publishing, which is how these are told apart from manual publishes; the
+  // two-day window keeps an old article from ever being announced late.
+  const since = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
+  const { data: pending } = await supabase
+    .from("articles")
+    .select("*")
+    .eq("status", "published")
+    .not("scheduled_for", "is", null)
+    .eq("notify_subscribers", true)
+    .is("notified_at", null)
+    .gte("published_at", since)
+    .lte("published_at", new Date().toISOString());
+
+  const seen = new Set(justPublished.map((r) => r.id));
+  const rows = [...justPublished, ...(pending ?? []).filter((r) => !seen.has(r.id))];
+
   if (rows.length === 0) {
     return NextResponse.json({ ok: true, published: 0, notified: 0 });
   }
 
+  // Expire the cache before any email goes out, so a link to an article the
+  // database job just published can't hit a cached 404.
   // Route handlers can't use `updateTag`; expire the tag outright instead.
   revalidateTag(CONTENT_CACHE_TAG, "max");
   revalidatePath("/", "layout");
@@ -86,11 +109,16 @@ export async function GET(request: NextRequest) {
       ...((coRows ?? []) as { author_id: string }[]).map((r) => r.author_id),
     ].filter((id): id is string => Boolean(id));
 
-    // Stamp first so a retried cron run can't double-send.
-    await supabase
+    // Claim the announcement first, and only if nobody else has: two runs
+    // overlapping (this route, the daily cron, a manual call) can both have
+    // picked the article up, and only the one whose update lands may send.
+    const { data: claimed } = await supabase
       .from("articles")
       .update({ notified_at: new Date().toISOString() })
-      .eq("id", article.id);
+      .eq("id", article.id)
+      .is("notified_at", null)
+      .select("id");
+    if (!claimed || claimed.length === 0) continue;
 
     const result = await sendArticleAnnouncement({
       articleId: article.id,
@@ -120,7 +148,7 @@ export async function GET(request: NextRequest) {
 
   return NextResponse.json({
     ok: true,
-    published: rows.length,
+    published: justPublished.length,
     notified,
     slugs: rows.map((r) => r.slug),
   });

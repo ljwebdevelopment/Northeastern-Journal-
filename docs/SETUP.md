@@ -428,21 +428,23 @@ required. Without it, scheduled articles will not go live on their own.
 ### About that schedule
 
 **The Vercel Hobby plan allows one cron run per day.** Anything more frequent
-makes the deployment fail outright with a plan-limit error — not a warning, a
-hard failure.
+makes the deployment fail outright with a plan-limit error, so `vercel.json`
+stays at `0 11 * * *`. On its own, that meant an article scheduled for Tuesday
+afternoon didn't appear until Wednesday morning.
 
-So the schedule is set to `0 11 * * *`: once daily at 11:00 UTC, which is 6am
-Central (5am during standard time). An article scheduled for Tuesday afternoon
-will not appear until Wednesday morning.
+Two other pieces make scheduling work on time:
 
-If that's too coarse — and for a working newsroom it probably is — you have two
-options:
-
-1. **Upgrade to Vercel Pro** and change the schedule to `*/5 * * * *`. Scheduled
-   articles then go live within five minutes of their time.
-2. **Stay on Hobby and publish manually.** The **Publish** button is instant and
-   always available; scheduling is a convenience, not the only path. Nothing
-   else on the site depends on cron.
+1. **Run `supabase/migrations/0028_publish_scheduled_every_minute.sql`.** It
+   turns on Supabase's built-in pg_cron and publishes due articles every
+   minute, inside the database. Readers see the article within about five
+   minutes of its scheduled time (the public pages' cache window). Check it
+   with `select jobname, schedule, active from cron.job;`.
+2. **Add `CRON_SECRET` as a GitHub repository secret** (GitHub → repo →
+   **Settings → Secrets and variables → Actions → New repository secret**),
+   with the same value as in Vercel. The **Publish scheduled articles**
+   workflow then calls the endpoint every 10 minutes, which emails subscribers
+   about newly published scheduled articles and refreshes the site cache.
+   Without it, those emails wait for the daily Vercel run.
 
 You can also trigger a publishing run by hand at any time:
 

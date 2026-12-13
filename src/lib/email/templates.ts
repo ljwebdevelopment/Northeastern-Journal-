@@ -21,6 +21,18 @@ const MUTED = "#666666";
 const PAPER = "#faf8f5";
 const BORDER = "#e6ddd2";
 
+/**
+ * The Sunday Letter is dressed as an American Sunday paper: newsprint instead
+ * of white, ink-black type, square corners, heavy and double rules, and the
+ * name in blackletter. Web fonts don't survive mail clients, so the
+ * blackletter nameplate is a picture (public/email/sunday-nameplate.png) with
+ * the name as styled alt text for clients that block images.
+ */
+const NEWSPRINT = "#f6f2e9";
+const NEWSPRINT_DARK = "#e7e0d1";
+const NEWS_INK = "#161412";
+const NEWS_RULE = "#cfc5b2";
+
 const escapeHtml = (value: string) =>
   value
     .replace(/&/g, "&amp;")
@@ -31,6 +43,12 @@ const escapeHtml = (value: string) =>
 interface LayoutOptions {
   preheader: string;
   body: string;
+  /**
+   * "sunday" swaps the masthead and the paper for the Sunday-paper dress;
+   * the body supplies its own folio line. Every other email keeps the
+   * standard layout.
+   */
+  variant?: "standard" | "sunday";
   /** Omitted for transactional mail (confirmation), required for broadcasts. */
   unsubscribeUrl?: string;
 }
@@ -50,23 +68,23 @@ function preferencesUrlFrom(unsubscribeUrl: string): string {
     : `${emailConfig.siteUrl}/newsletter/preferences`;
 }
 
-function layout({ preheader, body, unsubscribeUrl }: LayoutOptions): string {
-  return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="color-scheme" content="light" />
-<title>${escapeHtml(siteConfig.name)}</title>
-</head>
-<body style="margin:0;padding:0;background:${PAPER};">
-  <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(preheader)}</div>
+/** The Sunday Letter's masthead: the blackletter nameplate over the motto. */
+const sundayMasthead = () => `
+          <tr><td style="height:5px;background:${NEWS_INK};font-size:0;line-height:0;">&nbsp;</td></tr>
+          <tr>
+            <td style="padding:26px 32px 0 32px;text-align:center;">
+              <a href="${emailConfig.siteUrl}" style="text-decoration:none;">
+                <img src="${emailConfig.siteUrl}/email/sunday-nameplate.png" width="536" height="63"
+                     alt="Northeastern Journal"
+                     style="display:block;width:100%;max-width:536px;height:auto;margin:0 auto;border:0;font-family:Georgia,'Times New Roman',serif;font-size:34px;font-weight:700;color:${NEWS_INK};text-align:center;" />
+              </a>
+              <div style="margin-top:10px;font-family:Georgia,'Times New Roman',serif;font-size:14px;font-style:italic;color:${MUTED};">
+                &ldquo;Independent News for Northeastern Oklahoma&rdquo;
+              </div>
+            </td>
+          </tr>`;
 
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PAPER};padding:24px 12px;">
-    <tr>
-      <td align="center">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid ${BORDER};border-radius:12px;overflow:hidden;">
-
+const standardMasthead = () => `
           <tr><td style="height:4px;background:${BRAND};"></td></tr>
 
           <tr>
@@ -82,12 +100,40 @@ function layout({ preheader, body, unsubscribeUrl }: LayoutOptions): string {
             </td>
           </tr>
 
-          <tr><td style="padding:0 32px;"><div style="border-top:1px solid ${BORDER};margin:20px 0 0 0;"></div></td></tr>
+          <tr><td style="padding:0 32px;"><div style="border-top:1px solid ${BORDER};margin:20px 0 0 0;"></div></td></tr>`;
 
-          <tr><td style="padding:24px 32px 32px 32px;">${body}</td></tr>
+function layout({ preheader, body, unsubscribeUrl, variant = "standard" }: LayoutOptions): string {
+  const sunday = variant === "sunday";
+  const outer = sunday ? NEWSPRINT_DARK : PAPER;
+  const paper = sunday ? NEWSPRINT : "#ffffff";
+  const rule = sunday ? NEWS_RULE : BORDER;
+  const card = sunday
+    ? `max-width:600px;background:${paper};border:1px solid ${rule};`
+    : `max-width:600px;background:${paper};border:1px solid ${rule};border-radius:12px;overflow:hidden;`;
+  const footerBg = sunday ? paper : PAPER;
+  const footerRule = sunday ? `3px double ${NEWS_INK}` : `1px solid ${BORDER}`;
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light" />
+<title>${escapeHtml(siteConfig.name)}</title>
+</head>
+<body style="margin:0;padding:0;background:${outer};">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(preheader)}</div>
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${outer};padding:24px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="${card}">
+${sunday ? sundayMasthead() : standardMasthead()}
+
+          <tr><td style="padding:${sunday ? "18px" : "24px"} 32px 32px 32px;">${body}</td></tr>
 
           <tr>
-            <td style="padding:20px 32px 28px 32px;background:${PAPER};border-top:1px solid ${BORDER};font-family:Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:${MUTED};text-align:center;">
+            <td style="padding:20px 32px 28px 32px;background:${footerBg};border-top:${footerRule};font-family:Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:${MUTED};text-align:center;">
               <p style="margin:0 0 8px 0;">
                 <a href="${emailConfig.siteUrl}" style="color:${MUTED};">northeasternjournal.com</a>
               </p>
@@ -295,12 +341,28 @@ const longDate = formatWeekdayDate;
 
 const shortDate = formatMonthDay;
 
-/** A ruled small-caps heading that opens each section. */
+/**
+ * The heading that opens each section, as a Sunday paper opens its pages: a
+ * heavy double rule over the name in bold small caps.
+ */
 const sectionHeading = (label: string) => `
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:34px 0 20px 0;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:34px 0 18px 0;">
     <tr>
-      <td style="border-top:2px solid ${INK};padding-top:10px;font-family:Helvetica,Arial,sans-serif;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:${INK};">
+      <td style="border-top:5px double ${NEWS_INK};padding-top:9px;font-family:Helvetica,Arial,sans-serif;font-size:12px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:${NEWS_INK};">
         ${escapeHtml(label)}
+      </td>
+    </tr>
+  </table>`;
+
+/** A square ink-black button: newsprint has no rounded corners. */
+const sundayButton = (href: string, label: string) => `
+  <table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 4px 0;">
+    <tr>
+      <td style="background:${NEWS_INK};">
+        <a href="${href}"
+           style="display:inline-block;padding:12px 24px;font-family:Helvetica,Arial,sans-serif;font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:${NEWSPRINT};text-decoration:none;">
+          ${escapeHtml(label)} &rsaquo;
+        </a>
       </td>
     </tr>
   </table>`;
@@ -324,14 +386,14 @@ function listItem(item: NewsletterItemView, isLast: boolean): string {
     ? `<td width="104" valign="top" style="width:104px;padding-right:16px;">
          <a href="${item.url}" style="display:block;">
            <img src="${cdnImage(item.imageUrl, 256)}" alt="${escapeHtml(item.imageAlt ?? "")}" width="104" height="78"
-                style="display:block;width:104px;height:78px;object-fit:cover;border-radius:6px;border:0;" />
+                style="display:block;width:104px;height:78px;object-fit:cover;border:0;" />
          </a>
        </td>`
     : "";
 
   return `
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
-           style="${isLast ? "" : `border-bottom:1px solid ${BORDER};`}">
+           style="${isLast ? "" : `border-bottom:1px solid ${NEWS_RULE};`}">
       <tr>
         <td style="padding:16px 0;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
@@ -342,10 +404,10 @@ function listItem(item: NewsletterItemView, isLast: boolean): string {
                   ${meta}
                 </div>
                 <a href="${item.url}"
-                   style="font-family:Georgia,serif;font-size:17px;line-height:1.32;font-weight:700;color:${INK};text-decoration:none;">
+                   style="font-family:Georgia,serif;font-size:18px;line-height:1.28;font-weight:700;color:${NEWS_INK};text-decoration:none;">
                   ${escapeHtml(item.title)}
                 </a>
-                <div style="margin:7px 0 0 0;font-family:Helvetica,Arial,sans-serif;font-size:13px;line-height:1.55;color:${MUTED};">
+                <div style="margin:7px 0 0 0;font-family:Georgia,serif;font-size:14px;line-height:1.55;color:${MUTED};">
                   ${escapeHtml(truncate(item.excerpt, 130))}
                 </div>
               </td>
@@ -367,14 +429,14 @@ function trendingItem(item: NewsletterItemView, rank: number, isLast: boolean): 
 
   return `
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
-           style="${isLast ? "" : `border-bottom:1px solid ${BORDER};`}">
+           style="${isLast ? "" : `border-bottom:1px solid ${NEWS_RULE};`}">
       <tr>
-        <td width="44" valign="top" style="width:44px;padding:15px 0;font-family:Georgia,serif;font-size:30px;font-weight:700;line-height:1;color:${BORDER};">
+        <td width="44" valign="top" style="width:44px;padding:15px 0;font-family:Georgia,serif;font-size:32px;font-weight:700;line-height:1;color:${BRAND};">
           ${rank}
         </td>
         <td valign="top" style="padding:15px 0;">
           <a href="${item.url}"
-             style="font-family:Georgia,serif;font-size:16px;line-height:1.35;font-weight:700;color:${INK};text-decoration:none;">
+             style="font-family:Georgia,serif;font-size:17px;line-height:1.32;font-weight:700;color:${NEWS_INK};text-decoration:none;">
             ${escapeHtml(item.title)}
           </a>
           ${reads}
@@ -389,40 +451,48 @@ function truncate(value: string, max: number): string {
   return `${clean.slice(0, max).replace(/\s+\S*$/, "")}…`;
 }
 
-/** Plain-text paragraphs from the editor's note. */
+/**
+ * Plain-text paragraphs from the editor's note. The first opens with a drop
+ * cap in masthead red, floated, as a newspaper column begins; clients that
+ * ignore floats (Outlook) show a large first letter inline instead.
+ */
 const introParagraphs = (intro: string) =>
   intro
     .split(/\n{2,}/)
     .map((p) => p.trim())
     .filter(Boolean)
-    .map(
-      (p) =>
-        `<p style="margin:0 0 14px 0;font-family:Georgia,serif;font-size:16px;line-height:1.7;color:${INK};">${escapeHtml(
-          p
-        ).replace(/\n/g, "<br />")}</p>`
-    )
+    .map((p, i) => {
+      const html = (text: string) => escapeHtml(text).replace(/\n/g, "<br />");
+      const [first, ...rest] = Array.from(p);
+      const text =
+        i === 0
+          ? `<span style="float:left;font-family:Georgia,serif;font-size:58px;line-height:48px;font-weight:700;color:${BRAND};padding:4px 8px 0 0;">${html(
+              first
+            )}</span>${html(rest.join(""))}`
+          : html(p);
+      return `<p style="margin:0 0 14px 0;font-family:Georgia,serif;font-size:17px;line-height:1.7;color:${NEWS_INK};">${text}</p>`;
+    })
     .join("");
 
 export function newsletterIssueEmail(
   issue: NewsletterIssueView,
   unsubscribeUrl: string
 ) {
-  // --- Masthead line: issue number and date --------------------------------
+  // --- Folio line: the edition, the date and the issue, between rules ------
+  const folioCell = "font-family:Helvetica,Arial,sans-serif;font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:" + NEWS_INK + ";padding:7px 0;";
   const dateline = `
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+           style="border-top:3px double ${NEWS_INK};border-bottom:3px double ${NEWS_INK};margin:0 0 8px 0;">
       <tr>
-        <td align="center" style="padding:0 0 22px 0;font-family:Helvetica,Arial,sans-serif;font-size:11px;font-weight:700;letter-spacing:0.13em;text-transform:uppercase;color:${MUTED};">
-          The Sunday Letter &nbsp;·&nbsp; Issue No. ${issue.issueNumber}
-          <div style="margin-top:5px;font-weight:400;letter-spacing:0.06em;">
-            ${longDate(issue.sentAt)}
-          </div>
-        </td>
+        <td width="30%" align="left" style="${folioCell}">The Sunday Letter</td>
+        <td width="40%" align="center" style="${folioCell}">${longDate(issue.sentAt)}</td>
+        <td width="30%" align="right" style="${folioCell}">Issue No. ${issue.issueNumber}</td>
       </tr>
     </table>`;
 
   // --- Editor's note --------------------------------------------------------
   const note = issue.intro.trim()
-    ? `<div style="padding:0 0 4px 0;">${introParagraphs(issue.intro)}</div>`
+    ? `${sectionHeading("From the Editor")}<div style="padding:0 0 4px 0;">${introParagraphs(issue.intro)}</div>`
     : "";
 
   // --- Lead story -----------------------------------------------------------
@@ -440,36 +510,37 @@ export function newsletterIssueEmail(
         const image = item.imageUrl
           ? `<a href="${item.url}" style="display:block;">
                <img src="${cdnImage(item.imageUrl, 1080)}" alt="${escapeHtml(item.imageAlt ?? "")}" width="536"
-                    style="display:block;width:100%;max-width:536px;height:auto;border-radius:8px;border:0;margin:0 0 20px 0;" />
+                    style="display:block;width:100%;max-width:536px;height:auto;border:0;margin:16px 0 0 0;" />
              </a>`
           : "";
 
+        // Headline first, then the picture, as on a printed front page.
         return `
-          ${sectionHeading("The Lead")}
+          ${sectionHeading("Page One")}
           ${
             item.categoryName
-              ? `<div style="font-family:Helvetica,Arial,sans-serif;font-size:11px;font-weight:700;letter-spacing:0.09em;text-transform:uppercase;color:${BRAND};margin:0 0 10px 0;">${escapeHtml(
+              ? `<div style="font-family:Helvetica,Arial,sans-serif;font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:${BRAND};margin:0 0 8px 0;">${escapeHtml(
                   item.categoryName
                 )}</div>`
               : ""
           }
-          ${image}
-          <h2 style="margin:0 0 10px 0;font-family:Georgia,serif;font-size:26px;line-height:1.24;font-weight:700;color:${INK};">
-            <a href="${item.url}" style="color:${INK};text-decoration:none;">${escapeHtml(item.title)}</a>
+          <h2 style="margin:0 0 12px 0;font-family:Georgia,serif;font-size:34px;line-height:1.08;font-weight:700;letter-spacing:-0.01em;color:${NEWS_INK};">
+            <a href="${item.url}" style="color:${NEWS_INK};text-decoration:none;">${escapeHtml(item.title)}</a>
           </h2>
-          <div style="font-family:Helvetica,Arial,sans-serif;font-size:13px;color:${MUTED};margin:0 0 16px 0;">
+          <div style="font-family:Helvetica,Arial,sans-serif;font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:${MUTED};">
             ${byline}
           </div>
-          <p style="margin:0;font-family:Georgia,serif;font-size:16px;line-height:1.7;color:${INK};">
+          ${image}
+          <p style="margin:16px 0 0 0;font-family:Georgia,serif;font-size:17px;line-height:1.7;color:${NEWS_INK};">
             ${escapeHtml(item.excerpt)}
           </p>
-          ${button(item.url, "Read the Full Story")}`;
+          ${sundayButton(item.url, "Continue Reading")}`;
       })()
     : "";
 
   // --- New this week --------------------------------------------------------
   const latest = issue.latest.length
-    ? sectionHeading("New This Week") +
+    ? sectionHeading("Inside This Week") +
       issue.latest
         .map((item, i) => listItem(item, i === issue.latest.length - 1))
         .join("")
@@ -477,7 +548,7 @@ export function newsletterIssueEmail(
 
   // --- Trending -------------------------------------------------------------
   const trending = issue.trending.length
-    ? sectionHeading("What Readers Are Reading") +
+    ? sectionHeading("Most Read") +
       issue.trending
         .map((item, i) => trendingItem(item, i + 1, i === issue.trending.length - 1))
         .join("")
@@ -487,8 +558,9 @@ export function newsletterIssueEmail(
   const signoff = `
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:34px 0 0 0;">
       <tr>
-        <td style="border-top:1px solid ${BORDER};padding-top:20px;font-family:Helvetica,Arial,sans-serif;font-size:13px;line-height:1.65;color:${MUTED};text-align:center;">
-          Thanks for reading the Northeastern Journal.<br />
+        <td style="border-top:1px solid ${NEWS_RULE};padding-top:20px;font-family:Georgia,serif;font-size:14px;line-height:1.65;font-style:italic;color:${MUTED};text-align:center;">
+          <div style="margin:0 0 12px 0;font-family:Georgia,serif;font-style:normal;font-size:13px;font-weight:700;letter-spacing:0.2em;color:${NEWS_INK};">&mdash; 30 &mdash;</div>
+          Thanks for reading the Sunday edition of the Northeastern Journal.<br />
           Know someone who'd want this?
           <a href="${emailConfig.siteUrl}/newsletter" style="color:${BRAND};text-decoration:underline;">Forward it along.</a>
         </td>
@@ -507,15 +579,15 @@ export function newsletterIssueEmail(
   ];
 
   if (issue.lead) {
-    textLines.push("THE LEAD", "", issue.lead.title, issue.lead.excerpt, issue.lead.url, "");
+    textLines.push("PAGE ONE", "", issue.lead.title, issue.lead.excerpt, issue.lead.url, "");
   }
   if (issue.latest.length) {
-    textLines.push("NEW THIS WEEK", "");
+    textLines.push("INSIDE THIS WEEK", "");
     for (const item of issue.latest) textLines.push(`• ${item.title}`, `  ${item.url}`);
     textLines.push("");
   }
   if (issue.trending.length) {
-    textLines.push("WHAT READERS ARE READING", "");
+    textLines.push("MOST READ", "");
     issue.trending.forEach((item, i) => {
       textLines.push(`${i + 1}. ${item.title}`, `   ${item.url}`);
     });
@@ -529,6 +601,7 @@ export function newsletterIssueEmail(
       preheader: issue.summary || truncate(issue.intro, 140),
       body,
       unsubscribeUrl,
+      variant: "sunday",
     }),
     text: textLines.join("\n"),
   };

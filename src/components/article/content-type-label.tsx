@@ -48,6 +48,40 @@ export function ContentTypeLabel({
   );
 }
 
+const FAITH_NOTE =
+  "This is an opinion piece. The Northeastern Journal is an independent publication that respects all religions. Views expressed here are the author\u2019s own and do not necessarily reflect those of the Northeastern Journal.";
+
+/**
+ * Opens a faith essay with the same note that closes it, set small and quiet
+ * above the first paragraph so a reader knows where the piece stands before
+ * reading it, without it competing with the headline. Renders nothing for
+ * other sections.
+ */
+export function FaithNoteTop({
+  categorySlug,
+  className,
+}: {
+  categorySlug?: string | null;
+  className?: string;
+}) {
+  if (categorySlug !== "faith") return null;
+  return (
+    <p
+      className={cn(
+        "mx-auto max-w-[38rem] font-serif text-sm italic leading-relaxed text-muted",
+        className
+      )}
+    >
+      <Link
+        href="/standards"
+        className="decoration-1 underline-offset-4 hover:text-accent hover:underline"
+      >
+        {FAITH_NOTE}
+      </Link>
+    </p>
+  );
+}
+
 /**
  * Closes every opinion piece, linking to the Journal's standards. Faith
  * essays get a fuller note: readers of every belief should know the Journal
@@ -70,7 +104,7 @@ export function OpinionNote({
     >
       <Link href="/standards" className="underline decoration-1 underline-offset-4 hover:text-accent">
         {faith
-          ? "This is an opinion piece. The Northeastern Journal is an independent publication that respects all religions. Views expressed here are the author\u2019s own and do not necessarily reflect those of the Northeastern Journal."
+          ? FAITH_NOTE
           : "This is an opinion piece. Views are the author\u2019s own."}
       </Link>
     </p>

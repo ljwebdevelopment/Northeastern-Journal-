@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { resolveContentType, sectionRepeatsLabel } from "@/lib/content/content-type";
 import { CorrectionNote } from "@/components/article/correction-note";
-import { ContentTypeLabel, OpinionNote } from "@/components/article/content-type-label";
+import { ContentTypeLabel, FaithNoteTop, OpinionNote } from "@/components/article/content-type-label";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -180,6 +180,10 @@ export default async function PreviewPage({
               </figcaption>
             )}
           </figure>
+        )}
+
+        {contentType.type === "opinion" && (
+          <FaithNoteTop categorySlug={category?.slug} className="mt-8" />
         )}
 
         {row.body_html ? (

@@ -2729,6 +2729,69 @@
    }
   ]
  },
+ "tahlequah-police-change-homelessness-response-after-excessive-force-case": {
+  "file": "tahlequah-police-change-homelessness-response-after-excessive-force-case-1130ee7f8e.mp3",
+  "duration": 225.85,
+  "hash": "1130ee7f8eba2ed2926d14e5d1f8c2efa5752527ed47262cf7b55ff0bdba5c37",
+  "segments": [
+   {
+    "block": -1,
+    "start": 0.0
+   },
+   {
+    "block": 0,
+    "start": 5.33
+   },
+   {
+    "block": 1,
+    "start": 19.11
+   },
+   {
+    "block": 2,
+    "start": 41.37
+   },
+   {
+    "block": 3,
+    "start": 55.72
+   },
+   {
+    "block": 4,
+    "start": 69.59
+   },
+   {
+    "block": 5,
+    "start": 84.24
+   },
+   {
+    "block": 6,
+    "start": 99.33
+   },
+   {
+    "block": 7,
+    "start": 115.2
+   },
+   {
+    "block": 8,
+    "start": 129.92
+   },
+   {
+    "block": 9,
+    "start": 150.18
+   },
+   {
+    "block": 10,
+    "start": 172.53
+   },
+   {
+    "block": 11,
+    "start": 198.1
+   },
+   {
+    "block": 12,
+    "start": 208.93
+   }
+  ]
+ },
  "text": {
   "file": "text-58a74aba99.mp3",
   "duration": 483.57,

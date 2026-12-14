@@ -616,7 +616,11 @@ export function ArticleEditor({
             <div className="mt-3 space-y-2">
               <Check name="is_featured" label="Feature on the homepage" defaultChecked={article.isFeatured} />
               <Check name="is_trending" label="Favor in Trending (tie-breaker)" defaultChecked={article.isTrending} />
-              <Check name="is_breaking" label="Lead the headline ticker" defaultChecked={article.isBreaking} />
+              <Check
+                name="is_breaking"
+                label="Lead the homepage (until the next lead is published)"
+                defaultChecked={article.isBreaking}
+              />
             </div>
           </Panel>
 

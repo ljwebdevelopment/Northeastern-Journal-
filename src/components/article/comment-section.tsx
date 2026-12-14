@@ -220,7 +220,7 @@ export function CommentSection({
     <section
       id="comments"
       aria-labelledby="comments-heading"
-      className="mx-auto mt-16 max-w-[38rem] scroll-mt-24 border-t border-border pt-10"
+      className="mx-auto mt-10 max-w-[38rem] scroll-mt-24 border-t border-border pt-10"
     >
       <h2 id="comments-heading" className="flex items-center gap-2.5 font-serif text-2xl font-bold">
         <MessageSquare className="h-5 w-5 text-brand" aria-hidden />

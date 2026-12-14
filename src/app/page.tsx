@@ -142,7 +142,11 @@ export default async function HomePage() {
   const newsOrAll = news.length >= 7 ? news : articles;
   const featuredNews = featured.filter((a) => !isOpinion(a));
 
-  const [lead] = take([...featuredNews, ...featured, ...newsOrAll], 1);
+  // "Lead the homepage" (stored as is_breaking) pins a story to the lead slot.
+  // `articles` is newest-first, so the most recently published pick wins and
+  // the previous one steps down on its own when the next is posted.
+  const pinnedLead = articles.find((a) => a.breaking);
+  const [lead] = take([...(pinnedLead ? [pinnedLead] : []), ...featuredNews, ...featured, ...newsOrAll], 1);
   const secondary = take([...featuredNews, ...newsOrAll], 2);
   const briefs = take(newsOrAll, 4);
   const opinion = take(opinionPool, 4);
@@ -202,7 +206,7 @@ export default async function HomePage() {
               article={lead}
               byline={byline(lead)}
               variant="lead"
-              label={lead.breaking ? "Breaking" : "Top Story"}
+              label="Top Story"
               priority
             />
           )}

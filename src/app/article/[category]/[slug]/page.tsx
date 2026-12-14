@@ -373,6 +373,13 @@ export default async function ArticlePage({
 
       {article.contentType === "opinion" && <OpinionNote categorySlug={article.category} className="mt-8" />}
 
+      {/* The discussion follows the story directly, so a reader who wants to
+          respond doesn't have to scroll past signups, ads, author cards and
+          related reading to find it. */}
+      <WidgetBoundary>
+        <CommentSection slug={article.slug} initialComments={comments} />
+      </WidgetBoundary>
+
       {/* The moment a reader finishes is the best time to ask. Hidden in a
           browser that has already subscribed. The bottom-of-page signup stays. */}
       <div data-print-hide className="mx-auto mt-10 max-w-[38rem]">
@@ -434,15 +441,12 @@ export default async function ArticlePage({
         </div>
       )}
 
-      {/* The heart lives up in the header now; the foot of the story keeps
-          share and a route into the discussion. */}
+      {/* The heart lives up in the header now; the foot of the page keeps
+          share. */}
       <div className="mx-auto mt-8 flex max-w-[38rem] flex-wrap items-center justify-center gap-4 border-t border-border pt-8">
         <WidgetBoundary>
           <ShareButtons url={url} title={article.title} />
         </WidgetBoundary>
-        <a href="#comments" className="text-sm font-semibold text-accent hover:underline">
-          Join the discussion ↓
-        </a>
       </div>
 
       {/* ---------------------------------------------------------------- */}
@@ -492,10 +496,6 @@ export default async function ArticlePage({
           </div>
         </section>
       )}
-
-      <WidgetBoundary>
-        <CommentSection slug={article.slug} initialComments={comments} />
-      </WidgetBoundary>
 
       <div className="mx-auto mt-16 max-w-3xl">
         <WidgetBoundary>

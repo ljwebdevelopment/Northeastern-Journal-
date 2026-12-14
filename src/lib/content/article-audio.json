@@ -3080,6 +3080,57 @@
    }
   ]
  },
+ "the-monday-after-commencement": {
+  "file": "the-monday-after-commencement-761332eee8.mp3",
+  "duration": 244.43,
+  "hash": "761332eee85f10a4e08248fbd3d95195b624e9b751469d4f83a65b05b243c8ba",
+  "segments": [
+   {
+    "block": -1,
+    "start": 0.0
+   },
+   {
+    "block": 0,
+    "start": 2.41
+   },
+   {
+    "block": 1,
+    "start": 26.23
+   },
+   {
+    "block": 2,
+    "start": 47.52
+   },
+   {
+    "block": 3,
+    "start": 71.87
+   },
+   {
+    "block": 4,
+    "start": 109.15
+   },
+   {
+    "block": 5,
+    "start": 145.83
+   },
+   {
+    "block": 6,
+    "start": 167.42
+   },
+   {
+    "block": 7,
+    "start": 194.63
+   },
+   {
+    "block": 8,
+    "start": 217.52
+   },
+   {
+    "block": 9,
+    "start": 236.35
+   }
+  ]
+ },
  "the-social-security-question-congress-doesnt-have-to-answer": {
   "file": "the-social-security-question-congress-doesnt-have-to-answer-3332bb050e.mp3",
   "duration": 279.45,

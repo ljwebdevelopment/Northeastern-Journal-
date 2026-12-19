@@ -61,8 +61,6 @@ export interface EditorArticle {
   metaDescription: string;
   tags: string[];
   region: string;
-  isFeatured: boolean;
-  isBreaking: boolean;
   isTrending: boolean;
   notifySubscribers: boolean;
   /** Byline followers only, or every confirmed subscriber. */
@@ -614,13 +612,7 @@ export function ArticleEditor({
             </Field>
 
             <div className="mt-3 space-y-2">
-              <Check name="is_featured" label="Feature on the homepage" defaultChecked={article.isFeatured} />
               <Check name="is_trending" label="Favor in Trending (tie-breaker)" defaultChecked={article.isTrending} />
-              <Check
-                name="is_breaking"
-                label="Lead the homepage (until the next lead is published)"
-                defaultChecked={article.isBreaking}
-              />
             </div>
           </Panel>
 

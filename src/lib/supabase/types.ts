@@ -142,6 +142,10 @@ export type ArticleRow = {
   word_count: number;
   region: Region | null;
 
+  /**
+   * Retired: the homepage lead is now simply the newest published article.
+   * The columns stay in the database (old values kept, nothing reads them).
+   */
   is_featured: boolean;
   is_breaking: boolean;
   is_trending: boolean;

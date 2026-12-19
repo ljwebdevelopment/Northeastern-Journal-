@@ -186,7 +186,6 @@ export default async function AuthorPage({
   const beats = categories.filter(
     (c) => author.relatedTopics.includes(c.slug) || articles.some((a) => a.category === c.slug)
   );
-  const featured = articles.filter((a) => a.featured).slice(0, 3);
   const recent = articles.slice(0, 6);
 
   /*
@@ -464,18 +463,6 @@ export default async function AuthorPage({
             </aside>
           )}
         </section>
-
-        {/* Featured */}
-        {featured.length > 0 && (
-          <section className="border-t border-border py-12">
-            <h2 className="rule-red font-serif text-2xl font-bold">Featured Work</h2>
-            <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-              {featured.map((a) => (
-                <ArticleCard key={a.slug} article={a} />
-              ))}
-            </div>
-          </section>
-        )}
 
         {/* Recent */}
         <section className="border-t border-border py-12">

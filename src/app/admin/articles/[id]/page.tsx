@@ -66,8 +66,6 @@ export default async function EditArticlePage({
     metaDescription: row.meta_description ?? "",
     tags: tagRows.map((t) => t.tag?.name).filter((n): n is string => Boolean(n)),
     region: row.region ?? "",
-    isFeatured: row.is_featured,
-    isBreaking: row.is_breaking,
     isTrending: row.is_trending,
     notifySubscribers: row.notify_subscribers,
     notifyAudience: row.notify_audience ?? "author",

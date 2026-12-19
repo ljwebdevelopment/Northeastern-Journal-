@@ -199,8 +199,6 @@ export async function saveArticle(
     reading_minutes: readingMinutesFor(bodyHtml),
     word_count: countWords(plain),
     region: (str(formData, "region") || null) as ArticleRow["region"],
-    is_featured: bool(formData, "is_featured"),
-    is_breaking: bool(formData, "is_breaking"),
     is_trending: bool(formData, "is_trending"),
     notify_subscribers: bool(formData, "notify_subscribers"),
   };

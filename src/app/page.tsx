@@ -22,7 +22,6 @@ import {
   getArticles,
   getAuthors,
   getCategories,
-  getFeaturedArticles,
   getMostReadArticles,
   getWeekItems,
 } from "@/lib/content/api";
@@ -48,9 +47,8 @@ const MIN_STORIES_PER_BAND = 2;
 
 export default async function HomePage() {
   const { mostReadDays, mostReadFallbackDays } = siteConfig.homepage;
-  const [articles, featured, readRecent, readFallback, authors, categories, weekItems] = await Promise.all([
+  const [articles, readRecent, readFallback, authors, categories, weekItems] = await Promise.all([
     getArticles(),
-    getFeaturedArticles(),
     getMostReadArticles(mostReadDays),
     getMostReadArticles(mostReadFallbackDays),
     getAuthors(),
@@ -140,14 +138,13 @@ export default async function HomePage() {
   // A thin news week shouldn't leave holes on the front: fall back to
   // everything, newest first.
   const newsOrAll = news.length >= 7 ? news : articles;
-  const featuredNews = featured.filter((a) => !isOpinion(a));
 
-  // "Lead the homepage" (stored as is_breaking) pins a story to the lead slot.
-  // `articles` is newest-first, so the most recently published pick wins and
-  // the previous one steps down on its own when the next is posted.
-  const pinnedLead = articles.find((a) => a.breaking);
-  const [lead] = take([...(pinnedLead ? [pinnedLead] : []), ...featuredNews, ...featured, ...newsOrAll], 1);
-  const secondary = take([...featuredNews, ...newsOrAll], 2);
+  // The lead is simply the newest published story of any kind. `articles` is
+  // published-only (drafts and scheduled posts never appear) and sorted by
+  // publish date, newest first, so each new story takes the center and the
+  // previous lead steps down into the stories below like any other.
+  const [lead] = take(articles, 1);
+  const secondary = take(newsOrAll, 2);
   const briefs = take(newsOrAll, 4);
   const opinion = take(opinionPool, 4);
   // Latest is a timeline, not a placement: it lists the newest stories

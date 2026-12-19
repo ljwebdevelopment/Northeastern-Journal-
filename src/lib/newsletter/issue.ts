@@ -34,7 +34,7 @@ const MAX_TRENDING = 5;
 
 const ARTICLE_SELECT = `
   id, slug, title, excerpt, published_at, created_at, reading_minutes, view_count,
-  featured_image_url, featured_image_alt, is_featured, is_trending,
+  featured_image_url, featured_image_alt, is_trending,
   category:categories(slug, name),
   author:authors!articles_author_id_fkey(name)
 `;
@@ -51,7 +51,6 @@ export interface PickableArticle {
   view_count: number | null;
   featured_image_url: string | null;
   featured_image_alt: string | null;
-  is_featured: boolean;
   is_trending: boolean;
   category: { slug: string; name: string } | null;
   author: { name: string } | null;
@@ -128,10 +127,9 @@ export async function suggestIssueContent(supabase: Supa): Promise<{
 
   const fresh = published.filter((a) => a.published_at! >= since);
 
-  // The lead is the newsroom's pick if there is one, otherwise the most-read of
-  // the new work, otherwise simply the newest thing there is.
+  // The lead is the most-read of the new work, otherwise simply the newest
+  // thing there is.
   const lead =
-    fresh.find((a) => a.is_featured) ??
     [...fresh].sort((a, b) => (b.view_count ?? 0) - (a.view_count ?? 0))[0] ??
     published[0] ??
     null;

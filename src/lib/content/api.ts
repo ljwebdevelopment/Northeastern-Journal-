@@ -223,10 +223,6 @@ export async function getArticlesByRegion(
   return resolved((await allArticlesMerged()).filter((a) => a.region === region));
 }
 
-export async function getFeaturedArticles(): Promise<Article[]> {
-  return resolved((await allArticlesMerged()).filter((a) => a.featured));
-}
-
 /** How far back the Trending rail looks. Older stories belong to Most Read. */
 export const TRENDING_WINDOW_DAYS = 7;
 
@@ -289,10 +285,6 @@ export async function getMostReadArticles(days: number, limit = 20): Promise<Art
     // to recency rather than an arbitrary order.
     .sort((a, b) => (b.viewCount ?? 0) - (a.viewCount ?? 0))
     .slice(0, limit);
-}
-
-export async function getBreakingArticles(): Promise<Article[]> {
-  return resolved((await allArticlesMerged()).filter((a) => a.breaking));
 }
 
 export async function getOpinionArticles(): Promise<Article[]> {

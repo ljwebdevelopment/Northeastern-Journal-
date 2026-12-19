@@ -75,8 +75,6 @@ export const blankArticle = (authorSlug: string): EditorArticle => ({
   metaDescription: "",
   tags: [],
   region: "",
-  isFeatured: false,
-  isBreaking: false,
   isTrending: false,
   notifySubscribers: false,
   notifyAudience: "author",

@@ -145,10 +145,8 @@ export interface Article {
   viewCount?: number;
   /** Reader likes. Placeholder archive entries have none. */
   likeCount?: number;
-  featured?: boolean;
   trending?: boolean;
   mostRead?: boolean;
-  breaking?: boolean;
   region?: "local" | "national" | "world";
   /**
    * True for placeholder/showcase articles seeded before the CMS is

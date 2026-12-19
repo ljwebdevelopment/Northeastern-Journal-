@@ -89,7 +89,7 @@ const ARTICLE_SELECT_BASE = `
   featured_image_url, featured_image_alt, featured_image_caption,
   seo_title, meta_description, canonical_url,
   reading_minutes, word_count, region, view_count,
-  is_featured, is_breaking, is_trending,
+  is_trending,
   category:categories(slug, name),
   author:authors!articles_author_id_fkey(slug, name, role, photo_url, bio),
   article_tags(tag:tags(slug, name))
@@ -150,9 +150,7 @@ export function mapArticle(row: ArticleWithRelations): Article {
     wordCount: row.word_count ?? undefined,
     viewCount: row.view_count ?? 0,
     likeCount: row.like_count ?? 0,
-    featured: row.is_featured,
     trending: row.is_trending,
-    breaking: row.is_breaking,
     mostRead: false,
     region: row.region ?? undefined,
     isDemo: false,

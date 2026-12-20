@@ -42,6 +42,7 @@ export function NewsletterSignup({
   variant = "panel",
   source = "website",
   hideWhenSubscribed = true,
+  showHeading = true,
 }: {
   compact?: boolean;
   variant?: "panel" | "inline";
@@ -51,6 +52,11 @@ export function NewsletterSignup({
    * plan on /subscribe), so it never opens to nothing.
    */
   hideWhenSubscribed?: boolean;
+  /**
+   * Panel only. Set false on a page whose own heading already says "The
+   * Sunday Letter" (/newsletter), so the name isn't repeated as an H2.
+   */
+  showHeading?: boolean;
 }) {
   // The server can't know, so it renders the inline form hidden and the
   // browser shows it after checking. It sits below the story, out of view
@@ -191,9 +197,11 @@ export function NewsletterSignup({
           <Mail className="mx-auto h-8 w-8 opacity-90" aria-hidden="true" />
         )}
 
-        <h2 className="mt-4 font-serif text-2xl font-bold sm:text-3xl">
-          The Sunday Letter
-        </h2>
+        {showHeading && (
+          <h2 className="mt-4 font-serif text-2xl font-bold sm:text-3xl">
+            The Sunday Letter
+          </h2>
+        )}
 
         {state === "done" ? (
           <p className="mx-auto mt-3 max-w-md text-sm opacity-95 sm:text-base">{message}</p>

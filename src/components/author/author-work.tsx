@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { formatDate, toIsoOffset } from "@/lib/dates";
+import { PartnerBadge } from "@/components/article/content-type-label";
 
 export type WorkKind = "article" | "column" | "book" | "conversation";
 export type WorkRole = "Byline" | "Co-author" | "Author" | "Participant" | "Tagged" | "Mentioned";
@@ -19,6 +20,8 @@ export interface WorkItem {
   imageAlt?: string;
   /** Section the piece ran in, e.g. "Opinion". */
   section?: string;
+  /** Supplied by a partner institution: shows "From our partners". */
+  partner?: boolean;
 }
 
 export const KIND_LABELS: Record<WorkKind, { one: string; many: string }> = {
@@ -135,6 +138,7 @@ export function WorkList({ items, empty }: { items: WorkItem[]; empty: string })
             )}
             <span className="min-w-0 flex-1">
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-semibold uppercase tracking-wide">
+                {item.partner && <PartnerBadge />}
                 <span className="text-brand">{item.section ?? KIND_LABELS[item.kind].one}</span>
                 {item.section && item.kind !== "article" && (
                   <span className="text-muted">· {KIND_LABELS[item.kind].one}</span>

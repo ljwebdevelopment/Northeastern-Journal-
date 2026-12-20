@@ -1,0 +1,105 @@
+import type { Metadata } from "next";
+import { Check } from "lucide-react";
+import { siteConfig } from "@/lib/site-config";
+import { breadcrumbJsonLd } from "@/lib/jsonld";
+import { isStripeConfigured } from "@/lib/stripe";
+import { issueLabel } from "@/lib/print/first-issue";
+import { Breadcrumbs } from "@/components/shared/breadcrumbs";
+import { FreePlanSignup } from "@/components/subscribe/free-plan-signup";
+import { PrintPlanButton } from "@/components/subscribe/print-plan-button";
+import { PrintNotice } from "@/components/subscribe/print-notice";
+
+export const metadata: Metadata = {
+  title: "Subscribe",
+  description:
+    "Subscribe to the Northeastern Journal: read free online with the Sunday Letter, or get our monthly print edition mailed to you for $100 a year.",
+  alternates: { canonical: `${siteConfig.url}/subscribe` },
+};
+
+const ONLINE_FEATURES = ["The Sunday Letter", "Full website access"];
+
+function Features({ items }: { items: readonly string[] }) {
+  return (
+    <ul className="mt-5 flex-1 space-y-2.5">
+      {items.map((item) => (
+        <li key={item} className="flex gap-2.5 text-sm leading-snug">
+          <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+          {item}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export default function SubscribePage() {
+  const print = siteConfig.printSubscription;
+  const launch = issueLabel(print.launchIssue);
+
+  return (
+    <div className="content-container py-10">
+      <Breadcrumbs items={[{ name: "Subscribe", href: "/subscribe" }]} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(
+            breadcrumbJsonLd([
+              { name: "Home", url: siteConfig.url },
+              { name: "Subscribe", url: `${siteConfig.url}/subscribe` },
+            ])
+          ),
+        }}
+      />
+
+      <header className="mx-auto max-w-2xl text-center">
+        <h1 className="font-serif text-4xl font-bold sm:text-5xl">
+          Subscribe to the Northeastern Journal
+        </h1>
+        <p className="mt-3 text-base text-muted">
+          Read us free online, or get the paper in your mailbox every month.
+        </p>
+      </header>
+
+      <section aria-label="Plans" className="mx-auto mt-10 max-w-4xl">
+        <PrintNotice />
+        <ul className="grid gap-6 md:grid-cols-2 md:items-stretch">
+          <li className="flex flex-col rounded-2xl border border-border bg-surface p-6">
+            <h2 className="font-serif text-2xl font-bold">Online</h2>
+            <p className="mt-2">
+              <span className="font-serif text-3xl font-bold">Free</span>
+            </p>
+            <Features items={ONLINE_FEATURES} />
+            <div className="mt-6">
+              <FreePlanSignup />
+            </div>
+          </li>
+
+          <li id="print" className="flex scroll-mt-24 flex-col rounded-2xl border-2 border-accent bg-surface p-6">
+            <p className="mb-2 self-start rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-accent-foreground">
+              New: monthly print edition
+            </p>
+            <h2 className="font-serif text-2xl font-bold">{print.name}</h2>
+            <p className="mt-2">
+              <span className="font-serif text-3xl font-bold">${print.priceYearly}</span>
+              <span className="text-sm text-muted">/year, billed annually</span>
+            </p>
+            <p className="mt-3 text-sm leading-relaxed">{print.summary}</p>
+            <Features items={print.features} />
+            <p className="mt-5 text-sm font-medium leading-snug">{print.fundingLine}</p>
+            <div className="mt-5">
+              <PrintPlanButton />
+            </div>
+            <p className="mt-3 text-xs leading-relaxed text-muted">
+              {isStripeConfigured
+                ? `Payment is handled securely by Stripe. The first edition is ${launch}. Subscribe by the ${print.cutoffDay}th of any month and your first issue is the next month's.`
+                : `Print delivery is launching soon. The first edition is ${launch}.`}
+            </p>
+          </li>
+        </ul>
+
+        <div className="mt-6 text-center text-sm text-muted">
+          <p>Already get the Sunday Letter? You&apos;re on the free Online plan. Nothing changes.</p>
+        </div>
+      </section>
+    </div>
+  );
+}

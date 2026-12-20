@@ -31,14 +31,14 @@ import { CorrectionNote } from "@/components/article/correction-note";
 import { NewsletterSignup } from "@/components/shared/newsletter-signup";
 import { ARTICLE_PROSE_CLASS } from "@/components/article/prose";
 import { ContentTypeLabel, OpinionNote } from "@/components/article/content-type-label";
-import { sectionRepeatsLabel } from "@/lib/content/content-type";
+import { isPartnerContent, sectionRepeatsLabel } from "@/lib/content/content-type";
 import { AdSlot } from "@/components/shared/ad-slot";
+import { AdSenseLoader } from "@/components/shared/adsense-loader";
 import { AD_SLOTS } from "@/lib/ads";
 import { cn, readingTime } from "@/lib/utils";
 import { formatViews } from "@/lib/format-views";
 import { showCommentCount, showViewCount } from "@/lib/engagement";
 import { ViewTracker } from "@/components/article/view-tracker";
-import { demoContentConfig } from "@/lib/content/demo-config";
 import { isContentDegraded } from "@/lib/content/outage";
 import { ServiceNotice } from "@/components/shared/service-notice";
 import { WidgetBoundary } from "@/components/shared/widget-boundary";
@@ -69,7 +69,6 @@ export async function generateMetadata({
   const author = bylines[0];
   const url = article.canonicalUrl
     ?? `${siteConfig.url}/article/${article.category}/${article.slug}`;
-  const noindex = Boolean(article.isDemo) && !demoContentConfig.indexable;
   const description = article.metaDescription || article.excerpt;
   const title = article.seoTitle || article.title;
   // Lead images are stored at 3:2; anything unusable as a card (missing,
@@ -87,7 +86,6 @@ export async function generateMetadata({
       : undefined,
     keywords: article.tags,
     alternates: { canonical: url },
-    robots: noindex ? { index: false, follow: true } : undefined,
     openGraph: {
       type: "article",
       siteName: siteConfig.name,
@@ -157,12 +155,9 @@ export default async function ArticlePage({
       <WidgetBoundary>
         <ImageLightbox />
       </WidgetBoundary>
-      {/* Placeholder archive entries have no row to count against. */}
-      {!article.isDemo && (
-        <WidgetBoundary>
-          <ViewTracker slug={article.slug} />
-        </WidgetBoundary>
-      )}
+      <WidgetBoundary>
+        <ViewTracker slug={article.slug} />
+      </WidgetBoundary>
       <Breadcrumbs
         items={[
           ...(category ? [{ name: category.name, href: `/category/${category.slug}` }] : []),
@@ -241,15 +236,19 @@ export default async function ArticlePage({
                         </span>
                       ))}
                     </span>
-                    <WidgetBoundary>
-                      <AuthorSubscribe
-                        authorSlug={author.slug}
-                        authorName={author.name}
-                        subscriberCount={subscriberCount}
-                        showCount={false}
-                        compact
-                      />
-                    </WidgetBoundary>
+                    {/* Following a press office makes little sense, so partner
+                        pieces get no Follow button by the byline. */}
+                    {!isPartnerContent(article.contentType) && (
+                      <WidgetBoundary>
+                        <AuthorSubscribe
+                          authorSlug={author.slug}
+                          authorName={author.name}
+                          subscriberCount={subscriberCount}
+                          showCount={false}
+                          compact
+                        />
+                      </WidgetBoundary>
+                    )}
                   </div>
                   <p className="text-muted">
                     <time dateTime={toIsoOffset(article.publishedAt)}>
@@ -353,6 +352,7 @@ export default async function ArticlePage({
       {/* On wide screens the story column gets a skyscraper ad in each
           margin, pinned as the reader scrolls. The margins are empty space at
           that width anyway, so the reading column itself never shrinks. */}
+      <AdSenseLoader />
       <div className="mt-10 xl:grid xl:grid-cols-[1fr_38rem_1fr] xl:gap-8">
         <div className="hidden xl:block">
           <AdSlot slot={AD_SLOTS.articleRail} variant="rail" className="sticky top-24 ml-auto w-[160px]" />
@@ -361,7 +361,7 @@ export default async function ArticlePage({
           id="article-body"
           data-zoomable
           className={ARTICLE_PROSE_CLASS}
-          // Sanitized on write in `sanitizeArticleHtml` — see lib/richtext.ts.
+          // Sanitized on write in `sanitizeArticleHtml`, see lib/article-html.ts.
           dangerouslySetInnerHTML={{ __html: article.bodyHtml }}
         />
         <div className="hidden xl:block">

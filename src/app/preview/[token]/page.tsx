@@ -185,7 +185,7 @@ export default async function PreviewPage({
         {row.body_html ? (
           <div
             className={cn(ARTICLE_PROSE_CLASS, "mt-10")}
-            // Sanitized on write in `sanitizeArticleHtml` — see lib/richtext.ts.
+            // Sanitized on write in `sanitizeArticleHtml`, see lib/article-html.ts.
             dangerouslySetInnerHTML={{ __html: row.body_html }}
           />
         ) : (

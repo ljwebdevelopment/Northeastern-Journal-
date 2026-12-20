@@ -76,7 +76,7 @@ function MobileNav({
               );
             })}
             <Link
-              href="/newsletter"
+              href="/subscribe"
               onClick={() => setOpen(false)}
               className="mt-2 rounded-full bg-brand px-4 py-2.5 text-center text-sm font-semibold text-brand-foreground"
             >
@@ -133,7 +133,7 @@ function MastheadHeader({
           <div className="-mr-1.5 flex items-center gap-1 md:mr-0">
             {/* Shown at every width: on phones it was only inside the menu. */}
             <Link
-              href="/newsletter"
+              href="/subscribe"
               className="group inline-flex h-11 min-w-11 shrink-0 items-center justify-center"
             >
               <span className="rounded-sm bg-foreground px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-background transition-opacity group-hover:opacity-85 sm:px-3.5">
@@ -175,8 +175,6 @@ function MastheadHeader({
         {/* Dateline between double rules */}
         <div className="flex items-center justify-center gap-3 border-y-[3px] border-double border-foreground/80 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-foreground/80">
           <TodayLabel />
-          <span aria-hidden="true" className="hidden sm:inline">·</span>
-          <span className="hidden sm:inline">Northeastern Oklahoma</span>
         </div>
 
         {/* Sections */}

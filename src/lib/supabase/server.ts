@@ -45,6 +45,13 @@ export async function createServerSupabase() {
 export const CONTENT_CACHE_TAG = "nj-content";
 
 /**
+ * Cache tag for public comment threads. Cleared by the comment routes when a
+ * reader posts or removes a comment, so other readers see the change on their
+ * next load without article pages having to skip the cache.
+ */
+export const COMMENTS_CACHE_TAG = "nj-comments";
+
+/**
  * Anonymous, cookie-less client for public pages. It never varies by user, so
  * its reads are cached by the Next.js data cache and tagged with
  * `CONTENT_CACHE_TAG` — publishing an article calls `revalidateTag` and the
@@ -53,7 +60,10 @@ export const CONTENT_CACHE_TAG = "nj-content";
  *
  * Only sees what the anon RLS policies allow: published articles.
  */
-export function createPublicSupabase(revalidateSeconds = 300) {
+export function createPublicSupabase(
+  revalidateSeconds = 300,
+  tags: string[] = [CONTENT_CACHE_TAG]
+) {
   if (!isSupabaseConfigured) return null;
 
   return createSupabaseClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, {
@@ -62,7 +72,7 @@ export function createPublicSupabase(revalidateSeconds = 300) {
       fetch: (input, init) =>
         fetch(input, {
           ...init,
-          next: { revalidate: revalidateSeconds, tags: [CONTENT_CACHE_TAG] },
+          next: { revalidate: revalidateSeconds, tags },
         } as RequestInit),
     },
   });

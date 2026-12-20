@@ -80,14 +80,9 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        <meta name="google-adsense-account" content="ca-pub-4801215202346387" />
-        {/* AdSense loader. A plain async tag (not next/script) so it is in the
-            server HTML, which is where AdSense's site verification looks. */}
-        <script
-          async
-          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}
-          crossOrigin="anonymous"
-        />
+        <meta name="google-adsense-account" content={ADSENSE_CLIENT} />
+        {/* The AdSense loader script itself is rendered only by the pages
+            that show ads: see components/shared/adsense-loader.tsx. */}
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground">
         {/* Light only: there is no dark mode or theme switch. Forcing the theme

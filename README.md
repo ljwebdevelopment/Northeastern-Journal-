@@ -56,16 +56,9 @@ who has configured none of them before.
 
 ### Content flows through one boundary
 
-Every page reads through `src/lib/content/api.ts`. That module merges two
-sources and hands back plain domain objects:
-
-1. **Supabase** — everything editors publish (`isDemo: false`)
-2. **`src/lib/content/data.ts`** — the shipped placeholder archive (`isDemo: true`)
-
-`resolveContent` then drops placeholders from any listing that already has a
-real article. So the site looks complete on day one, and each story published
-quietly retires showcase content — no flag to flip, no code change. Once the
-archive is populated the placeholders are gone entirely.
+Every page reads through `src/lib/content/api.ts`. That module reads from
+Supabase (everything editors publish) and hands back plain domain objects.
+`src/lib/content/data.ts` holds only the list of sections.
 
 Pages never import a data source directly, so swapping or extending the backend
 touches one file.

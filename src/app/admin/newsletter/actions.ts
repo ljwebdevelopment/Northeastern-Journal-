@@ -231,7 +231,9 @@ export async function sendIssueForm(formData: FormData) {
     .update({ status: "sent", sent_at: sentAt, sent_by: user.id, snapshot })
     .eq("id", id)
     .eq("status", "draft")
-    .select("id")
+    // The issue number is assigned by the database in this same update
+    // (migration 0029), so read it back for the email.
+    .select("id, issue_number")
     .maybeSingle();
 
   if (!claimed) {
@@ -241,7 +243,7 @@ export async function sendIssueForm(formData: FormData) {
   }
 
   const result = await sendNewsletterIssue({
-    ...issueView({ ...row, sent_at: sentAt }, snapshot),
+    ...issueView({ ...row, sent_at: sentAt, issue_number: claimed.issue_number }, snapshot),
     issueId: row.id,
     sentBy: user.id,
   });

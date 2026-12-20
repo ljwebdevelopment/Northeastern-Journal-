@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { Loader2, Mail, MailCheck } from "lucide-react";
 import { CaptchaWidget } from "./captcha-widget";
@@ -40,10 +41,29 @@ export function NewsletterSignup({
   compact = false,
   variant = "panel",
   source = "website",
+  hideWhenSubscribed = true,
+  showIntro = true,
+  privacyNote = false,
 }: {
   compact?: boolean;
   variant?: "panel" | "inline";
   source?: string;
+  /**
+   * Inline only. Set false where the reader asked for the form (the free
+   * plan on /subscribe), so it never opens to nothing.
+   */
+  hideWhenSubscribed?: boolean;
+  /**
+   * Panel only. Set false on a page that already introduces the Sunday
+   * Letter (/newsletter), so neither the "The Sunday Letter" H2 nor the
+   * description under it repeats the page's own heading and subtitle.
+   */
+  showIntro?: boolean;
+  /**
+   * Inline only. Adds the "unsubscribe any time, never sold" reassurance the
+   * panel carries, for places where the form is the main ask (/subscribe).
+   */
+  privacyNote?: boolean;
 }) {
   // The server can't know, so it renders the inline form hidden and the
   // browser shows it after checking. It sits below the story, out of view
@@ -83,12 +103,18 @@ export function NewsletterSignup({
     }
   }
 
+  // Bot trap. Moved off-screen rather than display:none, because bots skip
+  // fields that are display:none and still fill in ones that are only moved
+  // out of view. It has no label or other text, so nothing reading the page
+  // as text, or a screen reader, ever announces it. Bots go by the `name`.
   const honeypot = (
-    <div aria-hidden className="absolute left-[-9999px] h-0 w-0 overflow-hidden">
-      <label htmlFor={`newsletter-company-${source}`}>Company</label>
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute -left-[9999px] top-auto h-px w-px overflow-hidden"
+    >
       <input
-        id={`newsletter-company-${source}`}
         type="text"
+        name="company"
         tabIndex={-1}
         autoComplete="off"
         value={company}
@@ -99,9 +125,11 @@ export function NewsletterSignup({
 
   if (variant === "inline") {
     // Stay visible to show the thank-you after signing up here.
-    if (alreadySubscribed && state !== "done") return null;
+    if (hideWhenSubscribed && alreadySubscribed && state !== "done") return null;
     return (
-      <div className="rounded-xl border border-border bg-surface px-5 py-5 sm:px-6">
+      // Lays out by its own width (container query), not the window's, so it
+      // stacks inside a narrow column such as a plan card on /subscribe.
+      <div className="@container rounded-xl border border-border bg-surface px-5 py-5 sm:px-6">
         {state === "done" ? (
           <p role="status" className="flex items-center gap-2 text-sm font-medium">
             <MailCheck className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
@@ -114,7 +142,7 @@ export function NewsletterSignup({
             </p>
             <form
               onSubmit={onSubmit}
-              className="mt-3 flex flex-col gap-2 sm:flex-row"
+              className="mt-3 flex flex-col gap-2 @md:flex-row"
               aria-label="Newsletter signup"
             >
               {honeypot}
@@ -150,6 +178,16 @@ export function NewsletterSignup({
                 {message}
               </p>
             )}
+            {privacyNote && (
+              <p className="mt-3 text-xs text-muted">
+                Unsubscribe in one click, any time. We never sell or share your
+                address. See our{" "}
+                <a href="/privacy" className="underline hover:text-foreground">
+                  privacy notice
+                </a>
+                .
+              </p>
+            )}
           </>
         )}
       </div>
@@ -176,19 +214,23 @@ export function NewsletterSignup({
           <Mail className="mx-auto h-8 w-8 opacity-90" aria-hidden="true" />
         )}
 
-        <h2 className="mt-4 font-serif text-2xl font-bold sm:text-3xl">
-          The Sunday Letter
-        </h2>
+        {showIntro && (
+          <h2 className="mt-4 font-serif text-2xl font-bold sm:text-3xl">
+            The Sunday Letter
+          </h2>
+        )}
 
         {state === "done" ? (
           <p className="mx-auto mt-3 max-w-md text-sm opacity-95 sm:text-base">{message}</p>
         ) : (
           <>
-            <p className="mt-2 text-sm opacity-90 sm:text-base">
-              One weekly email from the Northeastern Journal newsroom &mdash;
-              local reporting, civic accountability, and the stories behind the
-              headlines, delivered Sunday mornings.
-            </p>
+            {showIntro && (
+              <p className="mt-2 text-sm opacity-90 sm:text-base">
+                One weekly email from the Northeastern Journal newsroom &mdash;
+                local reporting, civic accountability, and the stories behind the
+                headlines, delivered Sunday mornings.
+              </p>
+            )}
 
             <form
               onSubmit={onSubmit}
@@ -242,6 +284,18 @@ export function NewsletterSignup({
                   privacy notice
                 </a>
                 .
+              </p>
+            )}
+
+            {!compact && (
+              <p className="mt-3 text-xs">
+                <Link
+                  href="/subscribe"
+                  className="font-semibold underline underline-offset-2 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-foreground"
+                >
+                  Prefer it in print? See print plans{" "}
+                  <span aria-hidden="true">→</span>
+                </Link>
               </p>
             )}
           </>

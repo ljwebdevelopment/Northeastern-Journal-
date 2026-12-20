@@ -10,16 +10,6 @@ import { sectionRepeatsLabel } from "@/lib/content/content-type";
 const categoryName = (slug: string) =>
   categories.find((c) => c.slug === slug)?.name ?? slug;
 
-/** Small internal-only marker so editors can spot showcase content at a glance. */
-function DemoBadge() {
-  if (process.env.NODE_ENV === "production") return null;
-  return (
-    <span className="absolute left-3 top-3 z-10 rounded-full bg-foreground/80 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-background">
-      Demo
-    </span>
-  );
-}
-
 export function ArticleCard({
   article,
   variant = "default",
@@ -46,7 +36,6 @@ export function ArticleCard({
           href={href}
           className="relative h-16 w-20 shrink-0 overflow-hidden rounded-md border border-border bg-surface-muted"
         >
-          {article.isDemo && <DemoBadge />}
           <Image
             src={article.image}
             alt={article.imageAlt}
@@ -74,7 +63,6 @@ export function ArticleCard({
           href={href}
           className="relative aspect-[4/3] overflow-hidden rounded-xl border border-border bg-surface-muted card-shadow"
         >
-          {article.isDemo && <DemoBadge />}
           <Image
             src={article.image}
             alt={article.imageAlt}
@@ -120,7 +108,6 @@ export function ArticleCard({
     return (
       <article className="group relative isolate aspect-[16/10] overflow-hidden rounded-2xl border border-border bg-surface-muted card-shadow-lg sm:aspect-[16/9]">
         <Link href={href} className="absolute inset-0 block">
-          {article.isDemo && <DemoBadge />}
           <Image
             src={article.image}
             alt={article.imageAlt}
@@ -160,7 +147,6 @@ export function ArticleCard({
         href={href}
         className="relative block aspect-[4/3] overflow-hidden rounded-xl border border-border bg-surface-muted card-shadow transition-shadow duration-300 group-hover:shadow-xl"
       >
-        {article.isDemo && <DemoBadge />}
         <Image
           src={article.image}
           alt={article.imageAlt}

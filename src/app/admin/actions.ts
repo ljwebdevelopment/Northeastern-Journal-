@@ -11,9 +11,9 @@ import {
   countWords,
   htmlToText,
   readingMinutesFor,
-  sanitizeArticleHtml,
   slugify,
 } from "@/lib/richtext";
+import { sanitizeArticleHtml } from "@/lib/article-html";
 import { sendArticleAnnouncement } from "@/lib/email/send";
 import { emailConfig } from "@/lib/email/resend";
 import type { ArticleRow, ArticleStatus, NotifyAudience, UserRole } from "@/lib/supabase/types";

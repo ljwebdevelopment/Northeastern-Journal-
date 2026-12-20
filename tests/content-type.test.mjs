@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {
   contentTypeLabel,
   deriveContentType,
+  isPartnerContent,
+  readerLabel,
   resolveContentType,
 } from "../src/lib/content/content-type.ts";
 
@@ -49,4 +51,13 @@ test("press source falls back to the byline, then to a generic label", () => {
   assert.equal(contentTypeLabel("press", undefined), "Press Release");
   assert.equal(contentTypeLabel("news"), "News");
   assert.equal(contentTypeLabel("opinion"), "Opinion");
+});
+
+test("partner material reads 'From our partners', then the organization", () => {
+  assert.equal(readerLabel("press", "Northeastern State University"), "From our partners · Northeastern State University");
+  assert.equal(readerLabel("press", "  "), "From our partners");
+  assert.equal(readerLabel("news"), "News");
+  assert.equal(readerLabel("opinion"), "Opinion");
+  assert.equal(isPartnerContent("press"), true);
+  assert.equal(isPartnerContent("news"), false);
 });

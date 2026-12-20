@@ -9,6 +9,13 @@ export const siteConfig = {
   url: "https://www.northeasternjournal.com",
   /** Newsroom inbox for tips and corrections; shown in the footer and on About. */
   contactEmail: "editor@northeasternjournal.com",
+  /**
+   * Postal address shown in every newsletter footer (required by US
+   * anti-spam law) and on the Privacy page. To change it, edit this one line.
+   * A NEWSLETTER_MAILING_ADDRESS setting in Vercel, if present, overrides it
+   * in emails.
+   */
+  mailingAddress: "Northeastern Journal, 514 S. Muskogee Ave., Tahlequah, OK 74464",
   ogImage: "https://www.northeasternjournal.com/opengraph-image",
   /**
    * The people who founded and operate the Journal. Rendered on the About
@@ -66,6 +73,36 @@ export const siteConfig = {
     thisWeekMax: 5,
   },
   /**
+   * The print subscription, sold on /subscribe through Stripe Checkout.
+   *
+   * The button goes live by itself once the three Stripe settings are added
+   * in Vercel (STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, STRIPE_PRINT_PRICE_ID;
+   * see docs/STRIPE_SETUP.md). Until then it reads "Coming soon".
+   *
+   * `priceYearly` is only what the page *shows*. What readers are actually
+   * charged is the Price in Stripe, so change both together.
+   */
+  printSubscription: {
+    name: "Print Subscription",
+    priceYearly: 100,
+    issuesPerYear: 12,
+    summary:
+      "Our monthly 8-page tabloid, mailed to your door. Twelve issues a year, postage included.",
+    features: [
+      "A printed 8-page tabloid every month",
+      "12 issues a year, mailed to you",
+      "Postage included (US addresses only)",
+      "Renews yearly; cancel anytime",
+    ],
+    fundingLine: "Your subscription funds independent local reporting in northeastern Oklahoma.",
+    /** Subscribe on or before this day of the month → next month's issue. */
+    cutoffDay: 15,
+    /** The first print edition. Earlier subscribers all start with it. */
+    launchIssue: "2027-03",
+    /** When an issue reaches mailboxes, completing "should arrive in …". */
+    arrivalWindow: "the first week of",
+  },
+  /**
    * Fallback navigation, used only before anything is published. Every entry
    * must be a page that exists unconditionally — section pages 404 while
    * empty, so they can't appear here. The real nav is assembled at request
@@ -90,6 +127,7 @@ export const siteConfig = {
         { label: "Contributors", href: "/authors" },
         { label: "Cherokee Nana", href: "/cherokee-nana" },
         { label: "Newsletter", href: "/newsletter" },
+        { label: "Subscribe", href: "/subscribe" },
       ],
     },
   ],

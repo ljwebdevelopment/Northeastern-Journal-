@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { getSessionUser, isStaff } from "@/lib/auth/roles";
 import { newsletterIssueEmail } from "@/lib/email/templates";
-import { issueView, resolveIssue } from "@/lib/newsletter/issue";
+import { issueView, nextIssueNumber, resolveIssue } from "@/lib/newsletter/issue";
 import { unsubscribeUrlFor } from "@/lib/email/send";
 import type { NewsletterIssueRow } from "@/lib/supabase/types";
 
@@ -42,7 +42,11 @@ export async function GET(
   const issue = data as NewsletterIssueRow;
   const snapshot = await resolveIssue(supabase, issue);
   const mail = newsletterIssueEmail(
-    issueView(issue, snapshot),
+    issueView(
+      issue,
+      snapshot,
+      issue.issue_number == null ? await nextIssueNumber(supabase) : undefined
+    ),
     // Points at a token that matches no subscriber, so a stray click in the
     // preview cannot unsubscribe anybody.
     unsubscribeUrlFor("preview-not-a-real-token")

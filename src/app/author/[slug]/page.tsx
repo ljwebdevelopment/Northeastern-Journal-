@@ -40,6 +40,7 @@ import {
   type WorkKind,
 } from "@/components/author/author-work";
 import type { Article, Author, Category } from "@/lib/content/types";
+import { isPartnerContent } from "@/lib/content/content-type";
 
 // Pagination reads `searchParams`, which cannot be accessed while Next is
 // statically generating. Any slug not covered by `generateStaticParams`
@@ -138,6 +139,7 @@ function articleItem(
     image: a.image,
     imageAlt: a.imageAlt,
     section: categories.find((c) => c.slug === a.category)?.name,
+    partner: isPartnerContent(a.contentType),
   };
 }
 
@@ -276,7 +278,7 @@ export default async function AuthorPage({
       ? [
           {
             value: subscriberCount.toLocaleString(),
-            label: subscriberCount === 1 ? "Subscriber" : "Subscribers",
+            label: subscriberCount === 1 ? "Follower" : "Followers",
           },
         ]
       : []),
@@ -307,7 +309,12 @@ export default async function AuthorPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify([
-            personJsonLd(author, beats.map((c) => c.name)),
+            personJsonLd(author, beats.map((c) => c.name), {
+              // A byline that only ever carries partner pieces is an
+              // institution (e.g. a university), not a staff writer.
+              organization:
+                articles.length > 0 && articles.every((a) => isPartnerContent(a.contentType)),
+            }),
             breadcrumbJsonLd([
               { name: "Home", url: siteConfig.url },
               { name: author.name, url: `${siteConfig.url}/author/${author.slug}` },
@@ -705,10 +712,10 @@ export default async function AuthorPage({
 
         <section className="border-t border-border py-12">
           <div className="rounded-2xl border border-border bg-surface p-8 text-center">
-            <h2 className="font-serif text-2xl font-bold">Subscribe to {author.name}</h2>
+            <h2 className="font-serif text-2xl font-bold">Follow {author.name}</h2>
             <p className="mx-auto mt-2 max-w-lg text-sm text-muted">
               Get new work by email as it publishes. No confirmation step, and
-              you can unsubscribe from any issue.
+              you can stop from any email.
             </p>
             <div className="mt-6 flex justify-center">
               <AuthorSubscribe

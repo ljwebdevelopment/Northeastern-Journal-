@@ -17,6 +17,7 @@ import {
   Newspaper,
   PenSquare,
   Settings,
+  Truck,
   UserCog,
   Users,
 } from "lucide-react";
@@ -54,6 +55,7 @@ const items: {
   { href: "/admin/newsletter", label: "Newsletter", icon: Newspaper, exact: false, staffOnly: true },
   { href: "/admin/profile", label: "Edit Profile", icon: UserCog, exact: false },
   { href: "/admin/subscribers", label: "Subscribers", icon: Mail, exact: false, adminOnly: true },
+  { href: "/admin/print-subscribers", label: "Print subscribers", icon: Truck, exact: false, adminOnly: true },
   { href: "/admin/team", label: "Team", icon: Users, exact: false, adminOnly: true },
   { href: "/admin/settings", label: "Settings", icon: Settings, exact: false, adminOnly: true },
 ];

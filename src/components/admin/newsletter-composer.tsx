@@ -47,7 +47,10 @@ export interface CandidateArticle {
 
 export interface ComposerIssue {
   id: string;
-  issueNumber: number;
+  /** Null while a draft: assigned when the issue is sent. */
+  issueNumber: number | null;
+  /** What a draft will be numbered if it is sent now. */
+  nextIssueNumber: number;
   slug: string;
   title: string;
   summary: string;
@@ -157,7 +160,10 @@ export function NewsletterComposer({
             <Link href="/admin/newsletter" className="hover:text-brand">
               Newsletter
             </Link>{" "}
-            · Issue No. {issue.issueNumber}
+            ·{" "}
+            {issue.issueNumber != null
+              ? `Issue No. ${issue.issueNumber}`
+              : `Draft (will be No. ${issue.nextIssueNumber} when sent)`}
           </p>
           <h1 className="mt-1 font-serif text-2xl font-bold">
             {title || "Untitled issue"}
@@ -229,7 +235,7 @@ export function NewsletterComposer({
               <form action={sendAction}>
                 <input type="hidden" name="id" value={issue.id} />
                 <ConfirmSubmit
-                  message={`Send Issue No. ${issue.issueNumber} to ${subscriberCount.toLocaleString()} subscribers? This cannot be undone.`}
+                  message={`Send Issue No. ${issue.issueNumber ?? issue.nextIssueNumber} to ${subscriberCount.toLocaleString()} subscribers? This cannot be undone.`}
                   disabled={!canSend}
                   title={
                     dirty
@@ -423,7 +429,7 @@ export function NewsletterComposer({
             <iframe
               key={previewVersion}
               src={`/admin/newsletter/${issue.id}/preview?v=${previewVersion}`}
-              title={`Preview of issue ${issue.issueNumber}`}
+              title={`Preview of issue ${issue.issueNumber ?? issue.nextIssueNumber}`}
               className="h-[calc(100vh-13rem)] w-full min-h-[40rem]"
             />
           </div>

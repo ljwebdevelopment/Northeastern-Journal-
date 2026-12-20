@@ -31,7 +31,7 @@ import {
 } from "@/lib/dates";
 import type { ArticleStatus } from "@/lib/supabase/types";
 import {
-  contentTypeLabel,
+  readerLabel,
   deriveContentType,
   isContentType,
   type ContentType,
@@ -539,8 +539,8 @@ export function ArticleEditor({
               label="Content type"
               hint={
                 typeChoice === null
-                  ? `Suggested from the section and author. Readers see "${contentTypeLabel(contentType, contentSource || leadAuthor?.name)}".`
-                  : `Readers see "${contentTypeLabel(contentType, contentSource || leadAuthor?.name)}".`
+                  ? `Suggested from the section and author. Readers see "${readerLabel(contentType, contentSource || leadAuthor?.name)}".`
+                  : `Readers see "${readerLabel(contentType, contentSource || leadAuthor?.name)}".`
               }
             >
               <select

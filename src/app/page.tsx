@@ -3,6 +3,7 @@ import { SectionHeader } from "@/components/shared/section-header";
 import { siteConfig } from "@/lib/site-config";
 import { formatMonthDay, toIsoOffset } from "@/lib/dates";
 import { AdSlot } from "@/components/shared/ad-slot";
+import { AdSenseLoader } from "@/components/shared/adsense-loader";
 import { AD_SLOTS } from "@/lib/ads";
 import { NewsletterSignup } from "@/components/shared/newsletter-signup";
 import { AuthorCard } from "@/components/shared/author-card";
@@ -288,6 +289,7 @@ export default async function HomePage() {
         </aside>
       </div>
 
+      <AdSenseLoader />
       <AdSlot slot={AD_SLOTS.home} className="mx-auto mt-12 max-w-4xl" />
 
       {/* ---- Sections ------------------------------------------------------

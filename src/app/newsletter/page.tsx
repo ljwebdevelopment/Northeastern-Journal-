@@ -51,11 +51,17 @@ export default async function NewsletterPage() {
       />
 
       <header className="mx-auto max-w-2xl text-center">
-        <p className="kicker">The Sunday Letter</p>
-        <h1 className="mt-2 font-serif text-4xl font-bold sm:text-5xl">Newsletter</h1>
+        <p className="kicker">Newsletter</p>
+        <h1 className="mt-2 font-serif text-4xl font-bold sm:text-5xl">The Sunday Letter</h1>
         <p className="mt-3 text-base text-muted">
           One weekly email from the Northeastern Journal newsroom, delivered
           Sunday mornings.
+        </p>
+        <p className="mt-3 text-sm">
+          The Sunday Letter is included free with every Online subscription.{" "}
+          <Link href="/subscribe" className="font-semibold text-accent hover:underline">
+            See all plans <span aria-hidden="true">→</span>
+          </Link>
         </p>
         {latest && (
           <p className="mt-4">
@@ -112,7 +118,8 @@ export default async function NewsletterPage() {
 
         {/* Keeps its trust lines: one-click unsubscribe, never sold or
             shared, and the privacy notice link. */}
-        <NewsletterSignup source="newsletter-page" />
+        {/* The page's own H1 and subtitle already introduce the letter. */}
+        <NewsletterSignup source="newsletter-page" showIntro={false} />
       </div>
 
       {listed.length > 0 && (

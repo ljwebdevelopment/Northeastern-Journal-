@@ -21,7 +21,6 @@ const usd = new Intl.NumberFormat("en-US", {
 });
 
 const ONLINE_FEATURES = [
-  "Monthly edition by email",
   "The Sunday Letter",
   "Full website access",
 ];

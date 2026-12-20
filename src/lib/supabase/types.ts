@@ -274,7 +274,8 @@ export type NewsletterSnapshot = {
 
 export type NewsletterIssueRow = {
   id: string;
-  issue_number: number;
+  /** Null while a draft: the number is assigned when the issue is sent (0029). */
+  issue_number: number | null;
   slug: string;
   title: string;
   summary: string;

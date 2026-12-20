@@ -66,8 +66,29 @@ export function breadcrumbJsonLd(items: { name: string; url: string }[]) {
  * "Faith") — they populate `knowsAbout`, which is one of the signals
  * Google's guidance points to for E-E-A-T on author/bio pages.
  */
-export function personJsonLd(author: Author, topics: string[] = []) {
+export function personJsonLd(
+  author: Author,
+  topics: string[] = [],
+  /**
+   * The byline is an institution (a partner such as a university press
+   * office), not a person: describe it as an Organization that is not part
+   * of the newsroom, matching the "From our partners" label readers see.
+   */
+  { organization = false }: { organization?: boolean } = {}
+) {
   const url = `${siteConfig.url}/author/${author.slug}`;
+  if (organization) {
+    return {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      name: author.name,
+      description: author.bio,
+      ...(author.photo ? { logo: new URL(author.photo, siteConfig.url).toString() } : {}),
+      url,
+      mainEntityOfPage: { "@type": "ProfilePage", "@id": url },
+      sameAs: [author.website, ...Object.values(author.social)].filter(Boolean),
+    };
+  }
   return {
     "@context": "https://schema.org",
     "@type": "Person",
@@ -101,8 +122,10 @@ export function articleJsonLd(
   authors?: Author | Author[],
   commentCount = 0
 ) {
+  // Partner (press) pieces are bylined to institutions, not people.
+  const partner = article.contentType === "press";
   const bylines = (Array.isArray(authors) ? authors : authors ? [authors] : []).map((a) => ({
-    "@type": "Person",
+    "@type": partner ? "Organization" : "Person",
     name: a.name,
     url: `${siteConfig.url}/author/${a.slug}`,
   }));
@@ -135,7 +158,8 @@ export function articleJsonLd(
   return {
     "@context": "https://schema.org",
     // schema.org has a dedicated type for opinion; press material stays a
-    // NewsArticle, credited to its source in the visible label.
+    // NewsArticle, credited to its source (an Organization outside the
+    // newsroom) here and in the visible "From our partners" label.
     "@type": article.contentType === "opinion" ? "OpinionNewsArticle" : "NewsArticle",
     headline: article.title.slice(0, 110), // Google truncates past 110 chars
     alternativeHeadline: article.subtitle,
@@ -159,6 +183,9 @@ export function articleJsonLd(
         : bylines.length === 1
           ? bylines[0]
           : bylines,
+    ...(partner && article.contentSource
+      ? { sourceOrganization: { "@type": "Organization", name: article.contentSource } }
+      : {}),
     publisher: {
       "@type": "NewsMediaOrganization",
       name: siteConfig.name,

@@ -78,11 +78,12 @@ export function LetterForm({
         </p>
       )}
 
-      <div aria-hidden className="absolute left-[-9999px] h-0 w-0 overflow-hidden">
-        <label htmlFor="letter-company">Company</label>
+      {/* Honeypot: off-screen (not display:none, so bots still fill it),
+          hidden from assistive tech, unlabelled and out of the tab order. */}
+      <div aria-hidden="true" className="pointer-events-none absolute -left-[9999px] top-auto h-px w-px overflow-hidden">
         <input
-          id="letter-company"
           type="text"
+          name="company"
           tabIndex={-1}
           autoComplete="off"
           value={company}

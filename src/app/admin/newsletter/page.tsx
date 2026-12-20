@@ -28,7 +28,9 @@ export default async function NewsletterIndexPage({
     supabase
       .from("newsletter_issues")
       .select("*")
-      .order("issue_number", { ascending: false })
+      // Drafts (no number yet) first, then sent issues newest-first.
+      .order("issue_number", { ascending: false, nullsFirst: true })
+      .order("created_at", { ascending: false })
       .limit(50),
     supabase
       .from("subscribers")
@@ -133,7 +135,7 @@ export default async function NewsletterIndexPage({
                   className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-4 hover:bg-surface-muted/60"
                 >
                   <span className="w-16 shrink-0 font-serif text-sm font-bold text-muted">
-                    No. {issue.issue_number}
+                    {issue.issue_number != null ? `No. ${issue.issue_number}` : "Draft"}
                   </span>
                   <span className="min-w-0 flex-1 truncate font-medium">{issue.title}</span>
 

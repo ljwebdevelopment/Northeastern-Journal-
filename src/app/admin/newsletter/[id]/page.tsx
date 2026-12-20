@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { getSessionUser, isStaff } from "@/lib/auth/roles";
 import { isResendConfigured } from "@/lib/email/resend";
-import { fetchPickableArticles } from "@/lib/newsletter/issue";
+import { fetchPickableArticles, nextIssueNumber } from "@/lib/newsletter/issue";
 import { NewsletterComposer, type CandidateArticle } from "@/components/admin/newsletter-composer";
 import { deleteIssueForm, sendIssueForm, sendTestForm } from "../actions";
 import type { NewsletterIssueRow } from "@/lib/supabase/types";
@@ -34,7 +34,7 @@ export default async function ComposeIssuePage({
   if (!row) notFound();
   const issue = row as NewsletterIssueRow;
 
-  const [articles, lastSent, subscriberCount] = await Promise.all([
+  const [articles, lastSent, subscriberCount, nextNumber] = await Promise.all([
     fetchPickableArticles(supabase),
     supabase
       .from("newsletter_issues")
@@ -50,6 +50,7 @@ export default async function ComposeIssuePage({
       .select("id", { count: "exact", head: true })
       .eq("status", "confirmed")
       .then((r) => r.count ?? 0),
+    nextIssueNumber(supabase),
   ]);
 
   const candidates: CandidateArticle[] = articles.map((a) => ({
@@ -70,6 +71,7 @@ export default async function ComposeIssuePage({
       issue={{
         id: issue.id,
         issueNumber: issue.issue_number,
+        nextIssueNumber: nextNumber,
         slug: issue.slug,
         title: issue.title,
         summary: issue.summary,

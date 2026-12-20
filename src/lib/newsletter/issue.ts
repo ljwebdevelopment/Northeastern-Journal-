@@ -200,10 +200,12 @@ export async function resolveIssue(
 /** The email template's input, assembled from a row and its resolved items. */
 export function issueView(
   issue: NewsletterIssueRow,
-  snapshot: NewsletterSnapshot
+  snapshot: NewsletterSnapshot,
+  /** For a draft (no number yet): the number it would get if sent now. */
+  draftNumber?: number
 ): NewsletterIssueView {
   return {
-    issueNumber: issue.issue_number,
+    issueNumber: issue.issue_number ?? draftNumber ?? 0,
     title: issue.title,
     intro: issue.intro,
     summary: issue.summary,
@@ -214,4 +216,20 @@ export function issueView(
     latest: snapshot.latest as NewsletterItemView[],
     trending: snapshot.trending as NewsletterItemView[],
   };
+}
+
+/**
+ * The number the next issue sent will get. Drafts have no number of their
+ * own (it is assigned at send, see migration 0029), so previews and the
+ * composer show this instead.
+ */
+export async function nextIssueNumber(supabase: Supa): Promise<number> {
+  const { data } = await supabase
+    .from("newsletter_issues")
+    .select("issue_number")
+    .eq("status", "sent")
+    .order("issue_number", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return (data?.issue_number ?? 0) + 1;
 }

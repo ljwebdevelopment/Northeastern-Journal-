@@ -495,7 +495,7 @@ function mapNewsletterIssue(
     title: row.title,
     summary: row.summary,
     intro: row.intro,
-    issueNumber: row.issue_number,
+    issueNumber: row.issue_number ?? 0, // always set once sent
     publishedAt: row.sent_at ?? new Date().toISOString(),
     lead: snapshot?.lead ? mapNewsletterItem(snapshot.lead) : null,
     latest: (snapshot?.latest ?? []).map(mapNewsletterItem),

@@ -6,8 +6,10 @@ import { cn } from "@/lib/utils";
 import { CaptchaWidget } from "./captcha-widget";
 
 /**
- * Per-journalist subscribe control. Single opt-in, same as the newsletter:
- * submit an address and you're following, with no confirmation click.
+ * Per-journalist "Follow" control: new work by this author, by email.
+ * Single opt-in, same as the newsletter: submit an address and you're
+ * following, with no confirmation click. Labelled "Follow" rather than
+ * "Subscribe" so it isn't confused with the paper's subscription plans.
  */
 export function AuthorSubscribe({
   authorSlug,
@@ -35,7 +37,7 @@ export function AuthorSubscribe({
   const onToken = useCallback((token: string) => setCaptchaToken(token), []);
 
   const countLabel =
-    subscriberCount === 1 ? "1 subscriber" : `${subscriberCount.toLocaleString()} subscribers`;
+    subscriberCount === 1 ? "1 follower" : `${subscriberCount.toLocaleString()} followers`;
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -89,7 +91,8 @@ export function AuthorSubscribe({
           )}
         >
           <BellRing className={compact ? "h-3.5 w-3.5" : "h-4 w-4"} aria-hidden />
-          Subscribe
+          Follow
+          <span className="sr-only"> {authorName}</span>
         </button>
         {showCount && (
           <span className={inverted ? "text-sm text-white/80" : "text-sm text-muted"}>
@@ -106,11 +109,12 @@ export function AuthorSubscribe({
         Get {authorName}&rsquo;s new work by email.
       </p>
 
-      <div aria-hidden className="absolute left-[-9999px] h-0 w-0 overflow-hidden">
-        <label htmlFor={`follow-company-${authorSlug}`}>Company</label>
+      {/* Honeypot: off-screen (not display:none, so bots still fill it),
+          hidden from assistive tech, unlabelled and out of the tab order. */}
+      <div aria-hidden="true" className="pointer-events-none absolute -left-[9999px] top-auto h-px w-px overflow-hidden">
         <input
-          id={`follow-company-${authorSlug}`}
           type="text"
+          name="company"
           tabIndex={-1}
           autoComplete="off"
           value={company}
@@ -146,7 +150,7 @@ export function AuthorSubscribe({
           }
         >
           {state === "sending" && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-          Subscribe
+          Follow
         </button>
       </div>
 

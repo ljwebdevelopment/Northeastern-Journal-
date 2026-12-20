@@ -36,7 +36,7 @@ export function FreePlanSignup() {
         </button>
       )}
       <div id={regionId} hidden={!open}>
-        {open && <NewsletterSignup variant="inline" source={SOURCE} hideWhenSubscribed={false} />}
+        {open && <NewsletterSignup variant="inline" source={SOURCE} hideWhenSubscribed={false} privacyNote />}
       </div>
     </div>
   );

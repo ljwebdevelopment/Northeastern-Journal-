@@ -43,6 +43,7 @@ export function NewsletterSignup({
   source = "website",
   hideWhenSubscribed = true,
   showIntro = true,
+  privacyNote = false,
 }: {
   compact?: boolean;
   variant?: "panel" | "inline";
@@ -58,6 +59,11 @@ export function NewsletterSignup({
    * description under it repeats the page's own heading and subtitle.
    */
   showIntro?: boolean;
+  /**
+   * Inline only. Adds the "unsubscribe any time, never sold" reassurance the
+   * panel carries, for places where the form is the main ask (/subscribe).
+   */
+  privacyNote?: boolean;
 }) {
   // The server can't know, so it renders the inline form hidden and the
   // browser shows it after checking. It sits below the story, out of view
@@ -170,6 +176,16 @@ export function NewsletterSignup({
             {state === "error" && (
               <p role="alert" className="mt-2 text-sm font-medium text-accent">
                 {message}
+              </p>
+            )}
+            {privacyNote && (
+              <p className="mt-3 text-xs text-muted">
+                Unsubscribe in one click, any time. We never sell or share your
+                address. See our{" "}
+                <a href="/privacy" className="underline hover:text-foreground">
+                  privacy notice
+                </a>
+                .
               </p>
             )}
           </>

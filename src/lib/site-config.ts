@@ -88,6 +88,8 @@ export const siteConfig = {
     issuesPerYear: 12,
     summary:
       "Our monthly 8-page tabloid, mailed to your door. Twelve issues a year, postage included.",
+    /** Shown first and highlighted on the print card. */
+    includedBenefit: "Includes The Sunday Letter — our weekly Sunday newsletter, free.",
     features: [
       "A printed 8-page tabloid every month",
       "12 issues a year, mailed to you",

@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useState, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { Loader2, Mail, MailCheck } from "lucide-react";
 import { CaptchaWidget } from "./captcha-widget";
+import { useNewsletterSignup } from "./use-newsletter-signup";
+import { readSubscribed } from "@/lib/newsletter/subscribed-flag";
 
 /**
  * Newsletter signup — single opt-in. Posts to /api/newsletter/subscribe,
@@ -12,28 +14,10 @@ import { CaptchaWidget } from "./captcha-widget";
  *
  * `inline` is the one-line version that sits right after an article. It
  * hides itself in a browser that has already subscribed: a successful
- * signup from any form on the site is remembered in localStorage. That is
- * the only signal the site has (readers don't sign in, and newsletter links
+ * signup from any form on the site is remembered (lib/newsletter/
+ * subscribed-flag). That is the only signal the site has (readers don't sign in, and newsletter links
  * aren't tagged), so a subscriber on a new device will still see it.
  */
-
-const SUBSCRIBED_KEY = "nj:subscribed";
-
-function rememberSubscribed() {
-  try {
-    localStorage.setItem(SUBSCRIBED_KEY, "1");
-  } catch {
-    // Private mode or storage disabled: nothing to remember with.
-  }
-}
-
-function readSubscribed() {
-  try {
-    return localStorage.getItem(SUBSCRIBED_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
 
 const noSubscribe = () => () => {};
 
@@ -69,59 +53,8 @@ export function NewsletterSignup({
   // browser shows it after checking. It sits below the story, out of view
   // when the page loads, so it never shifts what the reader is looking at.
   const alreadySubscribed = useSyncExternalStore(noSubscribe, readSubscribed, () => true);
-  const [email, setEmail] = useState("");
-  const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
-  const [message, setMessage] = useState("");
-  const [captchaToken, setCaptchaToken] = useState("");
-  // Hidden from readers, irresistible to bots.
-  const [company, setCompany] = useState("");
-
-  const onToken = useCallback((token: string) => setCaptchaToken(token), []);
-
-  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setState("sending");
-    setMessage("");
-
-    try {
-      const response = await fetch("/api/newsletter/subscribe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, source, company, captchaToken }),
-      });
-      const data = (await response.json()) as { ok: boolean; message: string };
-
-      setMessage(data.message);
-      setState(data.ok ? "done" : "error");
-      if (data.ok) {
-        setEmail("");
-        rememberSubscribed();
-      }
-    } catch {
-      setState("error");
-      setMessage("Network error. Please try again.");
-    }
-  }
-
-  // Bot trap. Moved off-screen rather than display:none, because bots skip
-  // fields that are display:none and still fill in ones that are only moved
-  // out of view. It has no label or other text, so nothing reading the page
-  // as text, or a screen reader, ever announces it. Bots go by the `name`.
-  const honeypot = (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute -left-[9999px] top-auto h-px w-px overflow-hidden"
-    >
-      <input
-        type="text"
-        name="company"
-        tabIndex={-1}
-        autoComplete="off"
-        value={company}
-        onChange={(e) => setCompany(e.target.value)}
-      />
-    </div>
-  );
+  const { email, setEmail, state, message, onToken, onSubmit, honeypot } =
+    useNewsletterSignup(source);
 
   if (variant === "inline") {
     // Stay visible to show the thank-you after signing up here.

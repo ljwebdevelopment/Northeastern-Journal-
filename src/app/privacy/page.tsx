@@ -134,6 +134,17 @@ export default function PrivacyPage() {
           individual readers. Advertising cookies are described above.
         </p>
 
+        <h2>What your browser remembers</h2>
+        <p>
+          After you sign up for the Sunday Letter, your browser keeps a small
+          note (a cookie named <code>nej_subscribed</code> and a matching
+          local-storage entry) that says only &ldquo;subscribed&rdquo;, so we
+          stop asking you to sign up. If you close the sign-up invitation on a
+          story, your browser remembers that for seven days. Neither holds
+          your email address or anything else about you, and neither is
+          shared with anyone.
+        </p>
+
         <h2>Your rights</h2>
         <p>
           If you are in the EU or UK, GDPR gives you the right to access,

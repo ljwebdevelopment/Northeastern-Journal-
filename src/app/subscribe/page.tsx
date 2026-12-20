@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Check } from "lucide-react";
+import { Check, Mail } from "lucide-react";
 import { siteConfig } from "@/lib/site-config";
 import { breadcrumbJsonLd } from "@/lib/jsonld";
 import { isStripeConfigured } from "@/lib/stripe";
@@ -18,9 +18,16 @@ export const metadata: Metadata = {
 
 const ONLINE_FEATURES = ["The Sunday Letter", "Full website access"];
 
-function Features({ items }: { items: readonly string[] }) {
+function Features({ items, highlight }: { items: readonly string[]; highlight?: string }) {
   return (
     <ul className="mt-5 flex-1 space-y-2.5">
+      {/* An included benefit leads the list, tinted so it reads as a bonus. */}
+      {highlight && (
+        <li className="-mx-2 flex gap-2.5 rounded-lg bg-accent/10 px-2 py-2 text-sm font-semibold leading-snug">
+          <Mail className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+          {highlight}
+        </li>
+      )}
       {items.map((item) => (
         <li key={item} className="flex gap-2.5 text-sm leading-snug">
           <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
@@ -83,7 +90,7 @@ export default function SubscribePage() {
               <span className="text-sm text-muted">/year, billed annually</span>
             </p>
             <p className="mt-3 text-sm leading-relaxed">{print.summary}</p>
-            <Features items={print.features} />
+            <Features items={print.features} highlight={print.includedBenefit} />
             <p className="mt-5 text-sm font-medium leading-snug">{print.fundingLine}</p>
             <div className="mt-5">
               <PrintPlanButton />

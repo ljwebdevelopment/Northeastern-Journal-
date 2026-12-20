@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { Loader2, Mail, MailCheck } from "lucide-react";
 import { CaptchaWidget } from "./captcha-widget";
@@ -256,6 +257,18 @@ export function NewsletterSignup({
                   privacy notice
                 </a>
                 .
+              </p>
+            )}
+
+            {!compact && (
+              <p className="mt-3 text-xs">
+                <Link
+                  href="/subscribe"
+                  className="font-semibold underline underline-offset-2 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-foreground"
+                >
+                  Prefer it in print? See print plans{" "}
+                  <span aria-hidden="true">→</span>
+                </Link>
               </p>
             )}
           </>

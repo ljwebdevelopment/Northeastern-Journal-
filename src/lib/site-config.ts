@@ -123,7 +123,7 @@ export const siteConfig = {
         { label: "Contributors", href: "/authors" },
         { label: "Cherokee Nana", href: "/cherokee-nana" },
         { label: "Newsletter", href: "/newsletter" },
-        { label: "Print Subscriptions", href: "/subscribe" },
+        { label: "Subscribe", href: "/subscribe" },
       ],
     },
   ],

@@ -66,6 +66,36 @@ export const siteConfig = {
     thisWeekMax: 5,
   },
   /**
+   * Print subscriptions, shown on /subscribe.
+   *
+   * While `enabled` is false the plans are on display only: their buttons
+   * read "Coming soon", do nothing and collect nothing. Setting it to true
+   * is the one switch that turns the buttons on, once Stripe Checkout is
+   * wired up (see the TODO in components/subscribe/print-plan-button.tsx).
+   */
+  printSubscriptions: {
+    enabled: false,
+    plans: [
+      {
+        id: "online_print",
+        name: "Online + Print",
+        // TODO: set the yearly price in US dollars, e.g. 120. Until then
+        // the card shows "Price coming soon".
+        priceYearly: null as number | null,
+        description: "The website and the printed paper, mailed to you.",
+        cta: "Get both",
+      },
+      {
+        id: "print_only",
+        name: "Print Only",
+        // TODO: set the yearly price in US dollars.
+        priceYearly: null as number | null,
+        description: "The printed paper, mailed to you.",
+        cta: "Get print",
+      },
+    ],
+  },
+  /**
    * Fallback navigation, used only before anything is published. Every entry
    * must be a page that exists unconditionally — section pages 404 while
    * empty, so they can't appear here. The real nav is assembled at request

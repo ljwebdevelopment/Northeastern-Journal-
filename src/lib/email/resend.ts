@@ -23,8 +23,7 @@ export const emailConfig = {
    * every commercial email; it renders in the footer of all templates.
    */
   mailingAddress:
-    process.env.NEWSLETTER_MAILING_ADDRESS ??
-    "Northeastern Journal, Northeastern Oklahoma, USA",
+    process.env.NEWSLETTER_MAILING_ADDRESS?.trim() || siteConfig.mailingAddress,
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? siteConfig.url,
 };
 

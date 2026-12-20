@@ -127,7 +127,7 @@ export default function PrivacyPage() {
             editor@northeasternjournal.com
           </a>
           <br />
-          Northeastern Journal, Northeastern Oklahoma, USA
+          {siteConfig.mailingAddress}
         </p>
 
         <p className="text-sm">

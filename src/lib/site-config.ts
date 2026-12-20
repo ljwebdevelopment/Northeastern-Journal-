@@ -9,6 +9,13 @@ export const siteConfig = {
   url: "https://www.northeasternjournal.com",
   /** Newsroom inbox for tips and corrections; shown in the footer and on About. */
   contactEmail: "editor@northeasternjournal.com",
+  /**
+   * Postal address shown in every newsletter footer (required by US
+   * anti-spam law) and on the Privacy page. To change it, edit this one line.
+   * A NEWSLETTER_MAILING_ADDRESS setting in Vercel, if present, overrides it
+   * in emails.
+   */
+  mailingAddress: "Northeastern Journal, 514 S. Muskogee Ave., Tahlequah, OK 74464",
   ogImage: "https://www.northeasternjournal.com/opengraph-image",
   /**
    * The people who founded and operate the Journal. Rendered on the About

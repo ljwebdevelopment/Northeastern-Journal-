@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { revalidateTag } from "next/cache";
+import { COMMENTS_CACHE_TAG, createServerSupabase } from "@/lib/supabase/server";
 
 /**
  * Author-initiated comment deletion.
@@ -51,6 +52,9 @@ export async function DELETE(
       status: 403,
     });
   }
+
+  // Drop the removed text from cached article pages straight away.
+  revalidateTag(COMMENTS_CACHE_TAG, { expire: 0 });
 
   return NextResponse.json({ ok: true });
 }

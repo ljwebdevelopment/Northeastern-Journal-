@@ -1,7 +1,7 @@
 import "server-only";
 
 import { normalizeTime, type WeekItem } from "./week-items";
-import { createPublicSupabase } from "@/lib/supabase/server";
+import { COMMENTS_CACHE_TAG, createPublicSupabase } from "@/lib/supabase/server";
 import type {
   ArticleWithRelations,
   AuthorRow,
@@ -673,12 +673,16 @@ export async function fetchAuthorSubscriberCounts(): Promise<Record<string, numb
  * The public comment thread for an article, oldest first.
  *
  * Reads through `get_article_comments`, which omits `delete_token` and the
- * stored IP/user-agent — so nothing this returns is unsafe to render. Read
- * uncached: a reader who posts a comment should see the thread they just
- * joined, not a snapshot from five minutes ago.
+ * stored IP/user-agent — so nothing this returns is unsafe to render.
+ *
+ * Cached for a minute under COMMENTS_CACHE_TAG, which the comment routes clear
+ * on every post and delete. It used to be read uncached, and that made every
+ * article page render on each request: Next treats a page that reads
+ * uncached data as fully dynamic. A reader who posts still sees their comment
+ * at once; the comment section adds it in the browser.
  */
 export async function fetchArticleComments(slug: string): Promise<PublicCommentRow[]> {
-  const supabase = createPublicSupabase(0);
+  const supabase = createPublicSupabase(60, [COMMENTS_CACHE_TAG]);
   if (!supabase) return [];
 
   const { data, error } = await supabase.rpc("get_article_comments", {

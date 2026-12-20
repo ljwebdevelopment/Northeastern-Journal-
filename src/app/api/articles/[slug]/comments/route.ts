@@ -1,5 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createAdminSupabase, createServerSupabase } from "@/lib/supabase/server";
+import { revalidateTag } from "next/cache";
+import {
+  COMMENTS_CACHE_TAG,
+  createAdminSupabase,
+  createServerSupabase,
+} from "@/lib/supabase/server";
 import { hasServiceRole } from "@/lib/supabase/env";
 import { verifyCaptcha } from "@/lib/security/captcha";
 
@@ -141,6 +146,10 @@ export async function POST(
       { status: 500 }
     );
   }
+
+  // Other readers get the new comment on their next load, not after the
+  // comment cache's minute runs out.
+  revalidateTag(COMMENTS_CACHE_TAG, { expire: 0 });
 
   // The delete token is returned here and nowhere else. The browser stores it
   // so the author can remove their own comment later.

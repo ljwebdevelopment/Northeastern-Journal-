@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { showViewCount } from "@/lib/engagement";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getNewsletterIssueBySlug, getNewsletterIssues } from "@/lib/content/api";
+import { getArticles, getNewsletterIssueBySlug, getNewsletterIssues } from "@/lib/content/api";
+import { isPartnerContent } from "@/lib/content/content-type";
+import { PartnerBadge } from "@/components/article/content-type-label";
 import { siteConfig } from "@/lib/site-config";
 import { socialImage, twitterMetadata } from "@/lib/social-image";
 import { breadcrumbJsonLd } from "@/lib/jsonld";
@@ -57,6 +59,13 @@ export default async function NewsletterIssuePage({
   if (!issue && isContentDegraded()) return <ServiceNotice />;
   if (!issue) notFound();
 
+  // Issues keep a snapshot of what went out, which predates the partner
+  // label, so it comes from the live articles. A piece since unpublished
+  // simply shows no label.
+  const partnerSlugs = new Set(
+    (await getArticles()).filter((a) => isPartnerContent(a.contentType)).map((a) => a.slug)
+  );
+
   return (
     <article className="content-container py-10">
       <Breadcrumbs
@@ -104,7 +113,12 @@ export default async function NewsletterIssuePage({
         {issue.lead && (
           <section className="mt-12">
             <SectionHeading>The Lead</SectionHeading>
-            {issue.lead.categoryName && <p className="kicker mt-5">{issue.lead.categoryName}</p>}
+            {(issue.lead.categoryName || partnerSlugs.has(issue.lead.slug)) && (
+              <p className="kicker mt-5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                {partnerSlugs.has(issue.lead.slug) && <PartnerBadge />}
+                {issue.lead.categoryName}
+              </p>
+            )}
             <h2 className="mt-2 font-serif text-2xl font-bold leading-tight sm:text-3xl">
               <Link href={issue.lead.url} className="hover:text-brand">
                 {issue.lead.title}
@@ -132,7 +146,8 @@ export default async function NewsletterIssuePage({
               {issue.latest.map((item) => (
                 <li key={item.slug} className="py-4">
                   <Link href={item.url} className="group">
-                    <p className="kicker">
+                    <p className="kicker flex flex-wrap items-center gap-x-2 gap-y-1">
+                      {partnerSlugs.has(item.slug) && <PartnerBadge />}
                       {[item.categoryName, formatDate(item.publishedAt)]
                         .filter(Boolean)
                         .join(" · ")}
@@ -158,6 +173,11 @@ export default async function NewsletterIssuePage({
                     {i + 1}
                   </span>
                   <Link href={item.url} className="group min-w-0">
+                    {partnerSlugs.has(item.slug) && (
+                      <p className="kicker mb-1">
+                        <PartnerBadge />
+                      </p>
+                    )}
                     <h3 className="font-serif text-lg font-bold group-hover:text-brand">
                       {item.title}
                     </h3>

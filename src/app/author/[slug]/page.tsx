@@ -40,6 +40,7 @@ import {
   type WorkKind,
 } from "@/components/author/author-work";
 import type { Article, Author, Category } from "@/lib/content/types";
+import { isPartnerContent } from "@/lib/content/content-type";
 
 // Pagination reads `searchParams`, which cannot be accessed while Next is
 // statically generating. Any slug not covered by `generateStaticParams`
@@ -138,6 +139,7 @@ function articleItem(
     image: a.image,
     imageAlt: a.imageAlt,
     section: categories.find((c) => c.slug === a.category)?.name,
+    partner: isPartnerContent(a.contentType),
   };
 }
 

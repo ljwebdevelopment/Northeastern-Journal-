@@ -1,16 +1,17 @@
 import Link from "next/link";
 import type { Article } from "@/lib/content/types";
-import { contentTypeLabel } from "@/lib/content/content-type";
+import { PARTNER_LABEL, contentTypeLabel } from "@/lib/content/content-type";
 import { cn } from "@/lib/utils";
 
 /**
- * The News / Opinion / "From <organization>" label on every story.
+ * The News / Opinion / "From our partners" label on every story.
  *
  * Same small caps as the red section kicker, but each type reads differently
  * at a glance, in colour and in shape:
- *   News     plain dark text, the paper's own reporting
- *   Opinion  a solid dark chip
- *   From …   an outlined grey box: material the Journal didn't write
+ *   News               plain dark text, the paper's own reporting
+ *   Opinion            a solid dark chip
+ *   From our partners  an outlined box, then the organization's name:
+ *                      material a partner institution supplied
  */
 export function ContentTypeLabel({
   article,
@@ -27,23 +28,69 @@ export function ContentTypeLabel({
 }) {
   const type = article.contentType;
   const inverted = tone === "inverted";
+  const textSize = size === "md" ? "text-xs tracking-[0.1em]" : "text-[11px] tracking-[0.12em]";
+
+  if (type === "press") {
+    const source = article.contentSource?.trim();
+    return (
+      <span
+        data-content-type={type}
+        className={cn(
+          "inline-flex flex-wrap items-center gap-x-2 gap-y-1 font-sans font-extrabold uppercase leading-none",
+          textSize,
+          className
+        )}
+      >
+        <PartnerBadge inverted={inverted} />
+        {source && (
+          <>
+            {/* Keeps the two apart when read as text or aloud. */}
+            <span className="sr-only">, </span>
+            <span className={inverted ? "text-white" : "text-muted"}>{source}</span>
+          </>
+        )}
+      </span>
+    );
+  }
+
   return (
     <span
       data-content-type={type}
       className={cn(
         "inline-block font-sans font-extrabold uppercase leading-none",
-        size === "md" ? "text-xs tracking-[0.1em]" : "text-[11px] tracking-[0.12em]",
+        textSize,
         type === "news" && (inverted ? "text-white" : "text-foreground"),
         type === "opinion" &&
           (inverted ? "bg-white px-1.5 py-[3px] text-black" : "bg-foreground px-1.5 py-[3px] text-background"),
-        type === "press" &&
-          (inverted
-            ? "border border-white/80 px-1.5 py-[2px] text-white"
-            : "border border-muted px-1.5 py-[2px] text-muted"),
         className
       )}
     >
       {contentTypeLabel(type, article.contentSource)}
+    </span>
+  );
+}
+
+/**
+ * The "From our partners" box on its own, for lists that set their own
+ * kicker (author work lists, newsletter archive pages). Inherits the
+ * surrounding text size.
+ */
+export function PartnerBadge({
+  inverted = false,
+  className,
+}: {
+  inverted?: boolean;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        "inline-block border px-1.5 py-[2px] font-sans font-extrabold uppercase leading-none",
+        inverted ? "border-white/80 text-white" : "border-foreground/70 text-foreground",
+        className
+      )}
+    >
+      {PARTNER_LABEL}
     </span>
   );
 }

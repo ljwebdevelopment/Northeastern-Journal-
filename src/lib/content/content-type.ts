@@ -106,6 +106,23 @@ export function contentTypeLabel(type: ContentType, source?: string | null): str
 }
 
 /**
+ * Material from partner institutions (NSU, RSU and the like) is stored as
+ * `press`. Readers see it marked "From our partners" wherever it appears,
+ * followed by the organization's name.
+ */
+export const PARTNER_LABEL = "From our partners";
+export const isPartnerContent = (type?: string | null) => type === "press";
+
+/**
+ * What a reader sees: "News", "Opinion", or for partner material
+ * "From our partners · Northeastern State University".
+ */
+export function readerLabel(type: ContentType, source?: string | null): string {
+  if (!isPartnerContent(type)) return contentTypeLabel(type, source);
+  return source?.trim() ? `${PARTNER_LABEL} · ${source.trim()}` : PARTNER_LABEL;
+}
+
+/**
  * The section name beside the label says nothing new when it is the label:
  * "Opinion · Opinion". Callers drop it then.
  */

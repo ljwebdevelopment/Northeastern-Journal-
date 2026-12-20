@@ -320,10 +320,29 @@ html[data-text-size="xl"] .prose :where(p, li) {
   animation: like-ring 0.55s ease-out forwards;
 }
 
+/* Article subscribe prompt (components/article/subscribe-prompt.tsx):
+   rises in from the bottom with a fading backdrop. */
+@keyframes nj-prompt-in {
+  from { opacity: 0; transform: translateY(1.5rem); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes nj-backdrop-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.nj-prompt[open] {
+  animation: nj-prompt-in 0.28s ease-out;
+}
+.nj-prompt[open]::backdrop {
+  animation: nj-backdrop-in 0.28s ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-ticker,
   .animate-like-pop,
-  .animate-like-ring {
+  .animate-like-ring,
+  .nj-prompt[open],
+  .nj-prompt[open]::backdrop {
     animation: none;
   }
 }

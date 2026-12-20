@@ -15,9 +15,6 @@ import type { PrintSubscriberRow } from "@/lib/supabase/types";
  * run twice for the same event (Stripe retries deliveries).
  */
 
-/** The Sunday Letter choice offered on the checkout page. */
-export const SUNDAY_LETTER_FIELD = "sunday_letter";
-
 function addressFields(address: Stripe.Address | null | undefined) {
   return {
     address_line1: address?.line1?.trim() ?? "",
@@ -50,8 +47,8 @@ const idOf = (v: string | { id: string } | null | undefined) =>
 /**
  * checkout.session.completed: a new subscriber. Saves them, copies their
  * mailing address onto the Stripe customer (so the "manage" page can edit
- * it), signs them up to the Sunday Letter if they asked, and sends the
- * confirmation email once.
+ * it), enrolls them in the Sunday Letter (it comes with the print
+ * subscription), and sends the confirmation email once.
  */
 export async function recordCheckout(session: Stripe.Checkout.Session): Promise<void> {
   if (session.mode !== "subscription" || session.metadata?.product !== PRINT_PRODUCT_TAG) return;
@@ -67,8 +64,9 @@ export async function recordCheckout(session: Stripe.Checkout.Session): Promise<
   const name = (shipping?.name || session.customer_details?.name || "").trim();
   const email = (session.customer_details?.email ?? "").trim().toLowerCase();
   const address = addressFields(shipping?.address ?? session.customer_details?.address);
-  const wantsLetter =
-    session.custom_fields?.find((f) => f.key === SUNDAY_LETTER_FIELD)?.dropdown?.value === "yes";
+  // The Sunday Letter is included with print. Enrolled on the same
+  // `subscribers` list the free Online signup uses; see joinSundayLetter.
+  const getsLetter = await joinSundayLetter(email, name);
 
   const signedUp = siteDateKey(new Date(session.created * 1000));
   const first = firstIssueMonth(signedUp, siteConfig.printSubscription);
@@ -85,7 +83,7 @@ export async function recordCheckout(session: Stripe.Checkout.Session): Promise<
         ...address,
         ...subscriptionFields(subscription),
         first_issue: issueDate(first),
-        sunday_letter_opt_in: wantsLetter,
+        sunday_letter_opt_in: getsLetter,
       },
       { onConflict: "stripe_subscription_id" }
     )
@@ -100,8 +98,6 @@ export async function recordCheckout(session: Stripe.Checkout.Session): Promise<
       shipping: { name, address: shipping.address as Stripe.AddressParam },
     });
   }
-
-  if (wantsLetter) await joinSundayLetter(email, name);
 
   if (row.confirmation_sent_at) return;
   // Claim the email first, so two overlapping deliveries can't both send it.
@@ -120,7 +116,7 @@ export async function recordCheckout(session: Stripe.Checkout.Session): Promise<
     firstIssue: first,
     address,
     manageToken: row.manage_token,
-    sundayLetter: wantsLetter,
+    sundayLetter: getsLetter,
   });
   if (!result.ok) {
     // Release the claim and fail, so Stripe retries the delivery later.
@@ -157,22 +153,42 @@ export async function syncCustomer(customer: Stripe.Customer): Promise<void> {
 }
 
 /**
- * Adds a print subscriber to the Sunday Letter, as they chose at checkout.
- * Leaves anyone already subscribed alone; re-subscribes someone who had left.
+ * Enrolls a print subscriber in the Sunday Letter, which comes with the
+ * print subscription. Uses the same `subscribers` table as the free signup
+ * (/api/newsletter/subscribe), keyed on email, so nobody is added twice:
+ *
+ *   - already subscribed .......... left alone
+ *   - unsubscribed earlier ........ left alone: we respect that choice, and
+ *                                    they can sign up again any time
+ *   - bounced ..................... left alone: the address doesn't take mail
+ *   - pending, or not on the list . subscribed now
+ *
+ * Returns whether they now get the Sunday Letter. A failure here is logged,
+ * not thrown: the print subscription must still be saved and confirmed.
  */
-async function joinSundayLetter(email: string, name: string): Promise<void> {
+async function joinSundayLetter(email: string, name: string): Promise<boolean> {
+  if (!email) return false;
   const supabase = createAdminSupabase();
-  const { data: existing } = await supabase
+  const { data: existing, error: lookupError } = await supabase
     .from("subscribers")
     .select("id, status")
     .eq("email", email)
     .maybeSingle();
-  if (existing?.status === "confirmed") return;
+  if (lookupError) {
+    console.error("[print] Sunday Letter lookup failed:", lookupError.message);
+    return false;
+  }
+  if (existing?.status === "confirmed") return true;
+  if (existing?.status === "unsubscribed" || existing?.status === "bounced") return false;
 
   const now = new Date().toISOString();
   const fields = { status: "confirmed" as const, confirmed_at: now, unsubscribed_at: null, source: "print_checkout" };
   const { error } = existing
     ? await supabase.from("subscribers").update(fields).eq("id", existing.id)
     : await supabase.from("subscribers").insert({ email, name: name || null, ...fields });
-  if (error) console.error("[print] Sunday Letter signup failed:", error.message);
+  if (error) {
+    console.error("[print] Sunday Letter signup failed:", error.message);
+    return false;
+  }
+  return true;
 }

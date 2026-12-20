@@ -3,7 +3,6 @@ import { siteConfig } from "@/lib/site-config";
 import { createAdminSupabase } from "@/lib/supabase/server";
 import { hasServiceRole } from "@/lib/supabase/env";
 import { getStripe, isStripeConfigured, printPriceId, PRINT_PRODUCT_TAG } from "@/lib/stripe";
-import { SUNDAY_LETTER_FIELD } from "@/lib/print/subscribers";
 
 /**
  * Starts a print subscription: creates a Stripe Checkout Session and sends
@@ -42,27 +41,13 @@ export async function POST(request: NextRequest) {
       // The paper is mailed: name and full US address are required.
       shipping_address_collection: { allowed_countries: ["US"] },
       billing_address_collection: "auto",
-      custom_fields: [
-        {
-          key: SUNDAY_LETTER_FIELD,
-          type: "dropdown",
-          label: { type: "custom", custom: "Also get the Sunday Letter? (free weekly email)" },
-          dropdown: {
-            default_value: "no",
-            options: [
-              { label: "No thanks", value: "no" },
-              { label: "Yes, send it", value: "yes" },
-            ],
-          },
-        },
-      ],
       custom_text: {
         shipping_address: {
           message:
             "We mail your copy of the paper here every month. US addresses only; postage is included.",
         },
         submit: {
-          message: `Renews at $${printSubscription.priceYearly} a year. Update your address or cancel any time from the link in your confirmation email.`,
+          message: `Includes The Sunday Letter, our free weekly email. Renews at $${printSubscription.priceYearly} a year. Update your address or cancel any time from the link in your confirmation email.`,
         },
       },
       allow_promotion_codes: true,

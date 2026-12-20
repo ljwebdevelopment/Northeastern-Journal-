@@ -10,7 +10,7 @@ Built. Setup steps for Stripe and Vercel are in [STRIPE_SETUP.md](STRIPE_SETUP.m
 | Renewal | Auto-renews yearly; cancel anytime in Stripe's customer portal (takes effect at the end of the paid year) |
 | Payments | Stripe Checkout (hosted). The site never sees card numbers |
 | First issue | Sign up on or before the 15th, get next month's issue; later, the month after. Nobody before the **March 2027** launch edition. Issues arrive in the first week of the month |
-| Sunday Letter | Optional at checkout, defaults to "No thanks" |
+| Sunday Letter | Included. Every buyer is enrolled on the same `subscribers` list as the free plan; nobody is added twice, and anyone who unsubscribed earlier is left alone |
 | Mailing list | Newsroom → Print subscribers: copy counts + CSV sorted by ZIP |
 | Goal | 100 subscribers by February 2027 |
 | Sales tax | Not collected yet; check with an accountant. Stripe Tax can be added later |

@@ -153,7 +153,6 @@ export function mapArticle(row: ArticleWithRelations): Article {
     trending: row.is_trending,
     mostRead: false,
     region: row.region ?? undefined,
-    isDemo: false,
   };
 }
 

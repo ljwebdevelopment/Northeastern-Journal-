@@ -22,7 +22,7 @@ export const metadata: Metadata = {
  */
 export default async function CorrectionsPage() {
   const corrected = (await getArticles())
-    .filter((a) => !a.isDemo && a.correctionNote)
+    .filter((a) => a.correctionNote)
     .sort((a, b) =>
       (b.correctionAt ?? b.publishedAt).localeCompare(a.correctionAt ?? a.publishedAt)
     );

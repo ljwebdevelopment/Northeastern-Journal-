@@ -10,7 +10,6 @@ import {
   getTags,
   getVideos,
 } from "@/lib/content/api";
-import { demoContentConfig } from "@/lib/content/demo-config";
 import { toIsoOffset } from "@/lib/dates";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -111,7 +110,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: 0.4,
       })),
     ...articles
-      .filter((a) => !a.isDemo || demoContentConfig.indexable)
       .map((a) => ({
         url: `${siteConfig.url}/article/${a.category}/${a.slug}`,
         lastModified: toIsoOffset(a.updatedAt ?? a.publishedAt),

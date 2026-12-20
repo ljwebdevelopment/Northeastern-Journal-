@@ -39,7 +39,6 @@ import { cn, readingTime } from "@/lib/utils";
 import { formatViews } from "@/lib/format-views";
 import { showCommentCount, showViewCount } from "@/lib/engagement";
 import { ViewTracker } from "@/components/article/view-tracker";
-import { demoContentConfig } from "@/lib/content/demo-config";
 import { isContentDegraded } from "@/lib/content/outage";
 import { ServiceNotice } from "@/components/shared/service-notice";
 import { WidgetBoundary } from "@/components/shared/widget-boundary";
@@ -70,7 +69,6 @@ export async function generateMetadata({
   const author = bylines[0];
   const url = article.canonicalUrl
     ?? `${siteConfig.url}/article/${article.category}/${article.slug}`;
-  const noindex = Boolean(article.isDemo) && !demoContentConfig.indexable;
   const description = article.metaDescription || article.excerpt;
   const title = article.seoTitle || article.title;
   // Lead images are stored at 3:2; anything unusable as a card (missing,
@@ -88,7 +86,6 @@ export async function generateMetadata({
       : undefined,
     keywords: article.tags,
     alternates: { canonical: url },
-    robots: noindex ? { index: false, follow: true } : undefined,
     openGraph: {
       type: "article",
       siteName: siteConfig.name,
@@ -158,12 +155,9 @@ export default async function ArticlePage({
       <WidgetBoundary>
         <ImageLightbox />
       </WidgetBoundary>
-      {/* Placeholder archive entries have no row to count against. */}
-      {!article.isDemo && (
-        <WidgetBoundary>
-          <ViewTracker slug={article.slug} />
-        </WidgetBoundary>
-      )}
+      <WidgetBoundary>
+        <ViewTracker slug={article.slug} />
+      </WidgetBoundary>
       <Breadcrumbs
         items={[
           ...(category ? [{ name: category.name, href: `/category/${category.slug}` }] : []),

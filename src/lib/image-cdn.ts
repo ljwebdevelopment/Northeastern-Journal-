@@ -42,7 +42,7 @@ const UNOPTIMIZABLE = /\.(svgz?|gif|ico)$/i;
 function isOptimizable(url: URL): boolean {
   if (UNOPTIMIZABLE.test(url.pathname)) return false;
   const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const hosts = new Set(["picsum.photos", "img.youtube.com"]);
+  const hosts = new Set(["img.youtube.com"]);
   if (supabase) {
     try {
       hosts.add(new URL(supabase).hostname);

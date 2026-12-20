@@ -1,34 +1,13 @@
 /**
  * Data access boundary. Every page and component goes through these functions
- * rather than importing a data source directly.
- *
- * Two sources feed it:
- *
- *   1. **Supabase** — everything editors publish from /admin. Marked
- *      `isDemo: false`.
- *   2. **`data.ts`** — the built-in placeholder archive shipped with the
- *      rebuild. Marked `isDemo: true`.
- *
- * They are merged and passed through `resolveContent`, which drops the
- * placeholders from any listing that has at least one real article. So the
- * site looks complete on day one, and each real story published quietly
- * replaces showcase content — no flag to flip, no code change. Once the
- * archive is fully populated the placeholders disappear on their own.
+ * rather than importing a data source directly. Content comes from Supabase:
+ * everything editors publish from /admin.
  */
 import { cache } from "react";
 import { siteDateKey } from "@/lib/dates";
 import { addDays, upcomingWeekItems, type WeekItem } from "./week-items";
 import articleAudio from "./article-audio.json";
-import {
-  articles as placeholderArticles,
-  authors as placeholderAuthors,
-  books as allBooks,
-  categories as placeholderCategories,
-  conversations as allConversations,
-  newsletterIssues as allNewsletterIssues,
-  videos as allVideos,
-} from "./data";
-import { resolveContent } from "./demo-config";
+import { categories as sectionCategories } from "./data";
 import {
   fetchArticleComments,
   fetchArticleSearch,
@@ -64,8 +43,8 @@ import type {
 const byDateDesc = <T extends { publishedAt: string }>(items: T[]) =>
   [...items].sort((a, b) => +new Date(b.publishedAt) - +new Date(a.publishedAt));
 
-/** Lets real articles supersede placeholders, then sorts newest-first. */
-const resolved = (items: Article[]) => byDateDesc(resolveContent(items));
+/** Newest-first. */
+const resolved = (items: Article[]) => byDateDesc(items);
 
 // --- Pagination -------------------------------------------------------------
 
@@ -82,14 +61,10 @@ export const DEFAULT_PER_PAGE = 12;
 /**
  * Slices a resolved list into a page.
  *
- * Paging happens here rather than in SQL because a listing is two sources
- * merged — the live archive and the built-in placeholder archive, with the
- * former superseding the latter. `LIMIT 12` against Supabase would page
- * through only half the data and produce short or duplicated pages as the
- * placeholders retire. The upstream fetch is capped (500 articles), so the
- * merged array is bounded and this stays cheap; when the archive outgrows that
- * cap, the placeholders will long since have been superseded, and the fetch
- * can move to a real SQL LIMIT/OFFSET with no change to callers.
+ * Paging happens here, over the already-fetched list. The upstream fetch is
+ * capped (500 articles), so the array is bounded and this stays cheap; when
+ * the archive outgrows that cap, the fetch can move to a real SQL
+ * LIMIT/OFFSET with no change to callers.
  */
 export function paginate<T>(items: T[], page = 1, perPage = DEFAULT_PER_PAGE): Page<T> {
   const total = items.length;
@@ -113,19 +88,9 @@ export function paginate<T>(items: T[], page = 1, perPage = DEFAULT_PER_PAGE): P
  * asks for featured + trending + most-read articles hits Supabase once.
  */
 
-const allArticlesMerged = cache(async (): Promise<Article[]> => {
-  const live = await fetchPublishedArticles();
-  return [...live, ...placeholderArticles];
-});
+const allArticlesMerged = cache(async (): Promise<Article[]> => fetchPublishedArticles());
 
-const allAuthorsMerged = cache(async (): Promise<Author[]> => {
-  const live = await fetchAuthors();
-  if (live.length === 0) return placeholderAuthors;
-  // Live authors win on slug collisions; placeholder bylines stay visible
-  // so their historical articles still resolve to a profile.
-  const seen = new Set(live.map((a) => a.slug));
-  return [...live, ...placeholderAuthors.filter((a) => !seen.has(a.slug))];
-});
+const allAuthorsMerged = cache(async (): Promise<Author[]> => fetchAuthors());
 
 /**
  * The seven sections, in masthead order. Names and descriptions come from
@@ -134,7 +99,7 @@ const allAuthorsMerged = cache(async (): Promise<Author[]> => {
  */
 const allCategoriesMerged = cache(async (): Promise<Category[]> => {
   const live = new Map((await fetchCategories()).map((c) => [c.slug as string, c]));
-  return placeholderCategories.map((c) => live.get(c.slug) ?? c);
+  return sectionCategories.map((c) => live.get(c.slug) ?? c);
 });
 
 // --- Categories -------------------------------------------------------------
@@ -155,8 +120,7 @@ export async function getArticles(): Promise<Article[]> {
 
 export async function getArticleBySlug(slug: string): Promise<Article | undefined> {
   const all = await allArticlesMerged();
-  // Prefer a real article over a placeholder if both somehow share a slug.
-  return all.find((a) => a.slug === slug && !a.isDemo) ?? all.find((a) => a.slug === slug);
+  return all.find((a) => a.slug === slug);
 }
 
 export async function getArticlesByCategory(category: CategorySlug): Promise<Article[]> {
@@ -323,10 +287,8 @@ export async function getRelatedArticles(article: Article, limit = 3): Promise<A
  * Site search.
  *
  * Postgres does the matching for live articles — stemming, stop words, phrase
- * handling, and a GIN index instead of a scan over every body. The built-in
- * placeholder archive has no row in Postgres, so it is matched here on the
- * same terms, and both sets are then ranked by one rule so a placeholder and a
- * real article can be ordered against each other honestly.
+ * handling, and a GIN index instead of a scan over every body. The matches
+ * are then ranked here by one simple rule.
  *
  * Ranking is deliberately simple and explainable: where the words appear
  * (headline beats body), how many of them appear, and recency as the
@@ -343,16 +305,9 @@ export async function searchArticles(query: string): Promise<Article[]> {
     .split(/\s+/)
     .filter((t) => t.length > 1);
 
-  const [live, placeholders] = await Promise.all([
-    fetchArticleSearch(q),
-    Promise.resolve(placeholderArticles.filter((a) => scoreArticle(a, terms) > 0)),
-  ]);
+  const live = await fetchArticleSearch(q);
 
-  // resolveContent still decides whether placeholders belong in the result at
-  // all; ranking only reorders whatever survives it.
-  const merged = resolveContent([...live, ...placeholders]);
-
-  return merged
+  return live
     .map((article) => ({ article, score: scoreArticle(article, terms) }))
     // A live match may score zero here — Postgres stems ("running" matches
     // "run") where this does not. Keep it: the database said it matched.
@@ -473,20 +428,11 @@ export async function getArticleAudio(article: Article) {
 // Ordering is decided in SQL (`sort_order`, then date), so these do not re-sort
 // what comes back: an editor who pins a book to the top means it.
 
-const allBooksMerged = cache(async (): Promise<Book[]> => {
-  const live = await fetchBooks();
-  return live.length > 0 ? live : byDateDesc(allBooks);
-});
+const allBooksMerged = cache(async (): Promise<Book[]> => fetchBooks());
 
-const allVideosMerged = cache(async (): Promise<Video[]> => {
-  const live = await fetchVideos();
-  return live.length > 0 ? live : byDateDesc(allVideos);
-});
+const allVideosMerged = cache(async (): Promise<Video[]> => fetchVideos());
 
-const allConversationsMerged = cache(async (): Promise<Conversation[]> => {
-  const live = await fetchConversations();
-  return live.length > 0 ? live : byDateDesc(allConversations);
-});
+const allConversationsMerged = cache(async (): Promise<Conversation[]> => fetchConversations());
 
 export async function getBooks(): Promise<Book[]> {
   return allBooksMerged();
@@ -524,17 +470,10 @@ export async function getConversationsWithAuthor(authorSlug: string): Promise<Co
   );
 }
 
-/**
- * Sent newsletter issues, newest first.
- *
- * Real issues supersede the placeholder archive outright rather than merging
- * with it — issue numbers have to run in one unbroken sequence, and
- * interleaving two sources would produce duplicates.
- */
-const allNewsletterIssuesMerged = cache(async (): Promise<NewsletterIssue[]> => {
-  const live = await fetchNewsletterIssues();
-  return live.length > 0 ? live : allNewsletterIssues;
-});
+/** Sent newsletter issues. */
+const allNewsletterIssuesMerged = cache(async (): Promise<NewsletterIssue[]> =>
+  fetchNewsletterIssues()
+);
 
 export async function getNewsletterIssues(): Promise<NewsletterIssue[]> {
   return byDateDesc(await allNewsletterIssuesMerged());

@@ -63,8 +63,6 @@ const nextConfig: NextConfig = {
             },
           ]
         : []),
-      // Placeholder archive imagery, retired once the CMS is populated.
-      { protocol: "https" as const, hostname: "picsum.photos" },
       { protocol: "https" as const, hostname: "img.youtube.com" },
     ],
     formats: ["image/avif", "image/webp"],

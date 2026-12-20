@@ -118,8 +118,8 @@ export default async function NewsletterPage() {
 
         {/* Keeps its trust lines: one-click unsubscribe, never sold or
             shared, and the privacy notice link. */}
-        {/* The page's H1 already names the Sunday Letter. */}
-        <NewsletterSignup source="newsletter-page" showHeading={false} />
+        {/* The page's own H1 and subtitle already introduce the letter. */}
+        <NewsletterSignup source="newsletter-page" showIntro={false} />
       </div>
 
       {listed.length > 0 && (

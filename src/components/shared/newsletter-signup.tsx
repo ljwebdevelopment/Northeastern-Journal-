@@ -42,7 +42,7 @@ export function NewsletterSignup({
   variant = "panel",
   source = "website",
   hideWhenSubscribed = true,
-  showHeading = true,
+  showIntro = true,
 }: {
   compact?: boolean;
   variant?: "panel" | "inline";
@@ -53,10 +53,11 @@ export function NewsletterSignup({
    */
   hideWhenSubscribed?: boolean;
   /**
-   * Panel only. Set false on a page whose own heading already says "The
-   * Sunday Letter" (/newsletter), so the name isn't repeated as an H2.
+   * Panel only. Set false on a page that already introduces the Sunday
+   * Letter (/newsletter), so neither the "The Sunday Letter" H2 nor the
+   * description under it repeats the page's own heading and subtitle.
    */
-  showHeading?: boolean;
+  showIntro?: boolean;
 }) {
   // The server can't know, so it renders the inline form hidden and the
   // browser shows it after checking. It sits below the story, out of view
@@ -197,7 +198,7 @@ export function NewsletterSignup({
           <Mail className="mx-auto h-8 w-8 opacity-90" aria-hidden="true" />
         )}
 
-        {showHeading && (
+        {showIntro && (
           <h2 className="mt-4 font-serif text-2xl font-bold sm:text-3xl">
             The Sunday Letter
           </h2>
@@ -207,11 +208,13 @@ export function NewsletterSignup({
           <p className="mx-auto mt-3 max-w-md text-sm opacity-95 sm:text-base">{message}</p>
         ) : (
           <>
-            <p className="mt-2 text-sm opacity-90 sm:text-base">
-              One weekly email from the Northeastern Journal newsroom &mdash;
-              local reporting, civic accountability, and the stories behind the
-              headlines, delivered Sunday mornings.
-            </p>
+            {showIntro && (
+              <p className="mt-2 text-sm opacity-90 sm:text-base">
+                One weekly email from the Northeastern Journal newsroom &mdash;
+                local reporting, civic accountability, and the stories behind the
+                headlines, delivered Sunday mornings.
+              </p>
+            )}
 
             <form
               onSubmit={onSubmit}

@@ -118,7 +118,8 @@ export default function StandardsPage() {
           When we fix a factual error in a published story, we add a dated
           correction note at the end of the story that says what was wrong and
           what is right. Spelling, grammar, and style fixes that don&apos;t change
-          any facts are made without a note.
+          any facts are made without a note. Every correction is also listed
+          on our <Link href="/corrections">corrections page</Link>.
         </p>
         <p>
           Spotted something we got wrong, or have a tip? Email{" "}

@@ -4,7 +4,8 @@ import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { createServerSupabase, CONTENT_CACHE_TAG } from "@/lib/supabase/server";
 import { getSessionUser, canWrite } from "@/lib/auth/roles";
-import { sanitizeArticleHtml, slugify } from "@/lib/richtext";
+import { slugify } from "@/lib/richtext";
+import { sanitizeArticleHtml } from "@/lib/article-html";
 import type { ActionState } from "@/app/admin/actions";
 import {
   COLLECTIONS,

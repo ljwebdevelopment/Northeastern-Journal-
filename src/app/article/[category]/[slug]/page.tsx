@@ -367,7 +367,7 @@ export default async function ArticlePage({
           id="article-body"
           data-zoomable
           className={ARTICLE_PROSE_CLASS}
-          // Sanitized on write in `sanitizeArticleHtml` — see lib/richtext.ts.
+          // Sanitized on write in `sanitizeArticleHtml`, see lib/article-html.ts.
           dangerouslySetInnerHTML={{ __html: article.bodyHtml }}
         />
         <div className="hidden xl:block">

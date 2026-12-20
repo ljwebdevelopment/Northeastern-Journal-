@@ -83,12 +83,18 @@ export function NewsletterSignup({
     }
   }
 
+  // Bot trap. Moved off-screen rather than display:none, because bots skip
+  // fields that are display:none and still fill in ones that are only moved
+  // out of view. It has no label or other text, so nothing reading the page
+  // as text, or a screen reader, ever announces it. Bots go by the `name`.
   const honeypot = (
-    <div aria-hidden className="absolute left-[-9999px] h-0 w-0 overflow-hidden">
-      <label htmlFor={`newsletter-company-${source}`}>Company</label>
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute -left-[9999px] top-auto h-px w-px overflow-hidden"
+    >
       <input
-        id={`newsletter-company-${source}`}
         type="text"
+        name="company"
         tabIndex={-1}
         autoComplete="off"
         value={company}

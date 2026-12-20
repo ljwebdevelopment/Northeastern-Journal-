@@ -44,7 +44,15 @@ export function ThisWeekStrip({
                 <span aria-hidden="true"> — </span>
                 <span className="sr-only">: </span>
                 {item.text}
-                {item.location && <span className="mt-0.5 block text-xs">{item.location}</span>}
+                {/* The venue sits on its own line; the separator keeps title and
+                    venue apart when the strip is read as text or by a screen
+                    reader, where the line break doesn't show. */}
+                {item.location && (
+                  <>
+                    <span className="sr-only"> · </span>
+                    <span className="mt-0.5 block text-xs">{item.location}</span>
+                  </>
+                )}
               </>
             );
             return (

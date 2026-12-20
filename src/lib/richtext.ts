@@ -136,12 +136,31 @@ export function autoExcerpt(html: string, maxChars = 200): string {
  * normalizing tag names.
  */
 export function slugify(input: string): string {
-  return input
+  const slug = input
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
     .replace(/[‘’']/g, "")
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 80);
+    .replace(/^-+|-+$/g, "");
+  return truncateSlug(slug, SLUG_MAX_CHARS);
+}
+
+const SLUG_MAX_CHARS = 80;
+
+/**
+ * Shortens a slug to `max` characters at a word (hyphen) boundary, so URLs
+ * don't end mid-word ("-criminal-ju"). Slugs already within the limit are
+ * returned untouched, which is what keeps existing articles' saved slugs
+ * (all 80 characters or fewer) stable when they are re-saved. A single word
+ * longer than the limit is still cut hard.
+ */
+function truncateSlug(slug: string, max: number): string {
+  if (slug.length <= max) return slug;
+  // The character just past the limit being a hyphen means the cut already
+  // lands between words.
+  if (slug[max] === "-") return slug.slice(0, max);
+  const cut = slug.slice(0, max);
+  const lastHyphen = cut.lastIndexOf("-");
+  return (lastHyphen > 0 ? cut.slice(0, lastHyphen) : cut).replace(/-+$/, "");
 }

@@ -175,8 +175,6 @@ function MastheadHeader({
         {/* Dateline between double rules */}
         <div className="flex items-center justify-center gap-3 border-y-[3px] border-double border-foreground/80 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-foreground/80">
           <TodayLabel />
-          <span aria-hidden="true" className="hidden sm:inline">·</span>
-          <span className="hidden sm:inline">Northeastern Oklahoma</span>
         </div>
 
         {/* Sections */}

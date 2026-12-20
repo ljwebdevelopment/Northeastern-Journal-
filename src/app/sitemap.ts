@@ -52,6 +52,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${siteConfig.url}/standards`, changeFrequency: "yearly", priority: 0.3 },
     { url: `${siteConfig.url}/cherokee-nana`, changeFrequency: "weekly", priority: 0.8 },
     { url: `${siteConfig.url}/newsletter`, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${siteConfig.url}/subscribe`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${siteConfig.url}/search`, changeFrequency: "monthly", priority: 0.3 },
     ...(tags.length > 0
       ? [{ url: `${siteConfig.url}/tag`, changeFrequency: "weekly" as const, priority: 0.4 }]

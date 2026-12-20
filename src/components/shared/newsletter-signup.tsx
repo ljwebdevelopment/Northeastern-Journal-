@@ -40,10 +40,16 @@ export function NewsletterSignup({
   compact = false,
   variant = "panel",
   source = "website",
+  hideWhenSubscribed = true,
 }: {
   compact?: boolean;
   variant?: "panel" | "inline";
   source?: string;
+  /**
+   * Inline only. Set false where the reader asked for the form (the free
+   * plan on /subscribe), so it never opens to nothing.
+   */
+  hideWhenSubscribed?: boolean;
 }) {
   // The server can't know, so it renders the inline form hidden and the
   // browser shows it after checking. It sits below the story, out of view
@@ -105,9 +111,11 @@ export function NewsletterSignup({
 
   if (variant === "inline") {
     // Stay visible to show the thank-you after signing up here.
-    if (alreadySubscribed && state !== "done") return null;
+    if (hideWhenSubscribed && alreadySubscribed && state !== "done") return null;
     return (
-      <div className="rounded-xl border border-border bg-surface px-5 py-5 sm:px-6">
+      // Lays out by its own width (container query), not the window's, so it
+      // stacks inside a narrow column such as a plan card on /subscribe.
+      <div className="@container rounded-xl border border-border bg-surface px-5 py-5 sm:px-6">
         {state === "done" ? (
           <p role="status" className="flex items-center gap-2 text-sm font-medium">
             <MailCheck className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
@@ -120,7 +128,7 @@ export function NewsletterSignup({
             </p>
             <form
               onSubmit={onSubmit}
-              className="mt-3 flex flex-col gap-2 sm:flex-row"
+              className="mt-3 flex flex-col gap-2 @md:flex-row"
               aria-label="Newsletter signup"
             >
               {honeypot}

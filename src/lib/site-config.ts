@@ -82,15 +82,18 @@ export const siteConfig = {
         // TODO: set the yearly price in US dollars, e.g. 120. Until then
         // the card shows "Price coming soon".
         priceYearly: null as number | null,
-        description: "The website and the printed paper, mailed to you.",
+        /** Small label above the plan name; marks the highlighted card. */
+        badge: "Most complete" as string | null,
+        features: ["Everything in Online", "Monthly print edition mailed to you"],
         cta: "Get both",
       },
       {
         id: "print_only",
-        name: "Print Only",
+        name: "Print only",
         // TODO: set the yearly price in US dollars.
         priceYearly: null as number | null,
-        description: "The printed paper, mailed to you.",
+        badge: null as string | null,
+        features: ["Monthly print edition mailed to you", "No emails"],
         cta: "Get print",
       },
     ],

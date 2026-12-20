@@ -12,6 +12,9 @@ import {
   type ArticleAnnouncement,
   type NewsletterIssueView,
 } from "./templates";
+import { printWelcomeEmail } from "./print-templates";
+import { siteConfig } from "@/lib/site-config";
+import { issueLabel } from "@/lib/print/first-issue";
 
 /**
  * All outbound mail. Every function here degrades gracefully: if Resend or the
@@ -94,6 +97,59 @@ export async function sendWelcomeEmail(
 
   if (error) return { ok: false, sent: 0, failed: 1, message: error.message };
   return { ok: true, sent: 1, failed: 0, message: "Welcome email sent." };
+}
+
+// ---------------------------------------------------------------------------
+// Print subscription confirmation
+// ---------------------------------------------------------------------------
+
+/** "You're subscribed" for a new print subscriber, naming their first issue. */
+export async function sendPrintWelcomeEmail(input: {
+  to: string;
+  name: string;
+  /** "YYYY-MM" */
+  firstIssue: string;
+  address: {
+    address_line1: string;
+    address_line2: string | null;
+    city: string;
+    state: string;
+    postal_code: string;
+  };
+  manageToken: string;
+  sundayLetter: boolean;
+}): Promise<SendResult> {
+  if (!isResendConfigured) {
+    return { ok: false, sent: 0, failed: 1, message: "RESEND_API_KEY is not set." };
+  }
+  const { printSubscription } = siteConfig;
+  const label = issueLabel(input.firstIssue);
+  const a = input.address;
+  const mail = printWelcomeEmail({
+    name: input.name,
+    firstIssueLabel: label,
+    arrival: `${printSubscription.arrivalWindow} ${label}`,
+    addressLines: [
+      input.name,
+      a.address_line1,
+      ...(a.address_line2 ? [a.address_line2] : []),
+      `${a.city}, ${a.state} ${a.postal_code}`,
+    ],
+    manageUrl: `${emailConfig.siteUrl}/api/print/manage?token=${encodeURIComponent(input.manageToken)}`,
+    priceYearly: printSubscription.priceYearly,
+    sundayLetter: input.sundayLetter,
+  });
+
+  const { error } = await getResend().emails.send({
+    from: emailConfig.from,
+    replyTo: emailConfig.replyTo,
+    to: input.to,
+    subject: mail.subject,
+    html: mail.html,
+    text: mail.text,
+  });
+  if (error) return { ok: false, sent: 0, failed: 1, message: error.message };
+  return { ok: true, sent: 1, failed: 0, message: "Print confirmation sent." };
 }
 
 // ---------------------------------------------------------------------------

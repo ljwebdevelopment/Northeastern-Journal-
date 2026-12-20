@@ -51,6 +51,8 @@ interface LayoutOptions {
   variant?: "standard" | "sunday";
   /** Omitted for transactional mail (confirmation), required for broadcasts. */
   unsubscribeUrl?: string;
+  /** Footer line for transactional mail; defaults to the signup wording. */
+  footerNote?: string;
 }
 
 /**
@@ -102,7 +104,7 @@ const standardMasthead = () => `
 
           <tr><td style="padding:0 32px;"><div style="border-top:1px solid ${BORDER};margin:20px 0 0 0;"></div></td></tr>`;
 
-function layout({ preheader, body, unsubscribeUrl, variant = "standard" }: LayoutOptions): string {
+function layout({ preheader, body, unsubscribeUrl, variant = "standard", footerNote }: LayoutOptions): string {
   const sunday = variant === "sunday";
   const outer = sunday ? NEWSPRINT_DARK : PAPER;
   const paper = sunday ? NEWSPRINT : "#ffffff";
@@ -148,7 +150,7 @@ ${sunday ? sundayMasthead() : standardMasthead()}
                        &nbsp;·&nbsp;
                        <a href="${emailConfig.siteUrl}/privacy" style="color:${MUTED};">Privacy</a>
                      </p>`
-                  : `<p style="margin:0;">This is a one-time message about your subscription request.</p>`
+                  : `<p style="margin:0;">${escapeHtml(footerNote ?? "This is a one-time message about your subscription request.")}</p>`
               }
             </td>
           </tr>
@@ -606,3 +608,9 @@ export function newsletterIssueEmail(
     text: textLines.join("\n"),
   };
 }
+
+// Shared with print-templates.ts.
+export const emailLayout = layout;
+export const emailButton = button;
+export const escapeEmailHtml = escapeHtml;
+export const EMAIL_COLORS = { BRAND, INK, MUTED, PAPER } as const;

@@ -1,23 +1,23 @@
-"use client";
-
 import { siteConfig } from "@/lib/site-config";
-
-type PrintPlan = (typeof siteConfig.printSubscriptions.plans)[number];
+import { isStripeConfigured } from "@/lib/stripe";
 
 /**
- * A print plan's call to action.
+ * The print subscription's Subscribe button.
  *
- * While print subscriptions are off (`siteConfig.printSubscriptions.enabled`
- * is false) it is a placeholder: it reads "Coming soon", has no click
- * handler and no form, and sends or stores nothing. `aria-disabled` rather
- * than `disabled` keeps it focusable, so screen readers reach it and
- * announce it as unavailable.
+ * A plain form POST to /api/print/checkout, which sends the reader on to
+ * Stripe's payment page: it works with JavaScript off, and nothing is
+ * collected on our side until Stripe confirms the payment.
+ *
+ * Until Stripe is set up (no STRIPE_SECRET_KEY or STRIPE_PRINT_PRICE_ID in
+ * Vercel) it reads "Coming soon", does nothing and collects nothing.
+ * `aria-disabled` rather than `disabled` keeps it focusable, so screen
+ * readers reach it and announce it as unavailable.
  */
-export function PrintPlanButton({ plan }: { plan: PrintPlan }) {
+export function PrintPlanButton() {
   const base =
     "inline-flex min-h-11 w-full items-center justify-center rounded-full px-6 text-sm font-semibold";
 
-  if (!siteConfig.printSubscriptions.enabled) {
+  if (!isStripeConfigured) {
     return (
       <button
         type="button"
@@ -29,18 +29,16 @@ export function PrintPlanButton({ plan }: { plan: PrintPlan }) {
     );
   }
 
+  const { name, priceYearly } = siteConfig.printSubscription;
   return (
-    <button
-      type="button"
-      onClick={() => startPrintCheckout(plan.id)}
-      className={`${base} bg-accent text-accent-foreground transition-opacity hover:opacity-90`}
-    >
-      {plan.cta}
-    </button>
+    <form action="/api/print/checkout" method="post">
+      <button
+        type="submit"
+        className={`${base} bg-accent text-accent-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent`}
+      >
+        Subscribe for ${priceYearly}/year
+        <span className="sr-only">: {name}, continues to our secure payment page</span>
+      </button>
+    </form>
   );
-}
-
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-function startPrintCheckout(planId: PrintPlan["id"]) {
-  // TODO(stripe): start Stripe Checkout for `planId` here.
 }

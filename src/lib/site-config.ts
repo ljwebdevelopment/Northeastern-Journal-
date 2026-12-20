@@ -73,37 +73,34 @@ export const siteConfig = {
     thisWeekMax: 5,
   },
   /**
-   * Print subscriptions, shown on /subscribe.
+   * The print subscription, sold on /subscribe through Stripe Checkout.
    *
-   * While `enabled` is false the plans are on display only: their buttons
-   * read "Coming soon", do nothing and collect nothing. Setting it to true
-   * is the one switch that turns the buttons on, once Stripe Checkout is
-   * wired up (see the TODO in components/subscribe/print-plan-button.tsx).
+   * The button goes live by itself once the three Stripe settings are added
+   * in Vercel (STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, STRIPE_PRINT_PRICE_ID;
+   * see docs/STRIPE_SETUP.md). Until then it reads "Coming soon".
+   *
+   * `priceYearly` is only what the page *shows*. What readers are actually
+   * charged is the Price in Stripe, so change both together.
    */
-  printSubscriptions: {
-    enabled: false,
-    plans: [
-      {
-        id: "online_print",
-        name: "Online + Print",
-        // TODO: set the yearly price in US dollars, e.g. 120. Until then
-        // the card shows "Price coming soon".
-        priceYearly: null as number | null,
-        /** Small label above the plan name; marks the highlighted card. */
-        badge: "Most complete" as string | null,
-        features: ["Everything in Online", "Monthly print edition mailed to you"],
-        cta: "Get both",
-      },
-      {
-        id: "print_only",
-        name: "Print only",
-        // TODO: set the yearly price in US dollars.
-        priceYearly: null as number | null,
-        badge: null as string | null,
-        features: ["Monthly print edition mailed to you", "No emails"],
-        cta: "Get print",
-      },
+  printSubscription: {
+    name: "Print Subscription",
+    priceYearly: 100,
+    issuesPerYear: 12,
+    summary:
+      "Our monthly 8-page tabloid, mailed to your door. Twelve issues a year, postage included.",
+    features: [
+      "A printed 8-page tabloid every month",
+      "12 issues a year, mailed to you",
+      "Postage included (US addresses only)",
+      "Renews yearly; cancel anytime",
     ],
+    fundingLine: "Your subscription funds independent local reporting in northeastern Oklahoma.",
+    /** Subscribe on or before this day of the month → next month's issue. */
+    cutoffDay: 15,
+    /** The first print edition. Earlier subscribers all start with it. */
+    launchIssue: "2027-03",
+    /** When an issue reaches mailboxes, completing "should arrive in …". */
+    arrivalWindow: "the first week of",
   },
   /**
    * Fallback navigation, used only before anything is published. Every entry

@@ -443,6 +443,31 @@ export type WeekItemRow = {
   updated_at: string;
 };
 
+/** Migration 0031. A print-edition subscriber, synced from Stripe. */
+export type PrintSubscriberRow = {
+  id: string;
+  stripe_customer_id: string;
+  stripe_subscription_id: string;
+  name: string;
+  email: string;
+  address_line1: string;
+  address_line2: string | null;
+  city: string;
+  state: string;
+  postal_code: string;
+  country: string;
+  status: string;
+  cancel_at_period_end: boolean;
+  current_period_end: string | null;
+  canceled_at: string | null;
+  first_issue: string;
+  sunday_letter_opt_in: boolean;
+  manage_token: string;
+  confirmation_sent_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 type Table<Row, Insert = Partial<Row>, Update = Partial<Row>> = {
   Row: Row;
   Insert: Insert;
@@ -469,6 +494,7 @@ export interface Database {
       media: Table<MediaRow>;
       settings: Table<SettingRow>;
       subscribers: Table<SubscriberRow>;
+      print_subscribers: Table<PrintSubscriberRow>;
       subscriber_categories: Table<SubscriberCategoryRow>;
       email_sends: Table<EmailSendRow>;
       newsletter_issues: Table<NewsletterIssueRow>;

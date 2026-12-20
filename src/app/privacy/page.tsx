@@ -46,7 +46,8 @@ export default function PrivacyPage() {
         <h2>The short version</h2>
         <p>
           We collect an email address if you choose to subscribe to the
-          newsletter. We do not sell, rent, or share subscriber data with
+          newsletter, and a name and mailing address if you buy a print
+          subscription. We do not sell, rent, or share subscriber data with
           advertisers or data brokers. The site does show ads from Google,
           which uses its own cookies — see Advertising below.
         </p>
@@ -76,9 +77,30 @@ export default function PrivacyPage() {
           </li>
         </ul>
 
+        <h2>Print subscriptions</h2>
+        <ul>
+          <li>
+            <strong>What we store.</strong> Your name, email address, mailing
+            address, and the status of your subscription, so we can mail each
+            month&apos;s paper and send you a receipt-style confirmation.
+          </li>
+          <li>
+            <strong>Payments.</strong> Card payments are handled by{" "}
+            <strong>Stripe</strong>. Your card number goes to Stripe, never to
+            us, and we never see or store it.
+          </li>
+          <li>
+            <strong>Changing or cancelling.</strong> The confirmation email has
+            a link to manage your subscription, where you can update your
+            address or card, or cancel. We only use your address to mail the
+            paper.
+          </li>
+        </ul>
+
         <h2>Who processes your data</h2>
         <p>
-          Email delivery is handled by <strong>Resend</strong>, and subscriber
+          Email delivery is handled by <strong>Resend</strong>, print
+          subscription payments by <strong>Stripe</strong>, and subscriber
           records are stored in <strong>Supabase</strong> (Postgres). The site
           runs on <strong>Vercel</strong>. Each is a processor acting on our
           instructions; none of them receives your address for their own

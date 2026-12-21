@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { Check, Mail } from "lucide-react";
 import { siteConfig } from "@/lib/site-config";
 import { breadcrumbJsonLd } from "@/lib/jsonld";
@@ -57,14 +58,33 @@ export default function SubscribePage() {
         }}
       />
 
-      <header className="mx-auto max-w-2xl text-center">
-        <h1 className="font-serif text-4xl font-bold sm:text-5xl">
-          Subscribe to the Northeastern Journal
-        </h1>
-        <p className="mt-3 text-base text-muted">
-          Read us free online, or get the paper in your mailbox every month.
-        </p>
-      </header>
+      {/* The hero: on desktop the heading sits left and the print edition right;
+          below that the image is stacked above the heading. The heading comes
+          first in the markup so it reads first; `order-first` lifts the image
+          above it on narrower screens. */}
+      <div className="mx-auto grid max-w-5xl items-center gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_480px] lg:gap-12">
+        <header className="mx-auto max-w-2xl text-center lg:mx-0 lg:text-left">
+          <h1 className="font-serif text-4xl font-bold sm:text-5xl">
+            Subscribe to the Northeastern Journal
+          </h1>
+          <p className="mt-3 text-base text-muted">
+            Read us free online, or get the paper in your mailbox every month.
+          </p>
+        </header>
+
+        {/* A transparent cutout with no frame: toned down to the page's warm
+            paper and faded out at the bottom (.nj-print-hero in globals.css). */}
+        <Image
+          src="/images/print-edition-fan.webp"
+          alt="The Northeastern Journal's monthly print edition, with its pages fanned out."
+          width={1375}
+          height={1022}
+          sizes="(min-width: 1024px) 480px, (min-width: 600px) 420px, 70vw"
+          preload
+          fetchPriority="high"
+          className="nj-print-hero animate-fade-in order-first mx-auto block h-auto w-[70vw] max-w-[420px] md:w-full lg:order-none lg:max-w-[480px] lg:-rotate-2"
+        />
+      </div>
 
       <section aria-label="Plans" className="mx-auto mt-10 max-w-4xl">
         <PrintNotice />

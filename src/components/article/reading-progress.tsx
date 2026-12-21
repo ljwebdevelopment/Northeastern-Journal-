@@ -64,10 +64,11 @@ export function ReadingProgress({ targetId }: { targetId: string }) {
   return (
     <div
       aria-hidden="true"
-      // Above the sticky site header (z-50); never intercepts taps. The
-      // neutral track covers the header's own 3px red stripe, which sits in
-      // exactly this spot — without it the red fill is invisible against it.
-      className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-[3px] bg-border print:hidden"
+      // Pinned to the top edge above everything; never intercepts taps. The
+      // header scrolls away, so the bar sits over the story itself: a short
+      // fade in the page color below it (the ::after) lets text dissolve
+      // into it rather than being sliced by a bare line floating over it.
+      className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-[3px] bg-border print:hidden after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-gradient-to-b after:from-background after:to-transparent"
     >
       <div
         ref={barRef}

@@ -5,7 +5,7 @@ Built. Setup steps for Stripe and Vercel are in [STRIPE_SETUP.md](STRIPE_SETUP.m
 | Question | Decision |
 |---|---|
 | Plans | One plan, **Print Subscription**, $100/year, billed annually (replaces the earlier Online+Print / Print-only idea) |
-| Product | Monthly 8-page tabloid, 12 issues a year |
+| Product | Monthly 8-page newspaper, 12 issues a year |
 | Delivery | US addresses only; postage included |
 | Renewal | Auto-renews yearly; cancel anytime in Stripe's customer portal (takes effect at the end of the paid year) |
 | Payments | Stripe Checkout (hosted). The site never sees card numbers |

@@ -24,7 +24,7 @@ repeat steps 2–6 in live mode.
 
 1. Left menu: **Product catalog** → **+ Add product**.
 2. Name: `Print Subscription`
-3. Description: `Monthly 8-page tabloid, mailed to your door. 12 issues a year, postage included. US addresses only.`
+3. Description: `Monthly 8-page print edition, mailed to your door. 12 issues a year, postage included. US addresses only.`
 4. Pricing: **Recurring**, amount `100.00` USD, billing period **Yearly**.
 5. Click **Add product**.
 6. Open the product, find the price under **Pricing**, and copy its ID. It

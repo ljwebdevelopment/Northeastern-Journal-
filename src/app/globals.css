@@ -337,7 +337,26 @@ html[data-text-size="xl"] .prose :where(p, li) {
   animation: nj-backdrop-in 0.28s ease-out;
 }
 
+/* The print edition on /subscribe: colors eased toward the page's warm
+   off-white so the paper matches it and the photos don't shout, and the
+   bottom quarter faded out so it has no hard edge or shadow line. */
+.nj-print-hero {
+  filter: saturate(0.6) contrast(0.9) sepia(0.12) brightness(1.03);
+  -webkit-mask-image: linear-gradient(to bottom, #000 75%, transparent);
+  mask-image: linear-gradient(to bottom, #000 75%, transparent);
+}
+
+/* A soft fade for hero images on load (opacity only). */
+@keyframes nj-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.animate-fade-in {
+  animation: nj-fade-in 0.4s ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
   .animate-ticker,
   .animate-like-pop,
   .animate-like-ring,

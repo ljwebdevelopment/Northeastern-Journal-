@@ -116,6 +116,22 @@ export function ArticleEditor({
   const [state, formAction, pending] = useActionState(saveArticle, initialState);
   const formRef = useRef<HTMLFormElement>(null);
 
+  // React resets a form after its action runs, which put dropdowns and
+  // checkboxes back to what they were when the page loaded, and the next save
+  // stored those old values. A native listener, because React's own onReset
+  // doesn't fire for this reset.
+  useEffect(() => {
+    const form = formRef.current;
+    const keepEdits = (e: Event) => {
+      e.preventDefault();
+      // The one field that should still clear: a note is sent once.
+      const note = form?.elements.namedItem("review_note");
+      if (note instanceof HTMLTextAreaElement) note.value = "";
+    };
+    form?.addEventListener("reset", keepEdits);
+    return () => form?.removeEventListener("reset", keepEdits);
+  }, []);
+
   const [title, setTitle] = useState(article.title);
   // The slug tracks the headline until an editor types their own, after which
   // it's theirs. Derived during render rather than synced in an effect.
@@ -549,9 +565,7 @@ export function ArticleEditor({
             <label className="mt-3 flex cursor-pointer items-center gap-2.5 text-sm first:mt-0">
               <input
                 type="checkbox"
-                // React resets the form after each save. `defaultChecked` tracks
-                // the choice, so the reset lands on it; `checked` would not.
-                defaultChecked={isGuest}
+                checked={isGuest}
                 onChange={(e) => setIsGuest(e.target.checked)}
                 className="h-4 w-4 accent-[var(--brand)]"
               />

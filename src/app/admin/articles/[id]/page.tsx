@@ -76,6 +76,9 @@ export default async function EditArticlePage({
     correctionAt: row.correction_at ?? null,
     contentType: isContentType(row.content_type) ? row.content_type : null,
     contentSource: row.content_source ?? "",
+    guestName: row.guest_name ?? "",
+    guestUrl: row.guest_url ?? "",
+    guestCredit: row.guest_credit ?? "",
     previewToken: row.preview_token,
   };
 

@@ -7,6 +7,7 @@
  */
 
 import type { ContentType } from "./content-type";
+import type { GuestWriter } from "./guest";
 import type { SectionSlug } from "./sections";
 
 /** The seven sections; see `./sections.ts`. */
@@ -105,10 +106,12 @@ export interface Article {
   /** Paragraph-split plain text. Kept for feeds, search, and word counts. */
   body: string[];
   category: CategorySlug;
-  /** Lead byline. */
+  /** Lead byline. Empty when the piece is by a guest writer. */
   authorSlug: string;
   /** Further bylines, in order, for co-written pieces. */
   coAuthorSlugs?: string[];
+  /** An outside writer whose work we republish, credited instead of an author. */
+  guest?: GuestWriter;
   /** Contributors tagged on the piece ("Featuring"), who are not its authors. */
   featuredAuthorSlugs?: string[];
   publishedAt: string; // ISO

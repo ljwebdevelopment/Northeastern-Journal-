@@ -172,6 +172,10 @@ export type ArticleRow = {
   /** Migration 0022. Null = derive from section and byline. */
   content_type?: "news" | "opinion" | "press" | null;
   content_source?: string | null;
+  /** Guest writer, in place of the author (migration 0032). Null for staff work. */
+  guest_name?: string | null;
+  guest_url?: string | null;
+  guest_credit?: string | null;
   created_at: string;
   updated_at: string;
 }

@@ -1,6 +1,7 @@
 "use server";
 
 import { isContentType } from "@/lib/content/content-type";
+import { parseGuestUrl } from "@/lib/content/guest";
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { marked } from "marked";
@@ -85,6 +86,22 @@ export async function saveArticle(
   const title = str(formData, "title");
 
   if (!title) return fail("A title is required.", { title: "Give the article a title." });
+
+  // --- Guest writer: credited instead of an author, with no profile ---------
+  const isGuest = str(formData, "guest_mode") === "on";
+  const guestName = str(formData, "guest_name");
+  const guestUrlRaw = str(formData, "guest_url");
+  const guestUrl = parseGuestUrl(guestUrlRaw);
+  if (isGuest) {
+    if (!guestName) {
+      return fail("A guest name is required.", { guest_name: "Enter the guest writer's name." });
+    }
+    if (guestUrlRaw && !guestUrl) {
+      return fail("The guest link isn't valid.", {
+        guest_url: "Use a full link starting with http:// or https://.",
+      });
+    }
+  }
 
   // --- Body: rich text wins; markdown is a fallback input mode -------------
   const markdown = str(formData, "body_markdown");
@@ -174,7 +191,7 @@ export async function saveArticle(
   // --- Everything else ------------------------------------------------------
   const excerpt = str(formData, "excerpt") || autoExcerpt(bodyHtml);
   const categorySlug = str(formData, "category");
-  const authorSlug = str(formData, "author");
+  const authorSlug = isGuest ? "" : str(formData, "author");
 
   const [categoryId, authorId] = await Promise.all([
     lookupId(supabase, "categories", categorySlug),
@@ -202,6 +219,19 @@ export async function saveArticle(
     is_trending: bool(formData, "is_trending"),
     notify_subscribers: bool(formData, "notify_subscribers"),
   };
+
+  // Saved with the article itself, so the author is never cleared without the
+  // guest being stored. Skipped for staff articles that never had a guest,
+  // which keeps them saving on a database without migration 0032.
+  if (isGuest) {
+    payload.guest_name = guestName;
+    payload.guest_url = guestUrl;
+    payload.guest_credit = str(formData, "guest_credit") || null;
+  } else if (id && formData.has("guest_mode") && (await guestNameOf(supabase, id))) {
+    payload.guest_name = null;
+    payload.guest_url = null;
+    payload.guest_credit = null;
+  }
 
   if (status) payload.status = status;
 
@@ -260,7 +290,7 @@ export async function saveArticle(
   // itself is already saved by now, so a problem here is reported, not fatal.
   let bylineNote = "";
   if (formData.has("bylines_present")) {
-    const coAuthors = uniqueSlugs(formData.getAll("coauthors"), [authorSlug]);
+    const coAuthors = uniqueSlugs(isGuest ? [] : formData.getAll("coauthors"), [authorSlug]);
     const featuring = uniqueSlugs(formData.getAll("featuring"), [authorSlug, ...coAuthors]);
     const problem =
       (await syncAuthorLinks(supabase, "article_coauthors", articleId, coAuthors)) ??
@@ -502,7 +532,8 @@ async function announceIfUnsent(
     author_id: string;
     author: { name: string } | null;
   }[];
-  const names = [author?.name, ...coAuthors.map((r) => r.author?.name)].filter(
+  const guestName = await guestNameOf(supabase, articleId);
+  const names = guestName ? [guestName] : [author?.name, ...coAuthors.map((r) => r.author?.name)].filter(
     (n): n is string => Boolean(n)
   );
   // Only readers following someone on the byline are emailed.
@@ -522,6 +553,14 @@ async function announceIfUnsent(
       .eq("id", articleId)
       .maybeSingle();
     audience = (saved as { notify_audience?: NotifyAudience } | null)?.notify_audience ?? "author";
+  }
+
+  // Checked before the send is stamped, so "All subscribers" can still be used.
+  if (guestName && audience !== "all") {
+    return {
+      ok: false,
+      message: "No announcement sent: guest writers have no subscribers. Choose \"All subscribers\" to send one.",
+    };
   }
 
   await supabase.from("articles").update({ notified_at: new Date().toISOString() }).eq("id", articleId);
@@ -986,6 +1025,16 @@ async function lookupId(
   return data?.id ?? null;
 }
 
+/** The guest writer credited on an article, if any. Null before migration 0032. */
+async function guestNameOf(supabase: Supa, articleId: string): Promise<string | null> {
+  const { data } = await supabase
+    .from("articles")
+    .select("guest_name")
+    .eq("id", articleId)
+    .maybeSingle();
+  return data?.guest_name ?? null;
+}
+
 /** Appends -2, -3, … until the slug is free. */
 async function ensureUniqueSlug(
   supabase: Supa,
@@ -1096,6 +1145,9 @@ function describeLinkError(message: string, hadSelection: boolean): string | nul
 
 /** Turns Postgres errors into something an editor can act on. */
 function friendlyDbError(message: string): string {
+  if (/guest_(name|url|credit).*(schema cache|does not exist)/.test(message)) {
+    return "Guest writers need migration 0032. Nothing was saved.";
+  }
   if (message.includes("Only administrators and editors can publish")) {
     return "Only editors and administrators can publish. Your draft was not changed.";
   }

@@ -107,6 +107,7 @@ export default async function HomePage() {
 
   const nameOf = new Map(authors.map((a) => [a.slug, a.name]));
   const byline = (article: Article) => {
+    if (article.guest) return article.guest.name;
     const names = [article.authorSlug, ...(article.coAuthorSlugs ?? [])]
       .map((slug) => nameOf.get(slug))
       .filter((n): n is string => Boolean(n));

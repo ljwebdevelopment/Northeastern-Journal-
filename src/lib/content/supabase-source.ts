@@ -29,6 +29,7 @@ import type {
 import { categories as fallbackCategories } from "./data";
 import { markContentDegraded } from "./outage";
 import { resolveContentType } from "./content-type";
+import { guestFromRow } from "./guest";
 import { RETIRED_SECTIONS } from "./sections";
 
 /**
@@ -57,6 +58,9 @@ const OPTIONAL_ARTICLE_COLUMNS = [
   { column: "content_source", migration: "0022", without: "stored press sources" },
   { column: "correction_note", migration: "0027", without: "correction notes" },
   { column: "correction_at", migration: "0027", without: "correction dates" },
+  { column: "guest_name", migration: "0032", without: "guest writers" },
+  { column: "guest_url", migration: "0032", without: "guest links" },
+  { column: "guest_credit", migration: "0032", without: "guest credit lines" },
 ] as const;
 
 type OptionalArticleColumn = (typeof OPTIONAL_ARTICLE_COLUMNS)[number]["column"];
@@ -112,12 +116,13 @@ const PLACEHOLDER_IMAGE = "/logo-mark.svg";
 
 export function mapArticle(row: ArticleWithRelations): Article {
   const bodyHtml = row.body_html ?? "";
+  const guest = guestFromRow(row);
   const contentType = resolveContentType(
     { type: row.content_type, source: row.content_source },
     {
       categorySlug: row.category?.slug,
-      authorRole: row.author?.role,
-      authorName: row.author?.name,
+      authorRole: guest ? null : row.author?.role,
+      authorName: guest?.name ?? row.author?.name,
     }
   );
   return {
@@ -129,7 +134,8 @@ export function mapArticle(row: ArticleWithRelations): Article {
     bodyHtml,
     body: htmlToParagraphs(bodyHtml),
     category: asCategorySlug(row.category?.slug),
-    authorSlug: row.author?.slug ?? "",
+    authorSlug: guest ? "" : (row.author?.slug ?? ""),
+    guest,
     publishedAt: row.published_at ?? row.created_at ?? new Date().toISOString(),
     updatedAt: row.updated_at ?? undefined,
     displayUpdatedAt: row.display_updated_at ?? undefined,
@@ -240,7 +246,7 @@ async function withBylineExtras(articles: Article[]): Promise<Article[]> {
   const { coAuthors, featured } = await fetchBylineExtras();
   return articles.map((a) => {
     if (!a.id) return a;
-    const co = (coAuthors.get(a.id) ?? []).filter((slug) => slug !== a.authorSlug);
+    const co = (a.guest ? [] : coAuthors.get(a.id) ?? []).filter((slug) => slug !== a.authorSlug);
     const byline = new Set([a.authorSlug, ...co]);
     const tagged = (featured.get(a.id) ?? []).filter((slug) => !byline.has(slug));
     return { ...a, coAuthorSlugs: co, featuredAuthorSlugs: tagged };

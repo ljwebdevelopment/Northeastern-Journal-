@@ -77,6 +77,10 @@ export interface EditorArticle {
   contentType: ContentType | null;
   /** For press: the organization in "From <organization>". */
   contentSource: string;
+  /** Guest writer credited instead of an author; "" for none. */
+  guestName: string;
+  guestUrl: string;
+  guestCredit: string;
   /** Powers the shareable /preview/<token> link. */
   previewToken?: string | null;
 }
@@ -149,16 +153,24 @@ export function ArticleEditor({
   const [leadSlug, setLeadSlug] = useState(article.authorSlug);
   const [coAuthors, setCoAuthors] = useState<string[]>(article.coAuthorSlugs);
 
+  // A guest writer replaces the author and co-authors. The staff choices stay
+  // in state, so unticking the box brings them back.
+  const [isGuest, setIsGuest] = useState(Boolean(article.guestName));
+  const [guestName, setGuestName] = useState(article.guestName);
+  const [guestUrl, setGuestUrl] = useState(article.guestUrl);
+  const [guestCredit, setGuestCredit] = useState(article.guestCredit);
+
   // Content type: suggested from the section and lead author until an editor
   // picks one (or the article already has one saved).
   const [categorySlug, setCategorySlug] = useState(article.categorySlug);
   const [typeChoice, setTypeChoice] = useState<ContentType | null>(article.contentType);
   const [contentSource, setContentSource] = useState(article.contentSource);
-  const leadAuthor = authors.find((a) => a.slug === leadSlug);
+  const leadAuthor = isGuest ? undefined : authors.find((a) => a.slug === leadSlug);
+  const bylineName = isGuest ? guestName : leadAuthor?.name;
   const suggestedType = deriveContentType({
     categorySlug,
     authorRole: leadAuthor?.role,
-    authorName: leadAuthor?.name,
+    authorName: bylineName,
   });
   const contentType = typeChoice ?? suggestedType.type;
   // Followers can overlap across co-authors, so with a shared byline this is
@@ -511,26 +523,83 @@ export function ArticleEditor({
               </select>
             </Field>
 
-            <Field label="Author">
-              <select
-                name="author"
-                value={leadSlug}
-                onChange={(e) => {
-                  const next = e.target.value;
-                  setLeadSlug(next);
-                  setCoAuthors((list) => list.filter((s) => s !== next));
-                  setFeaturing((list) => list.filter((s) => s !== next));
-                }}
-                className={inputClass}
-              >
-                <option value="">— none —</option>
-                {authors.map((a) => (
-                  <option key={a.slug} value={a.slug}>
-                    {a.name}
-                  </option>
-                ))}
-              </select>
-            </Field>
+            <input type="hidden" name="guest_mode" value={isGuest ? "on" : "off"} />
+            {!isGuest && (
+              <Field label="Author">
+                <select
+                  name="author"
+                  value={leadSlug}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setLeadSlug(next);
+                    setCoAuthors((list) => list.filter((s) => s !== next));
+                    setFeaturing((list) => list.filter((s) => s !== next));
+                  }}
+                  className={inputClass}
+                >
+                  <option value="">— none —</option>
+                  {authors.map((a) => (
+                    <option key={a.slug} value={a.slug}>
+                      {a.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            )}
+            <label className="mt-3 flex cursor-pointer items-center gap-2.5 text-sm first:mt-0">
+              <input
+                type="checkbox"
+                // React resets the form after each save. `defaultChecked` tracks
+                // the choice, so the reset lands on it; `checked` would not.
+                defaultChecked={isGuest}
+                onChange={(e) => setIsGuest(e.target.checked)}
+                className="h-4 w-4 accent-[var(--brand)]"
+              />
+              By a guest writer
+            </label>
+            {isGuest && (
+              <div className="mt-3 border-l-2 border-border pl-4">
+                <Field label="Guest name" hint="Shown in place of an author. No profile is created.">
+                  <input
+                    name="guest_name"
+                    required
+                    maxLength={200}
+                    value={guestName}
+                    onChange={(e) => setGuestName(e.target.value)}
+                    className={inputClass}
+                  />
+                  {state.errors?.guest_name && (
+                    <span className="mt-1 block text-xs text-brand">{state.errors.guest_name}</span>
+                  )}
+                </Field>
+                <Field label="Guest link (optional)" hint="Their name links here. Starts with http:// or https://.">
+                  <input
+                    type="url"
+                    name="guest_url"
+                    pattern="[Hh][Tt][Tt][Pp][Ss]?://.+"
+                    title="A full link starting with http:// or https://"
+                    value={guestUrl}
+                    onChange={(e) => setGuestUrl(e.target.value)}
+                    placeholder="https://"
+                    className={inputClass}
+                  />
+                  {state.errors?.guest_url && (
+                    <span className="mt-1 block text-xs text-brand">{state.errors.guest_url}</span>
+                  )}
+                </Field>
+                <Field label="Credit line (optional)" hint="Shown in italics under the byline.">
+                  <textarea
+                    name="guest_credit"
+                    rows={3}
+                    maxLength={500}
+                    value={guestCredit}
+                    onChange={(e) => setGuestCredit(e.target.value)}
+                    placeholder="This column originally appeared in The Globe and Mail."
+                    className={inputClass}
+                  />
+                </Field>
+              </div>
+            )}
 
             {/* Tells the save action these fields were on the form. */}
             <input type="hidden" name="bylines_present" value="1" />
@@ -539,8 +608,8 @@ export function ArticleEditor({
               label="Content type"
               hint={
                 typeChoice === null
-                  ? `Suggested from the section and author. Readers see "${readerLabel(contentType, contentSource || leadAuthor?.name)}".`
-                  : `Readers see "${readerLabel(contentType, contentSource || leadAuthor?.name)}".`
+                  ? `Suggested from the section and author. Readers see "${readerLabel(contentType, contentSource || bylineName)}".`
+                  : `Readers see "${readerLabel(contentType, contentSource || bylineName)}".`
               }
             >
               <select
@@ -563,26 +632,28 @@ export function ArticleEditor({
                   name="content_source"
                   value={contentSource}
                   onChange={(e) => setContentSource(e.target.value)}
-                  placeholder={leadAuthor?.name ?? "Northeastern State University"}
+                  placeholder={bylineName || "Northeastern State University"}
                   className={inputClass}
                 />
               </Field>
             )}
             <input type="hidden" name="content_type_present" value="1" />
 
-            <AuthorPicker
-              name="coauthors"
-              label="Co-authors"
-              hint="Shared byline. Co-authors can edit this piece from their own account."
-              options={authors.filter((a) => a.slug !== leadSlug)}
-              selected={coAuthors}
-              onChange={(next) => {
-                setCoAuthors(next);
-                setFeaturing((list) => list.filter((s) => !next.includes(s)));
-              }}
-              disabled={!leadSlug}
-              disabledNote="Choose the lead author first."
-            />
+            {!isGuest && (
+              <AuthorPicker
+                name="coauthors"
+                label="Co-authors"
+                hint="Shared byline. Co-authors can edit this piece from their own account."
+                options={authors.filter((a) => a.slug !== leadSlug)}
+                selected={coAuthors}
+                onChange={(next) => {
+                  setCoAuthors(next);
+                  setFeaturing((list) => list.filter((s) => !next.includes(s)));
+                }}
+                disabled={!leadSlug}
+                disabledNote="Choose the lead author first."
+              />
+            )}
 
             <AuthorPicker
               name="featuring"
@@ -806,9 +877,11 @@ export function ArticleEditor({
                       {coAuthors.length > 0 ? "The byline\u2019s subscribers" : "The author\u2019s subscribers"}
                     </span>
                     <span className="block text-xs text-muted">
-                      {followerCount > 0
-                        ? `${coAuthors.length > 0 ? "Up to " : ""}${followerCount.toLocaleString()} reader${followerCount === 1 ? "" : "s"} who follow ${coAuthors.length > 0 ? "someone on the byline" : "this author"}.`
-                        : `${coAuthors.length > 0 ? "No one on the byline has" : "This author has no"} subscribers yet.`}
+                      {isGuest
+                        ? "Guest writers have no subscribers. Choose All subscribers to send one."
+                        : followerCount > 0
+                          ? `${coAuthors.length > 0 ? "Up to " : ""}${followerCount.toLocaleString()} reader${followerCount === 1 ? "" : "s"} who follow ${coAuthors.length > 0 ? "someone on the byline" : "this author"}.`
+                          : `${coAuthors.length > 0 ? "No one on the byline has" : "This author has no"} subscribers yet.`}
                     </span>
                   </span>
                 </label>

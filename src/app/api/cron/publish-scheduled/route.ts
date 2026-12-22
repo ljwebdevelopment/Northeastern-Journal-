@@ -65,6 +65,8 @@ export async function GET(request: NextRequest) {
   let notified = 0;
   for (const article of rows) {
     if (!article.notify_subscribers || article.notified_at) continue;
+    // A guest writer has no followers, so only "all" has anyone to email.
+    if (article.guest_name && article.notify_audience !== "all") continue;
 
     const { data: joined } = await supabase
       .from("articles")
@@ -102,7 +104,7 @@ export async function GET(request: NextRequest) {
       url: `${emailConfig.siteUrl}/article/${category?.slug ?? "local-news"}/${article.slug}`,
       imageUrl: article.featured_image_url,
       imageAlt: article.featured_image_alt ?? article.title,
-      authorName: author?.name ?? null,
+      authorName: article.guest_name ?? author?.name ?? null,
       publishedAt: article.published_at ?? new Date().toISOString(),
       categoryName: category?.name ?? null,
       categorySlug: category?.slug ?? null,

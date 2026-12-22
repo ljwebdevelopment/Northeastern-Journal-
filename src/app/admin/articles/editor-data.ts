@@ -84,6 +84,9 @@ export const blankArticle = (authorSlug: string): EditorArticle => ({
   correctionAt: null,
   contentType: null,
   contentSource: "",
+  guestName: "",
+  guestUrl: "",
+  guestCredit: "",
 });
 
 /**

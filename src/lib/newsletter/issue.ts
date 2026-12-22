@@ -1,5 +1,6 @@
 import "server-only";
 
+import { withGuestNames } from "@/lib/content/guest-names";
 import { emailConfig } from "@/lib/email/resend";
 import type { NewsletterIssueView, NewsletterItemView } from "@/lib/email/templates";
 import type {
@@ -93,7 +94,7 @@ export async function fetchPickableArticles(
     .order("published_at", { ascending: false })
     .limit(limit);
 
-  return (data ?? []) as unknown as PickableArticle[];
+  return withGuestNames(supabase, (data ?? []) as unknown as PickableArticle[]);
 }
 
 /**
@@ -182,8 +183,9 @@ export async function resolveIssue(
     .in("id", Array.from(new Set(ids)))
     .eq("status", "published");
 
+  const rows = await withGuestNames(supabase, (data ?? []) as unknown as PickableArticle[]);
   const byId = new Map(
-    ((data ?? []) as unknown as PickableArticle[]).map((row) => [row.id, toNewsletterItem(row)])
+    rows.map((row) => [row.id, toNewsletterItem(row)])
   );
 
   // Map through the stored id order, not the order Postgres returned them in.

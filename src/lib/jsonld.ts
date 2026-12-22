@@ -124,11 +124,14 @@ export function articleJsonLd(
 ) {
   // Partner (press) pieces are bylined to institutions, not people.
   const partner = article.contentType === "press";
-  const bylines = (Array.isArray(authors) ? authors : authors ? [authors] : []).map((a) => ({
-    "@type": partner ? "Organization" : "Person",
-    name: a.name,
-    url: `${siteConfig.url}/author/${a.slug}`,
-  }));
+  const guest = article.guest;
+  const bylines = guest
+    ? [{ "@type": "Person", name: guest.name, ...(guest.url ? { url: guest.url } : {}) }]
+    : (Array.isArray(authors) ? authors : authors ? [authors] : []).map((a) => ({
+        "@type": partner ? "Organization" : "Person",
+        name: a.name,
+        url: `${siteConfig.url}/author/${a.slug}`,
+      }));
   /**
    * Likes and comments as `interactionStatistic`. Google reads these as
    * engagement signals on an article, and they cost nothing to emit since

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Inbox } from "lucide-react";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { withGuestNames } from "@/lib/content/guest-names";
 import { requireNewsroomUser, canPublish } from "@/lib/auth/roles";
 import { ReviewThread } from "@/components/admin/review-thread";
 
@@ -38,7 +39,7 @@ export default async function ReviewQueuePage({
 
   const mayDecide = canPublish(user.profile.role);
 
-  const { data: queue } = await supabase
+  const { data } = await supabase
     .from("articles")
     .select(
       "id, title, slug, updated_at, word_count, reading_minutes, preview_token, category:categories(name), author:authors!articles_author_id_fkey(name)"
@@ -46,6 +47,7 @@ export default async function ReviewQueuePage({
     .eq("status", "in_review")
     .order("updated_at", { ascending: true })
     .limit(50);
+  const queue = data && (await withGuestNames(supabase, data));
 
   return (
     <div className="mx-auto max-w-5xl">

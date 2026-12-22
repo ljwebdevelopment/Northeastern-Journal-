@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { withGuestNames } from "@/lib/content/guest-names";
 import { requireNewsroomUser } from "@/lib/auth/roles";
 import { cn } from "@/lib/utils";
 import { formatMonthYear, fromSiteInputValue, siteDateKey } from "@/lib/dates";
@@ -55,7 +56,7 @@ export default async function CalendarPage({
   // no daylight saving to trip over.
   const gridStart = new Date(Date.UTC(anchor.year, anchor.month, 1));
 
-  const { data: articles } = await supabase
+  const { data } = await supabase
     .from("articles")
     .select("id, title, status, published_at, scheduled_for, author:authors!articles_author_id_fkey(name)")
     .or(
@@ -63,6 +64,7 @@ export default async function CalendarPage({
         `and(scheduled_for.gte.${start.toISOString()},scheduled_for.lt.${end.toISOString()})`
     )
     .limit(400);
+  const articles = data && (await withGuestNames(supabase, data));
 
   // Bucket by day. `scheduled_for` wins for a piece that hasn't run yet;
   // `published_at` is the truth for one that has.

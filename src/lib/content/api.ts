@@ -261,17 +261,19 @@ export async function getRelatedArticles(article: Article, limit = 3): Promise<A
   const sameCategory = all.filter(
     (a) => a.slug !== article.slug && a.category === article.category
   );
+  // Guest pieces have no author slug, which must not count as a shared byline.
+  const sharesAuthor = (a: Article) => !article.guest && a.authorSlug === article.authorSlug;
   const sameAuthor = all.filter(
     (a) =>
       a.slug !== article.slug &&
-      a.authorSlug === article.authorSlug &&
+      sharesAuthor(a) &&
       a.category !== article.category
   );
   const sharedTag = all.filter(
     (a) =>
       a.slug !== article.slug &&
       a.category !== article.category &&
-      a.authorSlug !== article.authorSlug &&
+      !sharesAuthor(a) &&
       a.tags.some((t) => article.tags.includes(t))
   );
 

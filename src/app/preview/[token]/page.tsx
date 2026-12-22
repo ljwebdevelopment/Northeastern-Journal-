@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { resolveContentType, sectionRepeatsLabel } from "@/lib/content/content-type";
 import { CorrectionNote } from "@/components/article/correction-note";
+import { GuestByline } from "@/components/article/guest-byline";
+import { guestFromRow } from "@/lib/content/guest";
 import { ContentTypeLabel, OpinionNote } from "@/components/article/content-type-label";
 import Image from "next/image";
 import Link from "next/link";
@@ -84,9 +86,16 @@ export default async function PreviewPage({
     .select("correction_note, correction_at")
     .eq("id", row.id)
     .maybeSingle();
+  // And the guest writer (migration 0032).
+  const { data: guestRow } = await supabase
+    .from("articles")
+    .select("guest_name, guest_url, guest_credit")
+    .eq("id", row.id)
+    .maybeSingle();
+  const guest = guestFromRow(guestRow);
   const contentType = resolveContentType(
     { type: typeRow?.content_type, source: typeRow?.content_source },
-    { categorySlug: category?.slug, authorRole: author?.role, authorName: author?.name }
+    { categorySlug: category?.slug, authorRole: guest ? null : author?.role, authorName: guest?.name ?? author?.name }
   );
 
   return (
@@ -135,7 +144,16 @@ export default async function PreviewPage({
           )}
 
           <div className="mt-7 flex flex-wrap items-center gap-3 border-y border-border py-4 text-sm">
-            {author && (
+            {guest && (
+              <div>
+                <GuestByline guest={guest} />
+                <p className="text-muted">
+                  {row.published_at ? formatDate(row.published_at) : "Unpublished"} ·{" "}
+                  {row.reading_minutes} min read · {row.word_count.toLocaleString()} words
+                </p>
+              </div>
+            )}
+            {!guest && author && (
               <>
                 <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full bg-surface-muted">
                   {author.photo_url && (
@@ -158,7 +176,7 @@ export default async function PreviewPage({
                 </div>
               </>
             )}
-            {!author && <p className="text-muted">No byline set.</p>}
+            {!guest && !author && <p className="text-muted">No byline set.</p>}
           </div>
         </header>
 

@@ -26,6 +26,7 @@ import { LikeButton } from "@/components/article/like-button";
 import { ListenButton } from "@/components/article/listen-button";
 import { ImageLightbox } from "@/components/article/image-lightbox";
 import { AuthorSubscribe } from "@/components/shared/author-subscribe";
+import { GuestByline } from "@/components/article/guest-byline";
 import { CommentSection } from "@/components/article/comment-section";
 import { CorrectionNote } from "@/components/article/correction-note";
 import { NewsletterSignup } from "@/components/shared/newsletter-signup";
@@ -81,9 +82,11 @@ export async function generateMetadata({
   return {
     title,
     description,
-    authors: bylines.length
-      ? bylines.map((a) => ({ name: a.name, url: `${siteConfig.url}/author/${a.slug}` }))
-      : undefined,
+    authors: article.guest
+      ? [{ name: article.guest.name, url: article.guest.url }]
+      : bylines.length
+        ? bylines.map((a) => ({ name: a.name, url: `${siteConfig.url}/author/${a.slug}` }))
+        : undefined,
     keywords: article.tags,
     alternates: { canonical: url },
     openGraph: {
@@ -95,7 +98,11 @@ export async function generateMetadata({
       images: [image],
       publishedTime: article.publishedAt,
       modifiedTime: article.updatedAt ?? article.publishedAt,
-      authors: bylines.length ? bylines.map((a) => a.name) : undefined,
+      authors: article.guest
+        ? [article.guest.name]
+        : bylines.length
+          ? bylines.map((a) => a.name)
+          : undefined,
       section: article.category,
       tags: article.tags,
     },
@@ -132,13 +139,14 @@ export default async function ArticlePage({
     // Placeholder archive entries have no Supabase row, so this is empty for
     // them and the section renders its "be the first" state.
     getArticleComments(article.slug),
-    getAuthorSubscriberCount(article.authorSlug),
+    article.guest ? 0 : getAuthorSubscriberCount(article.authorSlug),
     // Narration recorded by the "Article audio" GitHub Action; null until then.
     getArticleAudio(article),
   ]);
   const commentCount = comments.filter((c) => !c.is_deleted).length;
 
   const author = bylines[0];
+  const guest = article.guest;
   const url = `${siteConfig.url}/article/${article.category}/${article.slug}`;
   const minutes =
     article.readingMinutes ?? readingTime(article.body.join(" ").split(/\s+/).length);
@@ -205,51 +213,57 @@ export default async function ArticlePage({
 
         <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-y border-border py-4">
           <div className="flex items-start gap-3">
-            {author && (
+            {(guest || author) && (
               <>
                 {/* Co-written pieces stack their portraits, lead author on top. */}
-                <div className="flex shrink-0 -space-x-3">
-                  {bylines.map((a, i) => (
-                    <div
-                      key={a.slug}
-                      className="relative h-11 w-11 overflow-hidden rounded-full bg-surface-muted ring-2 ring-background"
-                      style={{ zIndex: bylines.length - i }}
-                    >
-                      <Image src={a.photo} alt="" fill sizes="44px" className="object-cover" />
-                    </div>
-                  ))}
-                </div>
-                <div className="text-sm">
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                    <span className="font-semibold">
-                      {bylines.length > 1 && <span className="font-normal text-muted">By </span>}
-                      {bylines.map((a, i) => (
-                        <span key={a.slug}>
-                          {i > 0 && (
-                            <span className="font-normal text-muted">
-                              {i === bylines.length - 1 ? " and " : ", "}
-                            </span>
-                          )}
-                          <Link href={`/author/${a.slug}`} className="hover:text-accent">
-                            {a.name}
-                          </Link>
-                        </span>
-                      ))}
-                    </span>
-                    {/* Following a press office makes little sense, so partner
-                        pieces get no Follow button by the byline. */}
-                    {!isPartnerContent(article.contentType) && (
-                      <WidgetBoundary>
-                        <AuthorSubscribe
-                          authorSlug={author.slug}
-                          authorName={author.name}
-                          subscriberCount={subscriberCount}
-                          showCount={false}
-                          compact
-                        />
-                      </WidgetBoundary>
-                    )}
+                {!guest && (
+                  <div className="flex shrink-0 -space-x-3">
+                    {bylines.map((a, i) => (
+                      <div
+                        key={a.slug}
+                        className="relative h-11 w-11 overflow-hidden rounded-full bg-surface-muted ring-2 ring-background"
+                        style={{ zIndex: bylines.length - i }}
+                      >
+                        <Image src={a.photo} alt="" fill sizes="44px" className="object-cover" />
+                      </div>
+                    ))}
                   </div>
+                )}
+                <div className={cn("text-sm", guest && "min-w-0")}>
+                  {guest ? (
+                    <GuestByline guest={guest} />
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                      <span className="font-semibold">
+                        {bylines.length > 1 && <span className="font-normal text-muted">By </span>}
+                        {bylines.map((a, i) => (
+                          <span key={a.slug}>
+                            {i > 0 && (
+                              <span className="font-normal text-muted">
+                                {i === bylines.length - 1 ? " and " : ", "}
+                              </span>
+                            )}
+                            <Link href={`/author/${a.slug}`} className="hover:text-accent">
+                              {a.name}
+                            </Link>
+                          </span>
+                        ))}
+                      </span>
+                      {/* Following a press office makes little sense, so partner
+                          pieces get no Follow button by the byline. */}
+                      {!isPartnerContent(article.contentType) && (
+                        <WidgetBoundary>
+                          <AuthorSubscribe
+                            authorSlug={author.slug}
+                            authorName={author.name}
+                            subscriberCount={subscriberCount}
+                            showCount={false}
+                            compact
+                          />
+                        </WidgetBoundary>
+                      )}
+                    </div>
+                  )}
                   <p className="text-muted">
                     <time dateTime={toIsoOffset(article.publishedAt)}>
                       {formatDate(article.publishedAt)}

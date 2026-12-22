@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PenSquare } from "lucide-react";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { withGuestNames } from "@/lib/content/guest-names";
 import { formatViews } from "@/lib/format-views";
 import { requireNewsroomUser, canPublish } from "@/lib/auth/roles";
 import { StatusBadge } from "@/components/admin/status-badge";
@@ -42,7 +43,8 @@ export default async function ArticlesPage({
   if (status !== "all") query = query.eq("status", status as ArticleStatus);
   if (q) query = query.ilike("title", `%${q}%`);
 
-  const { data: articles, error } = await query;
+  const { data, error } = await query;
+  const articles = data && (await withGuestNames(supabase, data));
   const mayPublish = canPublish(user.profile.role);
 
   return (

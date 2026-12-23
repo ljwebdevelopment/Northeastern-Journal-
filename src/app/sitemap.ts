@@ -5,15 +5,17 @@ import {
   getAuthors,
   getBooks,
   getCategories,
+  getLiveSubcategories,
   getConversations,
   getNewsletterIssues,
   getTags,
   getVideos,
 } from "@/lib/content/api";
+import { subcategoryHref } from "@/lib/content/subcategories";
 import { toIsoOffset } from "@/lib/dates";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [articles, authors, categories, books, videos, conversations, issues, tags] =
+  const [articles, authors, categories, books, videos, conversations, issues, tags, subcategories] =
     await Promise.all([
       getArticles(),
       getAuthors(),
@@ -23,6 +25,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       getConversations(),
       getNewsletterIssues(),
       getTags(),
+      getLiveSubcategories(),
     ]);
 
   // Only list collections that have something in them; the pages 404 when
@@ -83,6 +86,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const lastModified = (ms: number | undefined) =>
     ms === undefined ? undefined : toIsoOffset(ms);
 
+  const latestIn = (category: string, subcategory: string) =>
+    articles.reduce<number | undefined>((latest, a) => {
+      if (a.category !== category || a.subcategory?.slug !== subcategory) return latest;
+      const date = +new Date(a.updatedAt ?? a.publishedAt);
+      return Number.isNaN(date) ? latest : Math.max(latest ?? date, date);
+    }, undefined);
+
   return [
     ...staticRoutes,
     ...collectionRoutes,
@@ -94,6 +104,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         changeFrequency: "daily" as const,
         priority: 0.7,
       })),
+    ...subcategories.map((s) => ({
+      url: `${siteConfig.url}${subcategoryHref(s.category, s.slug)}`,
+      lastModified: lastModified(latestIn(s.category, s.slug)),
+      changeFrequency: "daily" as const,
+      priority: 0.6,
+    })),
     ...authors.map((a) => ({
       url: `${siteConfig.url}/author/${a.slug}`,
       lastModified: lastModified(latestByAuthor.get(a.slug)),

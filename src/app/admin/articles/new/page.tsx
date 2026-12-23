@@ -27,6 +27,7 @@ export default async function NewArticlePage() {
     <ArticleEditor
       article={blankArticle(defaultAuthorSlug)}
       categories={context.categories}
+      subcategories={context.subcategories}
       authors={context.authors}
       canPublish={canPublish(user.profile.role)}
       authorSubscriberCounts={context.authorSubscriberCounts}

@@ -6,6 +6,7 @@
 import { cache } from "react";
 import { siteDateKey } from "@/lib/dates";
 import { addDays, upcomingWeekItems, type WeekItem } from "./week-items";
+import { liveSubcategories } from "./subcategories";
 import articleAudio from "./article-audio.json";
 import { categories as sectionCategories } from "./data";
 import {
@@ -20,6 +21,7 @@ import {
   fetchWeekItems,
   fetchNewsletterIssues,
   fetchPublishedArticles,
+  fetchSubcategories,
   fetchVideos,
 } from "./supabase-source";
 import type { PublicCommentRow } from "@/lib/supabase/types";
@@ -37,6 +39,7 @@ import type {
   CategorySlug,
   Conversation,
   NewsletterIssue,
+  Subcategory,
   Video,
 } from "./types";
 
@@ -111,6 +114,15 @@ export async function getCategories(): Promise<Category[]> {
 export async function getCategory(slug: string): Promise<Category | undefined> {
   return (await allCategoriesMerged()).find((c) => c.slug === slug);
 }
+
+/**
+ * Subcategories with at least one published article, in display order. The
+ * only list public pages should use; the editor reads the full one itself.
+ */
+export const getLiveSubcategories = cache(async (): Promise<Subcategory[]> => {
+  const [articles, subcategories] = await Promise.all([allArticlesMerged(), fetchSubcategories()]);
+  return liveSubcategories(articles, subcategories);
+});
 
 // --- Articles ---------------------------------------------------------------
 

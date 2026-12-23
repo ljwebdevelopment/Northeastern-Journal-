@@ -10,6 +10,7 @@ export async function loadEditorContext(isAdmin: boolean) {
   if (!supabase) {
     return {
       categories: [],
+      subcategories: [],
       authors: [],
       authorSubscriberCounts: {} as Record<string, number>,
       subscriberCount: 0,
@@ -17,9 +18,15 @@ export async function loadEditorContext(isAdmin: boolean) {
     };
   }
 
-  const [{ data: categories }, { data: authors }, authorSubscriberCounts, subscriberCount] =
+  const [{ data: categories }, { data: subcategories }, { data: authors }, authorSubscriberCounts, subscriberCount] =
     await Promise.all([
     supabase.from("categories").select("slug, name").order("sort_order"),
+    // All of them, empty ones included, so an editor can file the first
+    // story. Null before migration 0033, which hides the dropdown.
+    supabase
+      .from("subcategories")
+      .select("id, name, category:categories(slug)")
+      .order("sort_order"),
     supabase.from("authors").select("slug, name, role").eq("is_active", true).order("name"),
     // Announcements go only to an author's followers, so the editor shows
     // that number rather than the size of the whole list.
@@ -47,6 +54,13 @@ export async function loadEditorContext(isAdmin: boolean) {
 
   return {
     categories: categories ?? [],
+    subcategories: (
+      (subcategories ?? []) as unknown as {
+        id: string;
+        name: string;
+        category: { slug: string } | null;
+      }[]
+    ).map((s) => ({ id: s.id, name: s.name, categorySlug: s.category?.slug ?? "" })),
     authors: authors ?? [],
     authorSubscriberCounts,
     subscriberCount,
@@ -65,6 +79,7 @@ export const blankArticle = (authorSlug: string): EditorArticle => ({
   publishedAt: null,
   scheduledFor: null,
   categorySlug: "",
+  subcategoryId: "",
   authorSlug,
   coAuthorSlugs: [],
   featuredSlugs: [],

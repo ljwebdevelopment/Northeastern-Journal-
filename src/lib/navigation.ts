@@ -17,14 +17,18 @@ import {
   getBooks,
   getCategories,
   getConversations,
+  getLiveSubcategories,
   getTags,
   getVideos,
 } from "@/lib/content/api";
+import { subcategoryHref } from "@/lib/content/subcategories";
 import { siteConfig } from "@/lib/site-config";
 
 export interface NavItem {
   label: string;
   href: string;
+  /** Subcategories with something published in them. */
+  children?: NavItem[];
 }
 
 async function activeCategories() {
@@ -36,10 +40,16 @@ async function activeCategories() {
 export async function buildNav(): Promise<NavItem[]> {
   // Every section that has something in it, in masthead order (see
   // lib/content/sections.ts). The footer's Sections column is the same list.
-  const categories = await activeCategories();
+  const [categories, subcategories] = await Promise.all([
+    activeCategories(),
+    getLiveSubcategories(),
+  ]);
   const items: NavItem[] = categories.map((c) => ({
     label: c.name,
     href: `/category/${c.slug}`,
+    children: subcategories
+      .filter((s) => s.category === c.slug)
+      .map((s) => ({ label: s.name, href: subcategoryHref(c.slug, s.slug) })),
   }));
 
   items.push({ label: "Contributors", href: "/authors" });

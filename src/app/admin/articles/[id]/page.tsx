@@ -56,6 +56,7 @@ export default async function EditArticlePage({
     publishedAt: row.published_at,
     scheduledFor: row.scheduled_for,
     categorySlug: category?.slug ?? "",
+    subcategoryId: row.subcategory_id ?? "",
     authorSlug: author?.slug ?? "",
     coAuthorSlugs: bylines.coAuthorSlugs,
     featuredSlugs: bylines.featuredSlugs,
@@ -94,6 +95,7 @@ export default async function EditArticlePage({
       <ArticleEditor
         article={article}
         categories={context.categories}
+        subcategories={context.subcategories}
         authors={context.authors}
         canPublish={canPublish(user.profile.role)}
         authorSubscriberCounts={context.authorSubscriberCounts}

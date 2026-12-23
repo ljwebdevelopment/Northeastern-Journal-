@@ -19,6 +19,13 @@ export interface Category {
   description: string;
 }
 
+/** Optional second level under a section; slugs are unique within it. */
+export interface Subcategory {
+  slug: string;
+  name: string;
+  category: CategorySlug;
+}
+
 export interface SocialLinks {
   substack?: string;
   youtube?: string;
@@ -106,6 +113,8 @@ export interface Article {
   /** Paragraph-split plain text. Kept for feeds, search, and word counts. */
   body: string[];
   category: CategorySlug;
+  /** Optional; most of the archive has none. */
+  subcategory?: Pick<Subcategory, "slug" | "name">;
   /** Lead byline. Empty when the piece is by a guest writer. */
   authorSlug: string;
   /** Further bylines, in order, for co-written pieces. */

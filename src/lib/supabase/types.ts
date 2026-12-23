@@ -56,6 +56,16 @@ export type CategoryRow = {
   created_at: string;
 }
 
+/** Optional second level under a category (migration 0033). */
+export type SubcategoryRow = {
+  id: string;
+  category_id: string;
+  slug: string;
+  name: string;
+  sort_order: number;
+  created_at: string;
+}
+
 export type AuthorRow = {
   id: string;
   slug: string;
@@ -126,6 +136,8 @@ export type ArticleRow = {
   scheduled_for: string | null;
 
   category_id: string | null;
+  /** Always one of the category's own; enforced by the database (migration 0033). */
+  subcategory_id?: string | null;
   author_id: string | null;
   created_by: string | null;
   updated_by: string | null;
@@ -212,6 +224,8 @@ export type PublicCommentRow = {
 /** An article row joined with its category, author, and tags. */
 export type ArticleWithRelations = ArticleRow & {
   category: Pick<CategoryRow, "slug" | "name"> | null;
+  /** Absent before migration 0033. */
+  subcategory?: Pick<SubcategoryRow, "slug" | "name"> | null;
   author: Pick<AuthorRow, "slug" | "name" | "role" | "photo_url" | "bio"> | null;
   article_tags: { tag: Pick<TagRow, "slug" | "name"> | null }[] | null;
 }
@@ -486,6 +500,7 @@ export interface Database {
       subscriber_authors: Table<SubscriberAuthorRow>;
       admin_allowlist: Table<AllowlistRow>;
       categories: Table<CategoryRow>;
+      subcategories: Table<SubcategoryRow>;
       authors: Table<AuthorRow>;
       tags: Table<TagRow>;
       articles: Table<ArticleRow>;

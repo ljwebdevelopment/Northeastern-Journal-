@@ -198,6 +198,23 @@ export async function saveArticle(
     lookupId(supabase, "authors", authorSlug),
   ]);
 
+  // Optional, and only ever one of the chosen category's own. The database
+  // enforces the same rule; checking here gives a readable message.
+  const subcategoryId = str(formData, "subcategory") || null;
+  if (subcategoryId) {
+    const { data: match } = categoryId
+      ? await supabase
+          .from("subcategories")
+          .select("id")
+          .eq("id", subcategoryId)
+          .eq("category_id", categoryId)
+          .maybeSingle()
+      : { data: null };
+    if (!match) {
+      return fail("That subcategory doesn't belong to the chosen category. Pick it again.");
+    }
+  }
+
   const payload: Partial<ArticleRow> = {
     slug,
     title,
@@ -219,6 +236,10 @@ export async function saveArticle(
     is_trending: bool(formData, "is_trending"),
     notify_subscribers: bool(formData, "notify_subscribers"),
   };
+
+  // Same write as category_id: the two must always agree. Left alone when the
+  // form didn't send it (a database without migration 0033).
+  if (formData.has("subcategory")) payload.subcategory_id = subcategoryId;
 
   // Saved with the article itself, so the author is never cleared without the
   // guest being stored. Skipped for staff articles that never had a guest,

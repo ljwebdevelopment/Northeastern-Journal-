@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { Menu, Search, X } from "lucide-react";
 import { siteConfig } from "@/lib/site-config";
 import type { NavItem } from "@/lib/navigation";
@@ -61,18 +61,33 @@ function MobileNav({
             {nav.map((item) => {
               const active = pathname === item.href || pathname?.startsWith(`${item.href}/`);
               return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setOpen(false)}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "rounded-md px-2 py-2.5 text-sm font-semibold",
-                    active ? "bg-surface-muted text-brand" : "text-foreground/85 hover:bg-surface-muted"
-                  )}
-                >
-                  {item.label}
-                </Link>
+                <Fragment key={item.href}>
+                  <Link
+                    href={item.href}
+                    onClick={() => setOpen(false)}
+                    aria-current={pathname === item.href ? "page" : active ? "true" : undefined}
+                    className={cn(
+                      "rounded-md px-2 py-2.5 text-sm font-semibold",
+                      active ? "bg-surface-muted text-brand" : "text-foreground/85 hover:bg-surface-muted"
+                    )}
+                  >
+                    {item.label}
+                  </Link>
+                  {item.children?.map((child) => (
+                    <Link
+                      key={child.href}
+                      href={child.href}
+                      onClick={() => setOpen(false)}
+                      aria-current={pathname === child.href ? "page" : undefined}
+                      className={cn(
+                        "ml-4 rounded-md px-2 py-2.5 text-sm",
+                        pathname === child.href ? "text-brand" : "text-muted hover:bg-surface-muted"
+                      )}
+                    >
+                      {child.label}
+                    </Link>
+                  ))}
+                </Fragment>
               );
             })}
             <Link
@@ -87,6 +102,73 @@ function MobileNav({
         )}
       </div>
     </nav>
+  );
+}
+
+/**
+ * One section in the desktop row, with its subcategories in a small menu on
+ * hover or keyboard focus. The section name is always a plain link; a touch
+ * goes straight to the section page, which lists the same subcategories.
+ */
+function SectionLink({ item, pathname }: { item: NavItem; pathname: string | null }) {
+  const [open, setOpen] = useState(false);
+  const linkRef = useRef<HTMLAnchorElement>(null);
+  const active = pathname === item.href || pathname?.startsWith(`${item.href}/`);
+  const children = item.children ?? [];
+
+  return (
+    <li
+      className="relative"
+      onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(true)}
+      onPointerLeave={() => setOpen(false)}
+      onFocus={(e) => e.target.matches(":focus-visible") && setOpen(true)}
+      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || !open) return;
+        linkRef.current?.focus();
+        setOpen(false);
+      }}
+    >
+      <Link
+        ref={linkRef}
+        href={item.href}
+        onClick={() => setOpen(false)}
+        aria-current={pathname === item.href ? "page" : active ? "true" : undefined}
+        className={cn(
+          "font-sans text-xs font-semibold uppercase tracking-[0.1em] decoration-1 underline-offset-4 hover:underline",
+          active
+            ? "text-brand underline decoration-2"
+            : "text-foreground/85 hover:text-foreground"
+        )}
+      >
+        {item.label}
+      </Link>
+      {open && children.length > 0 && (
+        // Padding, not margin, so the pointer never crosses a gap.
+        <div className="absolute left-1/2 top-full z-50 -translate-x-1/2 pt-2">
+          <ul
+            aria-label={`${item.label} subcategories`}
+            className="card-shadow min-w-44 border border-border bg-background py-1.5"
+          >
+            {children.map((child) => (
+              <li key={child.href}>
+                <Link
+                  href={child.href}
+                  onClick={() => setOpen(false)}
+                  aria-current={pathname === child.href ? "page" : undefined}
+                  className={cn(
+                    "block whitespace-nowrap px-4 py-2 font-sans text-sm hover:bg-surface-muted",
+                    pathname === child.href ? "text-brand" : "text-foreground/85"
+                  )}
+                >
+                  {child.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </li>
   );
 }
 
@@ -180,25 +262,9 @@ function MastheadHeader({
         {/* Sections */}
         <nav aria-label="Primary" className="hidden md:block">
           <ul className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 py-2.5 lg:gap-x-8">
-            {nav.map((item) => {
-              const active = pathname === item.href || pathname?.startsWith(`${item.href}/`);
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    aria-current={active ? "page" : undefined}
-                    className={cn(
-                      "font-sans text-xs font-semibold uppercase tracking-[0.1em] decoration-1 underline-offset-4 hover:underline",
-                      active
-                        ? "text-brand underline decoration-2"
-                        : "text-foreground/85 hover:text-foreground"
-                    )}
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              );
-            })}
+            {nav.map((item) => (
+              <SectionLink key={item.href} item={item} pathname={pathname} />
+            ))}
           </ul>
         </nav>
       </div>

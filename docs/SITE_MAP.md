@@ -63,6 +63,7 @@ setup notice. Full walkthrough: `docs/SETUP.md`.
 | **Ad slot component** | `src/components/shared/ad-slot.tsx`; config (publisher ID, slot env vars) in `src/lib/ads.ts`; `public/ads.txt` |
 | **Comment system** | UI: `src/components/article/comment-section.tsx`; API: `src/app/api/articles/[slug]/comments/route.ts`, `src/app/api/comments/[id]/route.ts`; DB: `article_comments` table + `get_/add_/delete_article_comment` functions in `supabase/migrations/0009_article_engagement.sql` |
 | **Editor / admin area** | `src/app/admin/*` (layout gates via `requireNewsroomUser`, `force-dynamic`); server actions `src/app/admin/actions.ts`; components `src/components/admin/*` (article editor, TipTap rich text, autosave, image upload, revision history, newsletter composer); roles `src/lib/auth/roles.ts`; login `src/app/login/*`, `src/app/auth/*` |
+| **Subcategories** (optional second level) | Table `subcategories` (migration 0033); public pages use only `getLiveSubcategories()` in `api.ts` (rule in `src/lib/content/subcategories.ts`), so empty ones are hidden; page at `src/app/category/[slug]/[subcategory]/page.tsx`; the editor lists all of them |
 | Other public pages | `category/[slug]`, `tag/`, `author/[slug]`, `authors/`, `search/`, `letters/`, `books/`, `videos/`, `conversations/`, `privacy/`, `preview/[token]` under `src/app/` |
 | Feeds / SEO | `src/app/{rss.xml,atom.xml}/route.ts`, `sitemap.ts`, `robots.ts`, `opengraph-image.tsx`, `src/lib/jsonld.ts`, `src/lib/social-image.ts` |
 | Email templates | `src/lib/email/templates.ts`, sending in `src/lib/email/send.ts` |
@@ -97,6 +98,7 @@ which is now **empty** except for the `categories` reference list).
 | Field | DB | `Article` |
 |---|---|---|
 | Category | `category_id` → `categories (slug, name)` | `category: CategorySlug` (union in `types.ts`; unknown slugs pass through; null → `"local-news"`) |
+| Subcategory | `subcategory_id` → `subcategories (slug, name)`, optional; the database requires it to belong to `category_id` | `subcategory?: { slug, name }` |
 | Tags | `article_tags` join → `tags (slug, name)` | `tags: string[]` (tag **slugs**) |
 | Author | `author_id` → `authors`; co-authors `article_coauthors`, featured contributors `article_mentions` (migration 0018) | `authorSlug`, `coAuthorSlugs`, `featuredAuthorSlugs` |
 | Dates | `published_at`, `scheduled_for`, `created_at`, `updated_at`, `notified_at`, `display_updated_at` (timestamptz, UTC) | `publishedAt` (falls back to `created_at`, then now), `updatedAt`, `displayUpdatedAt` — ISO strings |

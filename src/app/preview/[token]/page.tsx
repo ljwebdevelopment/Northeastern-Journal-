@@ -92,6 +92,13 @@ export default async function PreviewPage({
     .select("guest_name, guest_url, guest_credit")
     .eq("id", row.id)
     .maybeSingle();
+  // And the subcategory (migration 0033).
+  const { data: subcategoryRow } = await supabase
+    .from("articles")
+    .select("subcategory:subcategories(name)")
+    .eq("id", row.id)
+    .maybeSingle();
+  const subcategory = subcategoryRow?.subcategory as unknown as { name: string } | null | undefined;
   const guest = guestFromRow(guestRow);
   const contentType = resolveContentType(
     { type: typeRow?.content_type, source: typeRow?.content_source },
@@ -131,6 +138,7 @@ export default async function PreviewPage({
             {!sectionRepeatsLabel(contentType.type, category?.slug) && (
               <span className="kicker">{category?.name ?? "Unfiled"}</span>
             )}
+            {subcategory && <span className="kicker">{subcategory.name}</span>}
           </p>
 
           <h1 className="mt-3 text-balance font-serif text-[2rem] font-bold leading-[1.12] sm:text-5xl">

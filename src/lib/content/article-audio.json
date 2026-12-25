@@ -531,6 +531,105 @@
    }
   ]
  },
+ "christmas-eve-the-celebration-of-mary": {
+  "file": "christmas-eve-the-celebration-of-mary-c612f12af6.mp3",
+  "duration": 283.53,
+  "hash": "c612f12af67bbc0448ef2ef2c20c327ace6a3174b1da08417f6e25b69f4a38cb",
+  "segments": [
+   {
+    "block": -1,
+    "start": 0.0
+   },
+   {
+    "block": 0,
+    "start": 3.07
+   },
+   {
+    "block": 1,
+    "start": 20.41
+   },
+   {
+    "block": 2,
+    "start": 30.77
+   },
+   {
+    "block": 3,
+    "start": 56.13
+   },
+   {
+    "block": 4,
+    "start": 65.49
+   },
+   {
+    "block": 5,
+    "start": 87.84
+   },
+   {
+    "block": 6,
+    "start": 112.48
+   },
+   {
+    "block": 7,
+    "start": 130.13
+   },
+   {
+    "block": 8,
+    "start": 143.14
+   },
+   {
+    "block": 9,
+    "start": 157.05
+   },
+   {
+    "block": 10,
+    "start": 169.22
+   },
+   {
+    "block": 11,
+    "start": 179.03
+   },
+   {
+    "block": 12,
+    "start": 196.99
+   },
+   {
+    "block": 13,
+    "start": 214.45
+   },
+   {
+    "block": 14,
+    "start": 218.97
+   },
+   {
+    "block": 15,
+    "start": 233.24
+   },
+   {
+    "block": 16,
+    "start": 243.9
+   },
+   {
+    "block": 17,
+    "start": 250.15
+   },
+   {
+    "block": 18,
+    "start": 261.04
+   },
+   {
+    "block": 19,
+    "start": 266.43
+   },
+   {
+    "block": 20,
+    "start": 269.07
+   },
+   {
+    "block": 21,
+    "start": 271.48
+   }
+  ]
+ },
  "class-solidarity-who-protects-whose-interests": {
   "file": "class-solidarity-who-protects-whose-interests-51e49f1e7b.mp3",
   "duration": 378.86,

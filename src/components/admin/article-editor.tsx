@@ -49,6 +49,8 @@ export interface EditorArticle {
   publishedAt: string | null;
   scheduledFor: string | null;
   categorySlug: string;
+  /** Row id of the optional subcategory; "" for none. */
+  subcategoryId: string;
   authorSlug: string;
   /** Further bylines, in order, for co-written pieces. */
   coAuthorSlugs: string[];
@@ -92,11 +94,18 @@ interface Option {
   role?: string | null;
 }
 
+interface SubcategoryOption {
+  id: string;
+  name: string;
+  categorySlug: string;
+}
+
 const initialState: ActionState = { ok: true, message: "" };
 
 export function ArticleEditor({
   article,
   categories,
+  subcategories,
   authors,
   canPublish,
   authorSubscriberCounts,
@@ -105,6 +114,8 @@ export function ArticleEditor({
 }: {
   article: EditorArticle;
   categories: Option[];
+  /** Every subcategory of every category, empty ones included. */
+  subcategories: SubcategoryOption[];
   authors: Option[];
   canPublish: boolean;
   /** Confirmed followers per author slug. Announcements only reach these. */
@@ -179,6 +190,8 @@ export function ArticleEditor({
   // Content type: suggested from the section and lead author until an editor
   // picks one (or the article already has one saved).
   const [categorySlug, setCategorySlug] = useState(article.categorySlug);
+  const [subcategoryId, setSubcategoryId] = useState(article.subcategoryId);
+  const subcategoryOptions = subcategories.filter((s) => s.categorySlug === categorySlug);
   const [typeChoice, setTypeChoice] = useState<ContentType | null>(article.contentType);
   const [contentSource, setContentSource] = useState(article.contentSource);
   const leadAuthor = isGuest ? undefined : authors.find((a) => a.slug === leadSlug);
@@ -527,7 +540,11 @@ export function ArticleEditor({
               <select
                 name="category"
                 defaultValue={article.categorySlug}
-                onChange={(e) => setCategorySlug(e.target.value)}
+                onChange={(e) => {
+                  setCategorySlug(e.target.value);
+                  // A subcategory belongs to one category only.
+                  setSubcategoryId("");
+                }}
                 className={inputClass}
               >
                 <option value="">— none —</option>
@@ -538,6 +555,32 @@ export function ArticleEditor({
                 ))}
               </select>
             </Field>
+
+            {subcategories.length > 0 && (
+              <>
+                {/* A disabled select isn't submitted, so the value travels here:
+                    changing the category must clear the old choice on save. */}
+                <input type="hidden" name="subcategory" value={subcategoryId} />
+                <Field
+                  label="Subcategory"
+                  hint={categorySlug ? "Optional." : "Pick a category first."}
+                >
+                  <select
+                    value={subcategoryId}
+                    disabled={subcategoryOptions.length === 0}
+                    onChange={(e) => setSubcategoryId(e.target.value)}
+                    className={inputClass}
+                  >
+                    <option value="">— none —</option>
+                    {subcategoryOptions.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              </>
+            )}
 
             <input type="hidden" name="guest_mode" value={isGuest ? "on" : "off"} />
             {!isGuest && (

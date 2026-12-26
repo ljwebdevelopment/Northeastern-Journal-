@@ -58,7 +58,7 @@ export async function GET(request: NextRequest) {
   }
 
   // Route handlers can't use `updateTag`; expire the tag outright instead.
-  revalidateTag(CONTENT_CACHE_TAG, "max");
+  revalidateTag(CONTENT_CACHE_TAG, { expire: 0 });
   revalidatePath("/", "layout");
 
   // Announce the ones that opted in and haven't been announced already.

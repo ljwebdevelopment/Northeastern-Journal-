@@ -24,6 +24,7 @@ import type {
   Conversation,
   NewsletterIssue,
   NewsletterIssueItem,
+  Subcategory,
   Video,
 } from "./types";
 import { categories as fallbackCategories } from "./data";
@@ -61,6 +62,13 @@ const OPTIONAL_ARTICLE_COLUMNS = [
   { column: "guest_name", migration: "0032", without: "guest writers" },
   { column: "guest_url", migration: "0032", without: "guest links" },
   { column: "guest_credit", migration: "0032", without: "guest credit lines" },
+  // A join, not a column: the error names the missing table.
+  {
+    column: "subcategory:subcategories(slug, name)",
+    errorName: "subcategories",
+    migration: "0033",
+    without: "subcategories",
+  },
 ] as const;
 
 type OptionalArticleColumn = (typeof OPTIONAL_ARTICLE_COLUMNS)[number]["column"];
@@ -77,7 +85,9 @@ function dropMissingColumn(
   optional: readonly OptionalArticleColumn[]
 ): OptionalArticleColumn[] | null {
   const missing = OPTIONAL_ARTICLE_COLUMNS.find(
-    (c) => optional.includes(c.column) && message.includes(c.column)
+    (c) =>
+      optional.includes(c.column) &&
+      message.includes("errorName" in c ? c.errorName : c.column)
   );
   if (!missing) return null;
   console.warn(
@@ -134,6 +144,9 @@ export function mapArticle(row: ArticleWithRelations): Article {
     bodyHtml,
     body: htmlToParagraphs(bodyHtml),
     category: asCategorySlug(row.category?.slug),
+    subcategory: row.subcategory
+      ? { slug: row.subcategory.slug, name: row.subcategory.name }
+      : undefined,
     authorSlug: guest ? "" : (row.author?.slug ?? ""),
     guest,
     publishedAt: row.published_at ?? row.created_at ?? new Date().toISOString(),
@@ -445,6 +458,25 @@ export async function fetchCategories(): Promise<Category[]> {
     return [];
   }
   return data.map(mapCategory);
+}
+
+/** Every subcategory, used or not, in display order within its section. */
+export async function fetchSubcategories(): Promise<Subcategory[]> {
+  const supabase = createPublicSupabase();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("subcategories")
+    .select("slug, name, category:categories(slug)")
+    .order("sort_order");
+
+  if (error || !data) {
+    if (error) console.warn("[content] subcategories unavailable — run migration 0033.", error.message);
+    return [];
+  }
+  return (data as unknown as { slug: string; name: string; category: { slug: string } | null }[])
+    .filter((r) => r.category)
+    .map((r) => ({ slug: r.slug, name: r.name, category: r.category!.slug as CategorySlug }));
 }
 
 /**

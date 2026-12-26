@@ -14,6 +14,7 @@ import {
   getCategory,
   getRelatedArticles,
 } from "@/lib/content/api";
+import { subcategoryHref } from "@/lib/content/subcategories";
 import { siteConfig } from "@/lib/site-config";
 import { socialImage, twitterMetadata, xHandle } from "@/lib/social-image";
 import { articleJsonLd, breadcrumbJsonLd } from "@/lib/jsonld";
@@ -169,6 +170,12 @@ export default async function ArticlePage({
       <Breadcrumbs
         items={[
           ...(category ? [{ name: category.name, href: `/category/${category.slug}` }] : []),
+          ...(article.subcategory
+            ? [{
+                name: article.subcategory.name,
+                href: subcategoryHref(article.category, article.subcategory.slug),
+              }]
+            : []),
           { name: article.title, href: `/article/${article.category}/${article.slug}` },
         ]}
       />
@@ -181,6 +188,12 @@ export default async function ArticlePage({
               { name: "Home", url: siteConfig.url },
               ...(category
                 ? [{ name: category.name, url: `${siteConfig.url}/category/${category.slug}` }]
+                : []),
+              ...(article.subcategory
+                ? [{
+                    name: article.subcategory.name,
+                    url: `${siteConfig.url}${subcategoryHref(article.category, article.subcategory.slug)}`,
+                  }]
                 : []),
               { name: article.title, url },
             ]),
@@ -197,6 +210,14 @@ export default async function ArticlePage({
           {!sectionRepeatsLabel(article.contentType, article.category) && (
             <Link href={`/category/${article.category}`} className="kicker">
               {category?.name ?? article.category}
+            </Link>
+          )}
+          {article.subcategory && (
+            <Link
+              href={subcategoryHref(article.category, article.subcategory.slug)}
+              className="kicker"
+            >
+              {article.subcategory.name}
             </Link>
           )}
         </p>

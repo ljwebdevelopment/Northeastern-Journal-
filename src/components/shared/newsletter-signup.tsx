@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { Loader2, Mail, MailCheck } from "lucide-react";
 import { CaptchaWidget } from "./captcha-widget";
 import { useNewsletterSignup } from "./use-newsletter-signup";
@@ -56,15 +56,33 @@ export function NewsletterSignup({
   const { email, setEmail, state, message, onToken, onSubmit, honeypot } =
     useNewsletterSignup(source);
 
+  // Inline only (the panel sets neither ref). On success the form, and the
+  // button that had focus, are replaced, so focus moves to the confirmation;
+  // on an error it goes back to the field to fix.
+  const doneRef = useRef<HTMLParagraphElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (state === "done") doneRef.current?.focus({ preventScroll: true });
+    if (state === "error") inputRef.current?.focus();
+  }, [state]);
+
   if (variant === "inline") {
     // Stay visible to show the thank-you after signing up here.
     if (hideWhenSubscribed && alreadySubscribed && state !== "done") return null;
     return (
       // Lays out by its own width (container query), not the window's, so it
       // stacks inside a narrow column such as a plan card on /subscribe.
-      <div className="@container rounded-xl border border-border bg-surface px-5 py-5 sm:px-6">
+      <div className="@container rounded-2xl border border-border bg-surface p-5 sm:p-6">
+        {/* Always in the page, so screen readers hear it change. */}
+        <p role="status" className="sr-only">
+          {state === "sending" ? "Subscribing…" : state === "done" ? message : ""}
+        </p>
         {state === "done" ? (
-          <p role="status" className="flex items-center gap-2 text-sm font-medium">
+          <p
+            ref={doneRef}
+            tabIndex={-1}
+            className="flex items-center gap-2 text-sm font-medium outline-none"
+          >
             <MailCheck className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
             {message}
           </p>
@@ -75,6 +93,8 @@ export function NewsletterSignup({
             </p>
             <form
               onSubmit={onSubmit}
+              // Our own message under the field, not the browser's bubble.
+              noValidate
               className="mt-3 flex flex-col gap-2 @md:flex-row"
               aria-label="Newsletter signup"
             >
@@ -83,34 +103,43 @@ export function NewsletterSignup({
                 Email address
               </label>
               <input
+                ref={inputRef}
                 id={`newsletter-email-${source}`}
                 type="email"
                 name="email"
                 autoComplete="email"
                 required
+                readOnly={state === "sending"}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="min-h-11 w-full flex-1 rounded-full border border-border bg-background px-4 text-sm placeholder:text-muted"
+                aria-invalid={state === "error" || undefined}
+                aria-describedby={state === "error" ? `newsletter-error-${source}` : undefined}
+                className="min-h-11 w-full flex-1 rounded-full border border-border bg-background px-4 text-base placeholder:text-muted aria-invalid:border-accent sm:text-sm"
               />
+              {/* aria-disabled, not disabled: a disabled button drops focus. */}
               <button
                 type="submit"
-                disabled={state === "sending"}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-accent px-6 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+                aria-disabled={state === "sending" || undefined}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-accent px-6 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 aria-disabled:cursor-progress"
               >
                 {state === "sending" && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                Subscribe
+                {state === "sending" ? "Subscribing…" : "Subscribe"}
               </button>
             </form>
+            {state === "error" && (
+              <p
+                id={`newsletter-error-${source}`}
+                role="alert"
+                className="mt-2 text-sm font-medium text-accent"
+              >
+                {message}
+              </p>
+            )}
             {/* Spaced only when a visible widget (Turnstile) renders. */}
             <div className="mt-3 empty:hidden">
               <CaptchaWidget onToken={onToken} />
             </div>
-            {state === "error" && (
-              <p role="alert" className="mt-2 text-sm font-medium text-accent">
-                {message}
-              </p>
-            )}
             {privacyNote && (
               <p className="mt-3 text-xs text-muted">
                 Unsubscribe in one click, any time. We never sell or share your

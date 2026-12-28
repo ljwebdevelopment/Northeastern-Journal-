@@ -2,12 +2,23 @@
 
 import { useState } from "react";
 import { Check, Facebook, Link2, Mail, Twitter } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 /**
  * Share row. Uses the native share sheet on devices that have one (which is
  * most phones) and falls back to per-network links everywhere else.
+ *
+ * `large` is the full 44px tap size, for the end of the article.
  */
-export function ShareButtons({ url, title }: { url: string; title: string }) {
+export function ShareButtons({
+  url,
+  title,
+  large = false,
+}: {
+  url: string;
+  title: string;
+  large?: boolean;
+}) {
   const [copied, setCopied] = useState(false);
 
   const encodedUrl = encodeURIComponent(url);
@@ -46,6 +57,11 @@ export function ShareButtons({ url, title }: { url: string; title: string }) {
     }
   }
 
+  const buttonClass = cn(
+    "inline-flex items-center justify-center rounded-full border border-border text-foreground/70 transition-colors hover:border-brand hover:text-brand",
+    large ? "h-11 w-11" : "h-9 w-9"
+  );
+
   return (
     <div className="flex items-center gap-2">
       <span className="mr-1 text-xs font-bold uppercase tracking-wider text-muted">
@@ -58,7 +74,7 @@ export function ShareButtons({ url, title }: { url: string; title: string }) {
           target="_blank"
           rel="noopener noreferrer"
           aria-label={label}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border text-foreground/70 transition-colors hover:border-brand hover:text-brand"
+          className={buttonClass}
         >
           <Icon className="h-4 w-4" aria-hidden="true" />
         </a>
@@ -67,7 +83,7 @@ export function ShareButtons({ url, title }: { url: string; title: string }) {
         type="button"
         onClick={copy}
         aria-label={copied ? "Link copied" : "Copy link"}
-        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border text-foreground/70 transition-colors hover:border-brand hover:text-brand"
+        className={buttonClass}
       >
         {copied ? (
           <Check className="h-4 w-4 text-brand" aria-hidden="true" />

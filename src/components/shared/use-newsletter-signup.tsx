@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { rememberSubscribed } from "@/lib/newsletter/subscribed-flag";
+import { checkEmail } from "@/lib/security/email-validation";
 
 /**
  * The free Sunday Letter signup, shared by every form that offers it (the
@@ -21,6 +22,16 @@ export function useNewsletterSignup(source: string) {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (state === "sending") return;
+
+    // The same check the route runs, so a typo is caught without a round trip.
+    const check = checkEmail(email);
+    if (!check.ok) {
+      setState("error");
+      setMessage(check.message ?? "Enter a valid email address.");
+      return;
+    }
+
     setState("sending");
     setMessage("");
 
@@ -44,6 +55,12 @@ export function useNewsletterSignup(source: string) {
     }
   }
 
+  // Editing the address clears the complaint about the old one.
+  const changeEmail = useCallback((value: string) => {
+    setEmail(value);
+    setState((s) => (s === "error" ? "idle" : s));
+  }, []);
+
   // Bot trap. Moved off-screen rather than display:none, because bots skip
   // fields that are display:none and still fill in ones that are only moved
   // out of view. It has no label or other text, so nothing reading the page
@@ -64,5 +81,5 @@ export function useNewsletterSignup(source: string) {
     </div>
   );
 
-  return { email, setEmail, state, message, onToken, onSubmit, honeypot };
+  return { email, setEmail: changeEmail, state, message, onToken, onSubmit, honeypot };
 }

@@ -10,7 +10,8 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { MessageSquare, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { Check, Loader2, MessageSquare, Trash2 } from "lucide-react";
 import type { PublicCommentRow } from "@/lib/supabase/types";
 import { CaptchaWidget, captchaEnabled } from "@/components/shared/captcha-widget";
 import { cn } from "@/lib/utils";
@@ -121,10 +122,15 @@ export function CommentSection({
   initialComments: PublicCommentRow[];
 }) {
   const [comments, setComments] = useState(initialComments);
-  const [replyTo, setReplyTo] = useState<string | null>(null);
+  // Every open reply box, so opening a second never throws away what was
+  // typed in the first.
+  const [replyingTo, setReplyingTo] = useState<string[]>([]);
   const [showAll, setShowAll] = useState(false);
-  // The comment this reader just wrote, held in a ref: it exists only to
-  // drive one scroll after the list renders, and nothing displays it.
+  // The comment this reader just wrote, marked "Posted" in the thread.
+  const [justPosted, setJustPosted] = useState<string | null>(null);
+  // Read out by screen readers. Errors are announced by the form itself.
+  const [status, setStatus] = useState("");
+  // The same comment, held in a ref to drive one scroll after the list renders.
   const pendingScroll = useRef<string | null>(null);
   const tokens = useStoredTokens();
 
@@ -158,19 +164,22 @@ export function CommentSection({
   const hiddenCount = threads.length - visibleThreads.length;
 
   // Bring the reader to their own comment — a new top-level one lands at the
-  // bottom of a long thread, well past the form they submitted from.
+  // bottom of a long thread, well past the form they submitted from. Focus
+  // goes too: the button that had it is gone once the form closes.
   useEffect(() => {
     const id = pendingScroll.current;
     if (!id) return;
     pendingScroll.current = null;
-    document
-      .getElementById(`comment-${id}`)
-      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    const el = document.getElementById(`comment-${id}`);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el?.focus({ preventScroll: true });
+    el?.scrollIntoView({ behavior: reduced ? "instant" : "smooth", block: "center" });
   }, [comments]);
 
   const handlePosted = useCallback((comment: PublicCommentRow, token: string) => {
     setComments((prev) => [...prev, comment]);
-    setReplyTo(null);
+    setReplyingTo((open) => open.filter((id) => id !== comment.parent_id));
+    setJustPosted(comment.id);
     // Once you've contributed, you should be able to see the whole thread
     // your comment landed in.
     setShowAll(true);
@@ -211,16 +220,14 @@ export function CommentSection({
   }, []);
 
   const handleReply = useCallback((id: string) => {
-    setReplyTo((current) => (current === id ? null : id));
+    setReplyingTo((open) => (open.includes(id) ? open.filter((o) => o !== id) : [...open, id]));
   }, []);
-
-  const clearReply = useCallback(() => setReplyTo(null), []);
 
   return (
     <section
       id="comments"
       aria-labelledby="comments-heading"
-      className="mx-auto mt-10 max-w-[38rem] scroll-mt-24 border-t border-border pt-10"
+      className="mt-12 scroll-mt-24 border-t border-border pt-10"
     >
       <h2 id="comments-heading" className="flex items-center gap-2.5 font-serif text-2xl font-bold">
         <MessageSquare className="h-5 w-5 text-brand" aria-hidden />
@@ -228,54 +235,67 @@ export function CommentSection({
           ? `${liveCount} ${liveCount === 1 ? "Comment" : "Comments"}`
           : "Join the discussion"}
       </h2>
-      <p className="mt-2 text-sm text-muted">
-        Join the conversation. Comments are public and appear right away —
-        please keep them civil and on topic.
+      {threads.length === 0 && (
+        <p className="mt-2 text-sm text-muted">Be the first to respond.</p>
+      )}
+
+      {/* Always in the page, so screen readers hear it change. */}
+      <p role="status" className="sr-only">
+        {status}
       </p>
 
-      <div className="mt-7">
-        <CommentForm slug={slug} onPosted={handlePosted} />
+      <div className="mt-5">
+        <CommentForm slug={slug} onPosted={handlePosted} onStatus={setStatus} />
       </div>
 
-      {threads.length === 0 ? (
-        <p className="mt-10 border-t border-border pt-8 text-center text-sm text-muted">
-          No comments yet. Be the first to respond.
-        </p>
-      ) : (
+      {threads.length > 0 && (
         <>
-          <ol className="mt-10 flex flex-col divide-y divide-border border-t border-border">
+          <ol className="mt-6 flex flex-col divide-y divide-border">
             {visibleThreads.map(({ root, replies }) => (
-              <li key={root.id} id={`comment-${root.id}`} className="scroll-mt-24 py-6">
+              <li
+                key={root.id}
+                id={`comment-${root.id}`}
+                tabIndex={-1}
+                className="scroll-mt-24 py-5 outline-none"
+              >
                 <CommentBody
                   comment={root}
                   canDelete={Boolean(tokens[root.id]) && !root.is_deleted}
                   onDelete={handleDelete}
                   onReply={handleReply}
-                  replying={replyTo === root.id}
+                  replying={replyingTo.includes(root.id)}
+                  posted={justPosted === root.id}
                 />
 
                 {replies.length > 0 && (
                   <ol className="mt-5 flex flex-col gap-5 border-l-2 border-border pl-5">
                     {replies.map((reply) => (
-                      <li key={reply.id} id={`comment-${reply.id}`} className="scroll-mt-24">
+                      <li
+                        key={reply.id}
+                        id={`comment-${reply.id}`}
+                        tabIndex={-1}
+                        className="scroll-mt-24 outline-none"
+                      >
                         <CommentBody
                           comment={reply}
                           canDelete={Boolean(tokens[reply.id]) && !reply.is_deleted}
                           onDelete={handleDelete}
+                          posted={justPosted === reply.id}
                         />
                       </li>
                     ))}
                   </ol>
                 )}
 
-                {replyTo === root.id && (
+                {replyingTo.includes(root.id) && (
                   <div className="mt-5 border-l-2 border-brand/40 pl-5">
                     <CommentForm
                       slug={slug}
                       parentId={root.id}
                       replyingTo={root.author_name}
                       onPosted={handlePosted}
-                      onCancel={clearReply}
+                      onStatus={setStatus}
+                      onCancel={() => handleReply(root.id)}
                     />
                   </div>
                 )}
@@ -287,13 +307,23 @@ export function CommentSection({
             <button
               type="button"
               onClick={() => setShowAll(true)}
-              className="mt-6 w-full rounded-full border border-border py-2.5 text-sm font-semibold text-muted transition-colors hover:border-brand hover:text-brand"
+              className="mt-6 min-h-11 w-full rounded-full border border-border py-2.5 text-sm font-semibold text-muted transition-colors hover:border-brand hover:text-brand"
             >
               Show {hiddenCount} more {hiddenCount === 1 ? "comment" : "comments"}
             </button>
           )}
         </>
       )}
+
+      <p data-print-hide className="mt-6 text-sm text-muted">
+        Prefer not to comment publicly?{" "}
+        <Link
+          href={`/letters/new?article=${encodeURIComponent(slug)}`}
+          className="inline-flex min-h-11 items-center font-semibold text-accent hover:underline"
+        >
+          Write to the editor →
+        </Link>
+      </p>
     </section>
   );
 }
@@ -316,12 +346,14 @@ const CommentBody = memo(function CommentBody({
   onDelete,
   onReply,
   replying,
+  posted,
 }: {
   comment: PublicCommentRow;
   canDelete: boolean;
   onDelete: (id: string) => void;
   onReply?: (id: string) => void;
   replying?: boolean;
+  posted?: boolean;
 }) {
   // Two-step delete instead of `window.confirm`, which blocks the page and
   // looks like a browser error rather than part of the site.
@@ -338,6 +370,11 @@ const CommentBody = memo(function CommentBody({
       <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
         <span className="font-serif text-base font-bold">{comment.author_name}</span>
         <TimeStamp iso={comment.created_at} />
+        {posted && !comment.is_deleted && (
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-accent">
+            <Check className="h-3.5 w-3.5" aria-hidden /> Posted
+          </span>
+        )}
       </div>
 
       <p
@@ -350,13 +387,13 @@ const CommentBody = memo(function CommentBody({
       </p>
 
       {!comment.is_deleted && (onReply || canDelete) && (
-        <div className="mt-2.5 flex items-center gap-4">
+        <div className="-mb-3 flex items-center gap-4">
           {onReply && (
             <button
               type="button"
               onClick={() => onReply(comment.id)}
               aria-expanded={Boolean(replying)}
-              className="text-xs font-semibold text-muted transition-colors hover:text-brand"
+              className="inline-flex min-h-11 min-w-11 items-center text-xs font-semibold text-muted transition-colors hover:text-brand"
             >
               {replying ? "Cancel" : "Reply"}
             </button>
@@ -368,14 +405,14 @@ const CommentBody = memo(function CommentBody({
                 <button
                   type="button"
                   onClick={() => onDelete(comment.id)}
-                  className="font-semibold text-brand hover:underline"
+                  className="min-h-11 min-w-11 font-semibold text-brand hover:underline"
                 >
                   Yes, remove
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirming(false)}
-                  className="font-semibold text-muted hover:text-foreground"
+                  className="min-h-11 min-w-11 font-semibold text-muted hover:text-foreground"
                 >
                   Keep
                 </button>
@@ -384,7 +421,7 @@ const CommentBody = memo(function CommentBody({
               <button
                 type="button"
                 onClick={() => setConfirming(true)}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-muted transition-colors hover:text-brand"
+                className="inline-flex min-h-11 min-w-11 items-center gap-1 text-xs font-semibold text-muted transition-colors hover:text-brand"
               >
                 <Trash2 className="h-3 w-3" aria-hidden /> Delete
               </button>
@@ -395,20 +432,31 @@ const CommentBody = memo(function CommentBody({
   );
 });
 
-/** The write box. Used for both top-level comments and replies. */
+/**
+ * The write box. Used for both top-level comments and replies.
+ *
+ * The top-level one starts as a single line and opens on focus, click or
+ * typing. It closes again only after a comment posts, never on blur: that
+ * could hide what someone typed, and would move the page under the click that
+ * took focus away. A reply box was asked for, so it starts open.
+ */
 function CommentForm({
   slug,
   parentId,
   replyingTo,
   onPosted,
+  onStatus,
   onCancel,
 }: {
   slug: string;
   parentId?: string;
   replyingTo?: string;
   onPosted: (comment: PublicCommentRow, token: string) => void;
+  /** Progress for the section's screen-reader status line. */
+  onStatus: (status: string) => void;
   onCancel?: () => void;
 }) {
+  const [expanded, setExpanded] = useState(Boolean(parentId));
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -437,6 +485,15 @@ function CommentForm({
 
   const remaining = MAX_BODY - body.length;
   const empty = !name.trim() || !body.trim();
+  // Text always keeps it open, however it got there.
+  const open = expanded || body !== "";
+  const fieldId = parentId ?? "root";
+
+  // The text stays in the box, so the reader can just try again.
+  function fail(message: string) {
+    setError(message);
+    onStatus("");
+  }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -451,6 +508,7 @@ function CommentForm({
 
     setSubmitting(true);
     setError(null);
+    onStatus("Posting your comment…");
 
     const form = event.currentTarget;
     const honeypot = (form.elements.namedItem("company") as HTMLInputElement | null)?.value ?? "";
@@ -473,58 +531,58 @@ function CommentForm({
       const data = await res.json();
 
       if (!res.ok || !data.ok) {
-        setError(data.message ?? "Could not post your comment.");
+        fail(data.message ?? "Could not post your comment.");
+        return;
+      }
+
+      // The route answers "ok" with no comment when the bot trap was filled,
+      // which a browser's autofill can do. Nothing was saved, so don't tell
+      // the reader it was, and leave their text where it is.
+      if (!data.comment) {
+        fail("Your comment wasn't posted. Copy your text, refresh the page and try again.");
         return;
       }
 
       writeRaw(NAME_KEY, trimmedName);
-
-      // A honeypot hit returns ok with no comment; nothing to append.
-      if (data.comment) onPosted(data.comment, data.deleteToken);
       setBody("");
+      setExpanded(Boolean(parentId));
+      onStatus("Your comment is posted.");
+      onPosted(data.comment, data.deleteToken);
     } catch {
-      setError("Could not reach the server. Please try again.");
+      fail("Could not reach the server. Your comment is still here. Please try again.");
     } finally {
       setSubmitting(false);
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} className="rounded-xl border border-border bg-surface p-5">
+    <form onSubmit={handleSubmit}>
       {replyingTo && (
         <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">
           Replying to {replyingTo}
         </p>
       )}
 
-      <label htmlFor={`comment-name-${parentId ?? "root"}`} className="sr-only">
-        Your name
-      </label>
-      <input
-        id={`comment-name-${parentId ?? "root"}`}
-        type="text"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        maxLength={MAX_NAME}
-        placeholder="Your name"
-        autoComplete="name"
-        required
-        className="w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm outline-none transition-colors placeholder:text-muted focus:border-brand"
-      />
-
-      <label htmlFor={`comment-body-${parentId ?? "root"}`} className="sr-only">
-        Your comment
+      <label htmlFor={`comment-body-${fieldId}`} className="sr-only">
+        {replyingTo ? "Write a reply" : "Share your perspective"}
       </label>
       <textarea
-        id={`comment-body-${parentId ?? "root"}`}
+        id={`comment-body-${fieldId}`}
         ref={bodyRef}
         value={body}
+        onFocus={() => setExpanded(true)}
+        onClick={() => setExpanded(true)}
         onChange={(e) => setBody(e.target.value)}
+        readOnly={submitting}
         maxLength={MAX_BODY}
-        rows={parentId ? 3 : 4}
-        placeholder={replyingTo ? `Write a reply…` : "Share your perspective…"}
+        rows={open ? (parentId ? 3 : 4) : 1}
+        placeholder={replyingTo ? "Write a reply…" : "Share your perspective…"}
+        aria-describedby={open ? `comment-help-${fieldId}` : undefined}
         required
-        className="mt-3 w-full resize-y rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm leading-relaxed outline-none transition-colors placeholder:text-muted focus:border-brand"
+        className={cn(
+          "block min-h-11 w-full rounded-2xl border border-border bg-surface px-4 py-2.5 text-base leading-relaxed transition-colors placeholder:text-muted sm:text-sm",
+          open ? "resize-y" : "resize-none overflow-hidden"
+        )}
       />
 
       {/* Honeypot: hidden from people, tempting to naive bots. */}
@@ -537,39 +595,61 @@ function CommentForm({
         className="absolute left-[-9999px] h-0 w-0 opacity-0"
       />
 
-      {captchaEnabled && (
-        <div className="mt-3">
-          <CaptchaWidget onToken={onToken} action="article_comment" />
-        </div>
-      )}
-
-      {error && (
-        <p role="alert" className="mt-3 text-sm text-brand">
-          {error}
-        </p>
-      )}
-
-      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-muted">
+      {/* Hidden rather than unmounted while closed: the captcha script only
+          fills widgets that are in the page when it loads. */}
+      <div hidden={!open}>
+        <p id={`comment-help-${fieldId}`} className="mt-2 text-xs leading-relaxed text-muted">
           {remaining < 200
-            ? `${remaining.toLocaleString()} characters left`
-            : "Your name is shown publicly."}
+            ? `${remaining.toLocaleString()} characters left.`
+            : "Your name and comment are public and appear right away. Please keep it civil and on topic."}
         </p>
-        <div className="flex items-center gap-2">
+
+        <label htmlFor={`comment-name-${fieldId}`} className="mt-4 block text-sm font-semibold">
+          Your name
+        </label>
+        <input
+          id={`comment-name-${fieldId}`}
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          readOnly={submitting}
+          maxLength={MAX_NAME}
+          autoComplete="name"
+          required
+          className="mt-1.5 min-h-11 w-full rounded-full border border-border bg-surface px-4 text-base transition-colors sm:text-sm"
+        />
+
+        {captchaEnabled && (
+          <div className="mt-3">
+            <CaptchaWidget onToken={onToken} action="article_comment" />
+          </div>
+        )}
+
+        {error && (
+          <p role="alert" className="mt-3 text-sm font-medium text-accent">
+            {error}
+          </p>
+        )}
+
+        <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
           {onCancel && (
             <button
               type="button"
               onClick={onCancel}
-              className="rounded-full px-4 py-2 text-sm font-semibold text-muted transition-colors hover:text-foreground"
+              className="min-h-11 rounded-full px-4 text-sm font-semibold text-muted transition-colors hover:text-foreground"
             >
               Cancel
             </button>
           )}
+          {/* Disabled swaps colors instead of fading, so the label stays
+              readable. While posting it is aria-disabled, which keeps focus. */}
           <button
             type="submit"
-            disabled={submitting || empty}
-            className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-brand-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={empty}
+            aria-disabled={submitting || undefined}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-transparent bg-accent px-6 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:border-border disabled:bg-surface-muted disabled:text-muted disabled:opacity-100 aria-disabled:cursor-progress"
           >
+            {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
             {submitting ? "Posting…" : replyingTo ? "Post reply" : "Post comment"}
           </button>
         </div>

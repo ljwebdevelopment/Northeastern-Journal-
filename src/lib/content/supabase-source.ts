@@ -42,6 +42,11 @@ import { RETIRED_SECTIONS } from "./sections";
  * or missing a migration, it returns an empty array. `api.ts` then serves the
  * (now empty) fallback arrays from `data.ts`, and the affected section hides
  * itself rather than showing an error page.
+ *
+ * Never put the current time in a query here. The request URL is the cache
+ * key, so a timestamp makes every request unique and sends every page render
+ * to the database. RLS already hides rows whose `published_at` is in the
+ * future (migrations 0001 and 0014).
  */
 
 /**
@@ -276,7 +281,6 @@ export async function fetchPublishedArticles(): Promise<Article[]> {
       .from("articles")
       .select(select)
       .eq("status", "published")
-      .lte("published_at", new Date().toISOString())
       .order("published_at", { ascending: false })
       .limit(500);
 
@@ -328,8 +332,7 @@ export async function fetchArticleSearch(query: string, limit = 200): Promise<Ar
     const base = supabase
       .from("articles")
       .select(select)
-      .eq("status", "published")
-      .lte("published_at", new Date().toISOString());
+      .eq("status", "published");
 
     const filtered = ranked
       ? base.textSearch("search_vector", query, { type: "websearch", config: "english" })
@@ -594,7 +597,6 @@ export async function fetchBooks(): Promise<Book[]> {
     .from("books")
     .select("*, author:authors(slug)")
     .eq("is_published", true)
-    .lte("published_at", new Date().toISOString())
     .order("sort_order")
     .order("published_at", { ascending: false });
 
@@ -627,7 +629,6 @@ export async function fetchVideos(): Promise<Video[]> {
     .from("videos")
     .select("*, category:categories(slug)")
     .eq("is_published", true)
-    .lte("published_at", new Date().toISOString())
     .order("sort_order")
     .order("published_at", { ascending: false });
 
@@ -661,7 +662,6 @@ export async function fetchConversations(): Promise<Conversation[]> {
     .from("conversations")
     .select("*")
     .eq("is_published", true)
-    .lte("published_at", new Date().toISOString())
     .order("sort_order")
     .order("published_at", { ascending: false });
 

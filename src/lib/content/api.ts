@@ -7,6 +7,7 @@ import { cache } from "react";
 import { siteDateKey } from "@/lib/dates";
 import { addDays, upcomingWeekItems, type WeekItem } from "./week-items";
 import { liveSubcategories } from "./subcategories";
+import { pickKeepReading } from "./article-end";
 import articleAudio from "./article-audio.json";
 import { categories as sectionCategories } from "./data";
 import {
@@ -267,34 +268,9 @@ export async function getOpinionArticles(): Promise<Article[]> {
   return getArticlesByCategory("opinion");
 }
 
-export async function getRelatedArticles(article: Article, limit = 3): Promise<Article[]> {
-  const all = await allArticlesMerged();
-
-  const sameCategory = all.filter(
-    (a) => a.slug !== article.slug && a.category === article.category
-  );
-  // Guest pieces have no author slug, which must not count as a shared byline.
-  const sharesAuthor = (a: Article) => !article.guest && a.authorSlug === article.authorSlug;
-  const sameAuthor = all.filter(
-    (a) =>
-      a.slug !== article.slug &&
-      sharesAuthor(a) &&
-      a.category !== article.category
-  );
-  const sharedTag = all.filter(
-    (a) =>
-      a.slug !== article.slug &&
-      a.category !== article.category &&
-      !sharesAuthor(a) &&
-      a.tags.some((t) => article.tags.includes(t))
-  );
-
-  // Category first, then the same byline, then anything sharing a tag.
-  const ordered = [...resolved(sameCategory), ...resolved(sameAuthor), ...resolved(sharedTag)];
-  const seen = new Set<string>();
-  return ordered
-    .filter((a) => (seen.has(a.slug) ? false : seen.add(a.slug)))
-    .slice(0, limit);
+/** "Keep reading" under an article; see ./article-end for the order. */
+export async function getKeepReading(article: Article, limit = 3): Promise<Article[]> {
+  return pickKeepReading(article, await allArticlesMerged(), limit);
 }
 
 /**

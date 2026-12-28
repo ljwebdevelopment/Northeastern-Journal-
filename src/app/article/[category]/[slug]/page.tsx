@@ -12,8 +12,9 @@ import {
   getAuthorsBySlugs,
   getAuthorSubscriberCount,
   getCategory,
-  getRelatedArticles,
+  getKeepReading,
 } from "@/lib/content/api";
+import { tagsWithoutBylines } from "@/lib/content/article-end";
 import { subcategoryHref } from "@/lib/content/subcategories";
 import { siteConfig } from "@/lib/site-config";
 import { socialImage, twitterMetadata, xHandle } from "@/lib/social-image";
@@ -131,12 +132,12 @@ export default async function ArticlePage({
     permanentRedirect(`/article/${article.category}/${article.slug}`);
   }
 
-  const [bylines, featured, category, related, comments, subscriberCount, audio] = await Promise.all([
+  const [bylines, featured, category, keepReading, comments, subscriberCount, audio] = await Promise.all([
     // Lead author first, then co-authors in byline order.
     getAuthorsBySlugs(bylineSlugs(article)),
     getAuthorsBySlugs(article.featuredAuthorSlugs ?? []),
     getCategory(article.category),
-    getRelatedArticles(article, 3),
+    getKeepReading(article, 3),
     // Placeholder archive entries have no Supabase row, so this is empty for
     // them and the section renders its "be the first" state.
     getArticleComments(article.slug),
@@ -148,6 +149,11 @@ export default async function ArticlePage({
 
   const author = bylines[0];
   const guest = article.guest;
+  // Display only: metadata and feeds keep every tag.
+  const visibleTags = tagsWithoutBylines(article.tags, [
+    ...bylines.flatMap((a) => [a.slug, a.name]),
+    guest?.name,
+  ]);
   const url = `${siteConfig.url}/article/${article.category}/${article.slug}`;
   const minutes =
     article.readingMinutes ?? readingTime(article.body.join(" ").split(/\s+/).length);
@@ -408,133 +414,115 @@ export default async function ArticlePage({
 
       {article.contentType === "opinion" && <OpinionNote categorySlug={article.category} className="mt-8" />}
 
-      {/* The discussion follows the story directly, so a reader who wants to
-          respond doesn't have to scroll past signups, ads, author cards and
-          related reading to find it. */}
-      <WidgetBoundary>
-        <CommentSection slug={article.slug} initialComments={comments} />
-      </WidgetBoundary>
-
-      {/* The moment a reader finishes is the best time to ask. Hidden in a
-          browser that has already subscribed. The bottom-of-page signup stays. */}
-      <div data-print-hide className="mx-auto mt-10 max-w-[38rem]">
-        <WidgetBoundary>
-          <NewsletterSignup variant="inline" source="article-end" />
-        </WidgetBoundary>
-        <p className="mt-4">
-          <Link
-            href={`/letters/new?article=${encodeURIComponent(article.slug)}`}
-            className="text-sm font-semibold text-accent hover:underline"
-          >
-            Write to the editor about this →
-          </Link>
-        </p>
-      </div>
-
-      {/* After the story ends, before tags and author: the one unit phones and
-          tablets see, and a natural pause point on desktop too. */}
-      <AdSlot slot={AD_SLOTS.articleEnd} className="mx-auto mt-10 max-w-[38rem]" />
-
       {/* ---------------------------------------------------------------- */}
-      {/* Tags + share                                                      */}
+      {/* After the story: one column, from what the piece is about to what  */}
+      {/* to do next. The discussion comes last because it can grow long.    */}
       {/* ---------------------------------------------------------------- */}
-      {article.tags.length > 0 && (
-        <div className="mx-auto mt-10 flex max-w-[38rem] flex-wrap gap-2">
-          {article.tags.map((t) => (
-            <Link
-              key={t}
-              href={`/tag/${encodeURIComponent(t)}`}
-              className="rounded-full border border-border px-3 py-1 text-xs font-medium text-muted transition-colors hover:border-brand hover:text-brand"
-            >
-              #{t}
-            </Link>
-          ))}
-        </div>
-      )}
-
-      {/* ---------------------------------------------------------------- */}
-      {/* Featuring: contributors tagged on the piece                       */}
-      {/* ---------------------------------------------------------------- */}
-      {featured.length > 0 && (
-        <div className="mx-auto mt-8 max-w-[38rem]">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted">Featuring</p>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {featured.map((a) => (
-              <li key={a.slug}>
+      <div className="mx-auto max-w-[38rem]">
+        {visibleTags.length > 0 && (
+          // Chips are 32px tall; the ::before reaches 6px past the border for a
+          // 44px tap area, and the 12px row gap keeps those from overlapping.
+          <ul aria-label="Tags" className="mt-10 flex flex-wrap gap-x-2 gap-y-3">
+            {visibleTags.map((t) => (
+              <li key={t}>
                 <Link
-                  href={`/author/${a.slug}`}
-                  className="flex items-center gap-2 rounded-full border border-border py-1 pl-1 pr-3 text-sm font-medium transition-colors hover:border-brand hover:text-brand"
+                  href={`/tag/${encodeURIComponent(t)}`}
+                  className="relative inline-flex h-8 min-w-11 items-center justify-center rounded-full border border-border px-3 text-xs font-medium text-muted transition-colors before:absolute before:-inset-y-[7px] before:inset-x-0 hover:border-brand hover:text-brand"
                 >
-                  <span className="relative h-7 w-7 overflow-hidden rounded-full bg-surface-muted">
-                    <Image src={a.photo} alt="" fill sizes="28px" className="object-cover" />
-                  </span>
-                  {a.name}
+                  #{t}
                 </Link>
               </li>
             ))}
           </ul>
+        )}
+
+        {/* Contributors tagged on the piece */}
+        {featured.length > 0 && (
+          <div className="mt-8">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted">Featuring</p>
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {featured.map((a) => (
+                <li key={a.slug}>
+                  <Link
+                    href={`/author/${a.slug}`}
+                    className="flex min-h-11 items-center gap-2 rounded-full border border-border py-1 pl-1.5 pr-3 text-sm font-medium transition-colors hover:border-brand hover:text-brand"
+                  >
+                    <span className="relative h-7 w-7 overflow-hidden rounded-full bg-surface-muted">
+                      <Image src={a.photo} alt="" fill sizes="28px" className="object-cover" />
+                    </span>
+                    {a.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {/* The heart lives up in the header; the foot of the page keeps share. */}
+        <div data-print-hide className="mt-8">
+          <WidgetBoundary>
+            <ShareButtons url={url} title={article.title} large />
+          </WidgetBoundary>
         </div>
-      )}
 
-      {/* The heart lives up in the header now; the foot of the page keeps
-          share. */}
-      <div className="mx-auto mt-8 flex max-w-[38rem] flex-wrap items-center justify-center gap-4 border-t border-border pt-8">
-        <WidgetBoundary>
-          <ShareButtons url={url} title={article.title} />
-        </WidgetBoundary>
-      </div>
-
-      {/* ---------------------------------------------------------------- */}
-      {/* Author card                                                       */}
-      {/* ---------------------------------------------------------------- */}
-      {bylines.map((author, i) => (
-        <aside
-          key={author.slug}
-          className={cn(
-            "mx-auto max-w-[38rem] rounded-2xl border border-border bg-surface p-6",
-            i === 0 ? "mt-12" : "mt-4"
-          )}
-        >
-          <div className="flex items-start gap-4">
-            <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full bg-surface-muted">
-              <Image src={author.photo} alt="" fill sizes="64px" className="object-cover" />
-            </div>
-            <div className="min-w-0">
-              <p className="kicker">{author.role}</p>
-              <h2 className="mt-1 font-serif text-xl font-bold">
-                <Link href={`/author/${author.slug}`} className="hover:text-accent">
-                  {author.name}
+        {bylines.map((author, i) => (
+          <aside
+            key={author.slug}
+            className={cn(
+              "rounded-2xl border border-border bg-surface p-6",
+              i === 0 ? "mt-10" : "mt-4"
+            )}
+          >
+            <div className="flex items-start gap-4">
+              <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full bg-surface-muted">
+                <Image src={author.photo} alt="" fill sizes="64px" className="object-cover" />
+              </div>
+              <div className="min-w-0">
+                <p className="kicker">{author.role}</p>
+                <h2 className="mt-1 font-serif text-xl font-bold">
+                  <Link href={`/author/${author.slug}`} className="hover:text-accent">
+                    {author.name}
+                  </Link>
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-muted">{author.bio}</p>
+                {/* 44px tall to tap; the negative margin keeps the card's size. */}
+                <Link
+                  href={`/author/${author.slug}`}
+                  className="-mb-3 inline-flex min-h-11 items-center text-sm font-semibold text-accent hover:underline"
+                >
+                  More from {author.name.split(" ")[0]} →
                 </Link>
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-muted">{author.bio}</p>
-              <Link
-                href={`/author/${author.slug}`}
-                className="mt-3 inline-block text-sm font-semibold text-accent hover:underline"
-              >
-                More from {author.name.split(" ")[0]} →
-              </Link>
+              </div>
             </div>
-          </div>
-        </aside>
-      ))}
+          </aside>
+        ))}
 
-      {/* ---------------------------------------------------------------- */}
-      {/* Related                                                           */}
-      {/* ---------------------------------------------------------------- */}
-      {related.length > 0 && (
-        <section data-print-hide className="mx-auto mt-16 max-w-5xl border-t border-border pt-10">
-          <h2 className="font-serif text-2xl font-bold">Related Reading</h2>
-          <div className="mt-6 grid gap-8 sm:grid-cols-3">
-            {related.map((a) => (
-              <ArticleCard key={a.slug} article={a} />
-            ))}
-          </div>
-        </section>
-      )}
+        {/* Hidden in a browser that has already subscribed, and then the
+            wrapper is empty and gives up its margin too. */}
+        <div data-print-hide className="mt-10 empty:hidden">
+          <WidgetBoundary>
+            <NewsletterSignup variant="inline" source="article-end" />
+          </WidgetBoundary>
+        </div>
 
-      <div className="mx-auto mt-16 max-w-3xl">
+        {/* The one unit phones and tablets see. */}
+        <AdSlot slot={AD_SLOTS.articleEnd} className="mt-10" />
+
+        {keepReading.length > 0 && (
+          <section data-print-hide aria-labelledby="keep-reading-heading" className="mt-12">
+            <h2 id="keep-reading-heading" className="font-serif text-2xl font-bold">
+              Keep reading
+            </h2>
+            <div className="mt-6 flex flex-col gap-6">
+              {keepReading.map((a) => (
+                <ArticleCard key={a.slug} article={a} variant="horizontal" />
+              ))}
+            </div>
+          </section>
+        )}
+
         <WidgetBoundary>
-          <NewsletterSignup compact source="article" />
+          <CommentSection slug={article.slug} initialComments={comments} />
         </WidgetBoundary>
       </div>
     </article>

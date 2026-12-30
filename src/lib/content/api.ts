@@ -7,6 +7,7 @@ import { cache } from "react";
 import { siteDateKey } from "@/lib/dates";
 import { addDays, upcomingWeekItems, type WeekItem } from "./week-items";
 import { liveSubcategories } from "./subcategories";
+import { liveSeries } from "./series";
 import { pickKeepReading } from "./article-end";
 import articleAudio from "./article-audio.json";
 import { categories as sectionCategories } from "./data";
@@ -22,6 +23,7 @@ import {
   fetchWeekItems,
   fetchNewsletterIssues,
   fetchPublishedArticles,
+  fetchSeries,
   fetchSubcategories,
   fetchVideos,
 } from "./supabase-source";
@@ -40,6 +42,7 @@ import type {
   CategorySlug,
   Conversation,
   NewsletterIssue,
+  SeriesWithParts,
   Subcategory,
   Video,
 } from "./types";
@@ -124,6 +127,31 @@ export const getLiveSubcategories = cache(async (): Promise<Subcategory[]> => {
   const [articles, subcategories] = await Promise.all([allArticlesMerged(), fetchSubcategories()]);
   return liveSubcategories(articles, subcategories);
 });
+
+// --- Series -----------------------------------------------------------------
+
+/** Every series with a published part, archived ones included. */
+const allLiveSeries = cache(async (): Promise<SeriesWithParts[]> => {
+  const articles = await allArticlesMerged();
+  // Nothing published in any series: skip the query.
+  if (!articles.some((a) => a.series)) return [];
+  return liveSeries(await fetchSeries(), articles);
+});
+
+/** What /series lists and the footer counts. */
+export async function getSeries(): Promise<SeriesWithParts[]> {
+  return (await allLiveSeries()).filter((s) => !s.archived);
+}
+
+export async function getSeriesBySlug(slug: string): Promise<SeriesWithParts | undefined> {
+  return (await allLiveSeries()).find((s) => s.slug === slug);
+}
+
+/** The series an article belongs to, with its published parts. */
+export async function getSeriesForArticle(article: Article): Promise<SeriesWithParts | undefined> {
+  if (!article.series) return undefined;
+  return (await allLiveSeries()).find((s) => s.id === article.series!.id);
+}
 
 // --- Articles ---------------------------------------------------------------
 

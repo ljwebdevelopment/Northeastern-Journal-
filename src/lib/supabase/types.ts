@@ -6,6 +6,8 @@
  *   npx supabase gen types typescript --project-id <ref> > src/lib/supabase/types.ts
  */
 
+import type { ArticleLayout, TwoAnswersRow } from "@/lib/content/two-answers";
+
 export type UserRole = "admin" | "editor" | "contributor" | "reader";
 export type ArticleStatus =
   | "draft"
@@ -64,6 +66,23 @@ export type SubcategoryRow = {
   name: string;
   sort_order: number;
   created_at: string;
+}
+
+/** Migration 0034. An ordered set of articles. */
+export type SeriesRow = {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  cover_image_url: string | null;
+  cover_image_alt: string;
+  planned_parts: number | null;
+  status: "ongoing" | "complete";
+  /** Set when archived: off /series and out of the editor's dropdown. */
+  archived_at: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
 export type AuthorRow = {
@@ -188,6 +207,12 @@ export type ArticleRow = {
   guest_name?: string | null;
   guest_url?: string | null;
   guest_credit?: string | null;
+  /** Migration 0034. Both set or both null; enforced by the database. */
+  series_id?: string | null;
+  series_part?: number | null;
+  /** Migration 0034. */
+  layout?: ArticleLayout;
+  two_answers?: TwoAnswersRow | null;
   created_at: string;
   updated_at: string;
 }
@@ -352,6 +377,9 @@ export type ArticleRevisionRow = {
   body_html: string;
   body_markdown: string | null;
   word_count: number;
+  /** Migration 0034. Null on versions saved before it. */
+  layout?: ArticleLayout | null;
+  two_answers?: TwoAnswersRow | null;
   created_at: string;
 }
 
@@ -501,6 +529,7 @@ export interface Database {
       admin_allowlist: Table<AllowlistRow>;
       categories: Table<CategoryRow>;
       subcategories: Table<SubcategoryRow>;
+      series: Table<SeriesRow>;
       authors: Table<AuthorRow>;
       tags: Table<TagRow>;
       articles: Table<ArticleRow>;

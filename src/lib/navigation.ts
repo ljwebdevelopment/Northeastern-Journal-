@@ -18,6 +18,7 @@ import {
   getCategories,
   getConversations,
   getLiveSubcategories,
+  getSeries,
   getTags,
   getVideos,
 } from "@/lib/content/api";
@@ -62,13 +63,14 @@ export async function buildNav(): Promise<NavItem[]> {
 export async function buildFooterColumns(): Promise<
   { title: string; links: NavItem[] }[]
 > {
-  const [categories, books, videos, conversations, cherokeeNana, tags] = await Promise.all([
+  const [categories, books, videos, conversations, cherokeeNana, tags, series] = await Promise.all([
     activeCategories(),
     getBooks(),
     getVideos(),
     getConversations(),
     getAuthorBySlug("cherokee-nana"),
     getTags(),
+    getSeries(),
   ]);
 
   const columns: { title: string; links: NavItem[] }[] = [];
@@ -93,6 +95,7 @@ export async function buildFooterColumns(): Promise<
   );
 
   const collections: NavItem[] = [];
+  if (series.length > 0) collections.push({ label: "Series", href: "/series" });
   if (conversations.length > 0) collections.push({ label: "Conversations", href: "/conversations" });
   if (books.length > 0) collections.push({ label: "Books", href: "/books" });
   if (videos.length > 0) collections.push({ label: "Videos", href: "/videos" });

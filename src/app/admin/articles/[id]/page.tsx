@@ -5,7 +5,7 @@ import { requireNewsroomUser, canPublish } from "@/lib/auth/roles";
 import { ArticleEditor, type EditorArticle } from "@/components/admin/article-editor";
 import { ReviewThread } from "@/components/admin/review-thread";
 import { RevisionHistory } from "@/components/admin/revision-history";
-import { loadArticleBylines, loadEditorContext } from "../editor-data";
+import { loadArticleBylines, loadEditorContext, loadTwoAnswers } from "../editor-data";
 
 export const metadata = { title: "Edit Article" };
 
@@ -80,6 +80,9 @@ export default async function EditArticlePage({
     guestName: row.guest_name ?? "",
     guestUrl: row.guest_url ?? "",
     guestCredit: row.guest_credit ?? "",
+    seriesId: row.series_id ?? "",
+    seriesPart: row.series_part ?? null,
+    twoAnswers: await loadTwoAnswers(row),
     previewToken: row.preview_token,
   };
 
@@ -101,6 +104,8 @@ export default async function EditArticlePage({
         authorSubscriberCounts={context.authorSubscriberCounts}
         subscriberCount={context.subscriberCount}
         emailReady={context.emailReady}
+        series={context.series}
+        usedParts={context.usedParts}
       />
 
       {/*

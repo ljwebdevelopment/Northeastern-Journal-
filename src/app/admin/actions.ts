@@ -2,6 +2,15 @@
 
 import { isContentType } from "@/lib/content/content-type";
 import { parseGuestUrl } from "@/lib/content/guest";
+import { joinNames } from "@/lib/content/byline-names";
+import { parsePart } from "@/lib/content/series";
+import {
+  joinTwoAnswers,
+  parseTwoAnswers,
+  twoAnswersProblem,
+  type ArticleLayout,
+  type TwoAnswersRow,
+} from "@/lib/content/two-answers";
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { marked } from "marked";
@@ -87,8 +96,12 @@ export async function saveArticle(
 
   if (!title) return fail("A title is required.", { title: "Give the article a title." });
 
+  // Absent on a database without migration 0034: the form doesn't send it.
+  const hasLayout = formData.has("layout");
+  const isTwoAnswers = str(formData, "layout") === "two_answers";
+
   // --- Guest writer: credited instead of an author, with no profile ---------
-  const isGuest = str(formData, "guest_mode") === "on";
+  const isGuest = !isTwoAnswers && str(formData, "guest_mode") === "on";
   const guestName = str(formData, "guest_name");
   const guestUrlRaw = str(formData, "guest_url");
   const guestUrl = parseGuestUrl(guestUrlRaw);
@@ -104,10 +117,19 @@ export async function saveArticle(
   }
 
   // --- Body: rich text wins; markdown is a fallback input mode -------------
-  const markdown = str(formData, "body_markdown");
+  const markdown = isTwoAnswers ? "" : str(formData, "body_markdown");
   const rawHtml = str(formData, "body_html");
   const html = rawHtml || (markdown ? await marked.parse(markdown) : "");
-  const bodyHtml = sanitizeArticleHtml(html);
+  const twoAnswers = isTwoAnswers
+    ? await buildTwoAnswers(supabase, {
+        intro: str(formData, "intro_html"),
+        answers: [1, 2].map((n) => ({
+          authorSlug: str(formData, `answer_${n}_author`),
+          html: str(formData, `answer_${n}_html`),
+        })),
+      })
+    : null;
+  const bodyHtml = twoAnswers ? twoAnswers.bodyHtml : sanitizeArticleHtml(html);
   const plain = htmlToText(bodyHtml);
 
   if (intent === "publish" || intent === "schedule") {
@@ -146,6 +168,26 @@ export async function saveArticle(
       .eq("id", id)
       .maybeSingle();
     existingStatus = existing?.status ?? null;
+  }
+
+  // A two-answer article needs both answers before readers can see it, and has
+  // to keep them while it is live or about to be.
+  const goesLive =
+    intent === "publish" ||
+    intent === "schedule" ||
+    (intent === "save" && (existingStatus === "published" || existingStatus === "scheduled"));
+  if (twoAnswers && goesLive) {
+    const problem = twoAnswersProblem(parseTwoAnswers("two_answers", twoAnswers.row)!);
+    if (problem) return fail(`${problem} Nothing was saved.`, { body: problem });
+  }
+
+  // --- Series: optional, and always with a part number ---------------------
+  const seriesId = str(formData, "series") || null;
+  const seriesPart = seriesId ? parsePart(str(formData, "series_part")) : null;
+  if (seriesId && seriesPart === null) {
+    return fail("Give this article a part number in its series.", {
+      series_part: "Use a whole number from 1 to 999.",
+    });
   }
 
   let status: ArticleStatus | null = null;
@@ -189,9 +231,13 @@ export async function saveArticle(
   }
 
   // --- Everything else ------------------------------------------------------
-  const excerpt = str(formData, "excerpt") || autoExcerpt(bodyHtml);
+  const excerpt =
+    str(formData, "excerpt") || autoExcerpt(twoAnswers ? twoAnswers.excerptHtml : bodyHtml);
   const categorySlug = str(formData, "category");
-  const authorSlug = isGuest ? "" : str(formData, "author");
+  // The answers' authors are the byline, in the order they appear.
+  const authorSlug = isGuest
+    ? ""
+    : str(formData, isTwoAnswers ? "answer_1_author" : "author");
 
   const [categoryId, authorId] = await Promise.all([
     lookupId(supabase, "categories", categorySlug),
@@ -240,6 +286,12 @@ export async function saveArticle(
   // Same write as category_id: the two must always agree. Left alone when the
   // form didn't send it (a database without migration 0033).
   if (formData.has("subcategory")) payload.subcategory_id = subcategoryId;
+
+  if (formData.has("series")) {
+    payload.series_id = seriesId;
+    payload.series_part = seriesPart;
+  }
+  if (hasLayout) Object.assign(payload, layoutColumns(twoAnswers?.row ?? null));
 
   // Saved with the article itself, so the author is never cleared without the
   // guest being stored. Skipped for staff articles that never had a guest,
@@ -311,12 +363,30 @@ export async function saveArticle(
   // itself is already saved by now, so a problem here is reported, not fatal.
   let bylineNote = "";
   if (formData.has("bylines_present")) {
-    const coAuthors = uniqueSlugs(isGuest ? [] : formData.getAll("coauthors"), [authorSlug]);
+    const coAuthors = uniqueSlugs(
+      isGuest ? [] : isTwoAnswers ? [str(formData, "answer_2_author")] : formData.getAll("coauthors"),
+      [authorSlug]
+    );
     const featuring = uniqueSlugs(formData.getAll("featuring"), [authorSlug, ...coAuthors]);
     const problem =
       (await syncAuthorLinks(supabase, "article_coauthors", articleId, coAuthors)) ??
       (await syncAuthorLinks(supabase, "article_mentions", articleId, featuring));
     if (problem) bylineNote = ` ${problem}`;
+  }
+
+  // Allowed, but worth saying: the editor's own warning can't see a number
+  // someone else took while this was open.
+  if (seriesId && seriesPart) {
+    const { data: sharing } = await supabase
+      .from("articles")
+      .select("title")
+      .eq("series_id", seriesId)
+      .eq("series_part", seriesPart)
+      .neq("id", articleId)
+      .limit(1);
+    if (sharing?.length) {
+      bylineNote += ` Part ${seriesPart} is also used by “${sharing[0].title}”.`;
+    }
   }
 
   /*
@@ -332,6 +402,7 @@ export async function saveArticle(
     body_html: bodyHtml,
     body_markdown: markdown || null,
     word_count: payload.word_count ?? 0,
+    ...(hasLayout ? layoutColumns(twoAnswers?.row ?? null) : {}),
   });
 
   // Submitting for review opens the thread the desk will answer in.
@@ -463,6 +534,18 @@ export async function setArticleStatus(
   const supabase = await createServerSupabase();
   if (!supabase) return fail("Supabase is not configured.");
 
+  if (status === "published" || status === "scheduled") {
+    // `*`, so a database without migration 0034 has nothing to check.
+    const { data: row } = await supabase
+      .from("articles")
+      .select("*")
+      .eq("id", articleId)
+      .maybeSingle();
+    const twoAnswers = parseTwoAnswers(row?.layout, row?.two_answers);
+    const problem = twoAnswers && twoAnswersProblem(twoAnswers);
+    if (problem) return fail(`${problem} Open the article to finish it.`);
+  }
+
   const patch: Partial<ArticleRow> = { status, updated_by: user.id };
   if (status === "draft" || status === "archived") patch.published_at = null;
   if (status !== "scheduled") patch.scheduled_for = null;
@@ -489,10 +572,10 @@ export async function deleteArticle(articleId: string): Promise<ActionState> {
 
 /** Form-action wrappers so buttons in the list can post without JS. */
 export async function setArticleStatusForm(formData: FormData) {
-  await setArticleStatus(
-    String(formData.get("id")),
-    String(formData.get("status")) as ArticleStatus
-  );
+  const id = String(formData.get("id"));
+  const result = await setArticleStatus(id, String(formData.get("status")) as ArticleStatus);
+  // The list has nowhere to show an error; the article's own page does.
+  if (!result.ok) redirect(`/admin/articles/${id}?notice=${encodeURIComponent(result.message)}`);
 }
 
 export async function deleteArticleForm(formData: FormData) {
@@ -554,15 +637,12 @@ async function announceIfUnsent(
     author: { name: string } | null;
   }[];
   const guestName = await guestNameOf(supabase, articleId);
-  const names = guestName ? [guestName] : [author?.name, ...coAuthors.map((r) => r.author?.name)].filter(
-    (n): n is string => Boolean(n)
-  );
   // Only readers following someone on the byline are emailed.
   const authorIds = [article.author_id, ...coAuthors.map((r) => r.author_id)].filter(
     (id): id is string => Boolean(id)
   );
   const authorName =
-    names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0] ?? null;
+    guestName ?? joinNames([author?.name, ...coAuthors.map((r) => r.author?.name)]);
 
   // The form's choice wins; otherwise what was saved on the row. Defaults to
   // the byline's followers, including before migration 0020 has run.
@@ -683,16 +763,17 @@ export async function reviewDecisionForm(formData: FormData) {
       body: note,
     });
   } else if (decision === "publish") {
+    // Publish first: a refusal must not leave an approval in the thread.
+    const result = await setArticleStatus(articleId, "published");
+    if (!result.ok) {
+      redirect(`${back}?notice=${encodeURIComponent(result.message)}`);
+    }
     await supabase.from("editorial_notes").insert({
       article_id: articleId,
       author_id: user.id,
       kind: "approved",
       body: note,
     });
-    const result = await setArticleStatus(articleId, "published");
-    if (!result.ok) {
-      redirect(`${back}?notice=${encodeURIComponent(result.message)}`);
-    }
   }
 
   refreshPublicSite();
@@ -728,6 +809,9 @@ interface RevisionBody {
   body_html: string;
   body_markdown: string | null;
   word_count: number;
+  /** Left out on a database without migration 0034. */
+  layout?: ArticleLayout;
+  two_answers?: TwoAnswersRow | null;
 }
 
 async function snapshotRevision(
@@ -760,6 +844,8 @@ export async function autosaveArticle(input: {
   excerpt: string;
   bodyHtml: string;
   bodyMarkdown: string;
+  /** Null for Standard; left out on a database without migration 0034. */
+  twoAnswers?: TwoAnswersInput | null;
 }): Promise<{ ok: boolean; savedToArticle: boolean; at: string; message?: string }> {
   const at = new Date().toISOString();
   const user = await getSessionUser();
@@ -772,7 +858,8 @@ export async function autosaveArticle(input: {
     return { ok: false, savedToArticle: false, at, message: "Nothing to save yet." };
   }
 
-  const bodyHtml = sanitizeArticleHtml(input.bodyHtml);
+  const twoAnswers = input.twoAnswers ? await buildTwoAnswers(supabase, input.twoAnswers) : null;
+  const bodyHtml = twoAnswers ? twoAnswers.bodyHtml : sanitizeArticleHtml(input.bodyHtml);
   const plain = htmlToText(bodyHtml);
 
   const { data: existing } = await supabase
@@ -788,6 +875,7 @@ export async function autosaveArticle(input: {
     body_html: bodyHtml,
     body_markdown: input.bodyMarkdown || null,
     word_count: countWords(plain),
+    ...(input.twoAnswers !== undefined ? layoutColumns(twoAnswers?.row ?? null) : {}),
   };
 
   await snapshotRevision(supabase, input.id, user.id, "autosave", body);
@@ -806,9 +894,13 @@ export async function autosaveArticle(input: {
       word_count: body.word_count,
       reading_minutes: readingMinutesFor(bodyHtml),
       updated_by: user.id,
+      ...(input.twoAnswers !== undefined ? layoutColumns(twoAnswers?.row ?? null) : {}),
+      // The byline moves with the answers, so the two can never disagree.
+      ...(twoAnswers ? bylineColumns(twoAnswers.row) : {}),
     })
     .eq("id", input.id);
 
+  if (!error && twoAnswers) await syncSecondAnswerAuthor(supabase, input.id, twoAnswers.row);
   if (error) return { ok: false, savedToArticle: false, at, message: friendlyDbError(error.message) };
   return { ok: true, savedToArticle: true, at };
 }
@@ -830,11 +922,7 @@ export async function restoreRevisionForm(formData: FormData) {
 
   const [{ data: revision }, { data: current }] = await Promise.all([
     supabase.from("article_revisions").select("*").eq("id", revisionId).maybeSingle(),
-    supabase
-      .from("articles")
-      .select("title, subtitle, excerpt, body_html, body_markdown, word_count")
-      .eq("id", articleId)
-      .maybeSingle(),
+    supabase.from("articles").select("*").eq("id", articleId).maybeSingle(),
   ]);
 
   if (!revision || revision.article_id !== articleId) {
@@ -849,7 +937,23 @@ export async function restoreRevisionForm(formData: FormData) {
       body_html: current.body_html,
       body_markdown: current.body_markdown,
       word_count: current.word_count,
+      ...(current.layout
+        ? { layout: current.layout, two_answers: current.two_answers ?? null }
+        : {}),
     });
+  }
+
+  // A version saved before layouts existed has none, and was Standard.
+  const answers = revision.layout === "two_answers" ? (revision.two_answers ?? null) : null;
+  if (answers && (current?.status === "published" || current?.status === "scheduled")) {
+    const problem = twoAnswersProblem(parseTwoAnswers("two_answers", answers)!);
+    if (problem) {
+      redirect(
+        `/admin/articles/${articleId}?notice=${encodeURIComponent(
+          `That version isn't finished, and this article is live or scheduled. ${problem}`
+        )}`
+      );
+    }
   }
 
   const { error } = await supabase
@@ -863,8 +967,11 @@ export async function restoreRevisionForm(formData: FormData) {
       word_count: revision.word_count,
       reading_minutes: readingMinutesFor(revision.body_html),
       updated_by: user.id,
+      ...(current?.layout ? layoutColumns(answers) : {}),
+      ...(answers ? bylineColumns(answers) : {}),
     })
     .eq("id", articleId);
+  if (!error && answers) await syncSecondAnswerAuthor(supabase, articleId, answers);
 
   refreshPublicSite();
   redirect(
@@ -1046,6 +1153,67 @@ async function lookupId(
   return data?.id ?? null;
 }
 
+interface TwoAnswersInput {
+  intro: string;
+  answers: { authorSlug: string; html: string }[];
+}
+
+/**
+ * Cleans a two-answer article and works out everything stored for it: the
+ * structured column, and the same words joined up for `body_html`.
+ */
+async function buildTwoAnswers(supabase: Supa, input: TwoAnswersInput) {
+  const slugs = input.answers.map((a) => a.authorSlug).filter(Boolean);
+  const { data } = slugs.length
+    ? await supabase.from("authors").select("id, slug, name").in("slug", slugs)
+    : { data: [] };
+  const intro = sanitizeArticleHtml(input.intro);
+  const answers = input.answers.slice(0, 2).map((a) => {
+    const author = data?.find((row) => row.slug === a.authorSlug);
+    return {
+      author_id: author?.id ?? null,
+      name: author?.name ?? "",
+      html: sanitizeArticleHtml(a.html),
+    };
+  });
+  const row: TwoAnswersRow = {
+    intro,
+    answers: answers.map(({ author_id, html }) => ({ author_id, html })),
+  };
+  return {
+    row,
+    bodyHtml: joinTwoAnswers(intro, answers),
+    // A summary written from the text shouldn't open with a name.
+    excerptHtml: joinTwoAnswers(intro, answers.map(({ html }) => ({ name: "", html }))),
+  };
+}
+
+/** The layout columns for an article or a revision; null means Standard. */
+const layoutColumns = (
+  row: TwoAnswersRow | null
+): { layout: ArticleLayout; two_answers: TwoAnswersRow | null } => ({
+  layout: row ? "two_answers" : "standard",
+  two_answers: row,
+});
+
+/** First answer's author leads the byline, and there is no guest writer. */
+const bylineColumns = (row: TwoAnswersRow) => ({
+  author_id: row.answers[0].author_id,
+  guest_name: null,
+  guest_url: null,
+  guest_credit: null,
+});
+
+/** Makes the second answer's author the only co-author. */
+async function syncSecondAnswerAuthor(supabase: Supa, articleId: string, row: TwoAnswersRow) {
+  const [first, second] = row.answers.map((a) => a.author_id);
+  const id = second !== first ? second : null;
+  const { data } = id
+    ? await supabase.from("authors").select("slug").eq("id", id).maybeSingle()
+    : { data: null };
+  await syncAuthorLinks(supabase, "article_coauthors", articleId, data ? [data.slug] : []);
+}
+
 /** The guest writer credited on an article, if any. Null before migration 0032. */
 async function guestNameOf(supabase: Supa, articleId: string): Promise<string | null> {
   const { data } = await supabase
@@ -1168,6 +1336,9 @@ function describeLinkError(message: string, hadSelection: boolean): string | nul
 function friendlyDbError(message: string): string {
   if (/guest_(name|url|credit).*(schema cache|does not exist)/.test(message)) {
     return "Guest writers need migration 0032. Nothing was saved.";
+  }
+  if (/(series_|layout|two_answers).*(schema cache|does not exist)/.test(message)) {
+    return "Series and layouts need migration 0034. Nothing was saved.";
   }
   if (message.includes("Only administrators and editors can publish")) {
     return "Only editors and administrators can publish. Your draft was not changed.";

@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { resolveContentType, sectionRepeatsLabel } from "@/lib/content/content-type";
 import { CorrectionNote } from "@/components/article/correction-note";
+import { SeriesLabel } from "@/components/article/series-links";
+import { TwoAnswersBody } from "@/components/article/two-answers-body";
+import { joinNames } from "@/lib/content/byline-names";
+import { parseTwoAnswers } from "@/lib/content/two-answers";
 import { GuestByline } from "@/components/article/guest-byline";
 import { guestFromRow } from "@/lib/content/guest";
 import { ContentTypeLabel, OpinionNote } from "@/components/article/content-type-label";
@@ -99,6 +103,25 @@ export default async function PreviewPage({
     .eq("id", row.id)
     .maybeSingle();
   const subcategory = subcategoryRow?.subcategory as unknown as { name: string } | null | undefined;
+  // And the series and layout (migration 0034).
+  const { data: layoutRow } = await supabase
+    .from("articles")
+    .select("series_part, layout, two_answers, series:series(slug, title, planned_parts)")
+    .eq("id", row.id)
+    .maybeSingle();
+  const series = layoutRow?.series as unknown as
+    | { slug: string; title: string; planned_parts: number | null }
+    | null
+    | undefined;
+  const twoAnswers = parseTwoAnswers(layoutRow?.layout, layoutRow?.two_answers);
+  const answerIds = (twoAnswers?.answers ?? []).flatMap((a) => (a.authorId ? [a.authorId] : []));
+  const { data: answerRows } = answerIds.length
+    ? await supabase.from("authors").select("id, slug, name, role, photo_url").in("id", answerIds)
+    : { data: [] };
+  const answerAuthors = (twoAnswers?.answers ?? []).map((answer) => {
+    const found = answerRows?.find((a) => a.id === answer.authorId);
+    return found && { slug: found.slug, name: found.name, role: found.role, photo: found.photo_url };
+  });
   const guest = guestFromRow(guestRow);
   const contentType = resolveContentType(
     { type: typeRow?.content_type, source: typeRow?.content_source },
@@ -141,6 +164,14 @@ export default async function PreviewPage({
             {subcategory && <span className="kicker">{subcategory.name}</span>}
           </p>
 
+          {series && layoutRow?.series_part && (
+            <SeriesLabel
+              series={{ ...series, plannedParts: series.planned_parts ?? undefined }}
+              part={layoutRow.series_part}
+              linked={false}
+            />
+          )}
+
           <h1 className="mt-3 text-balance font-serif text-[2rem] font-bold leading-[1.12] sm:text-5xl">
             {row.title}
           </h1>
@@ -176,7 +207,9 @@ export default async function PreviewPage({
                   )}
                 </div>
                 <div>
-                  <p className="font-semibold">{author.name}</p>
+                  <p className="font-semibold">
+                    {joinNames(answerAuthors.map((a) => a?.name)) ?? author.name}
+                  </p>
                   <p className="text-muted">
                     {row.published_at ? formatDate(row.published_at) : "Unpublished"} ·{" "}
                     {row.reading_minutes} min read · {row.word_count.toLocaleString()} words
@@ -208,7 +241,9 @@ export default async function PreviewPage({
           </figure>
         )}
 
-        {row.body_html ? (
+        {twoAnswers ? (
+          <TwoAnswersBody value={twoAnswers} authors={answerAuthors} unoptimized />
+        ) : row.body_html ? (
           <div
             className={cn(ARTICLE_PROSE_CLASS, "mt-10")}
             // Sanitized on write in `sanitizeArticleHtml`, see lib/article-html.ts.
@@ -226,7 +261,13 @@ export default async function PreviewPage({
           className="mt-8"
         />
 
-        {contentType.type === "opinion" && <OpinionNote categorySlug={category?.slug} className="mt-8" />}
+        {contentType.type === "opinion" && (
+          <OpinionNote
+            categorySlug={category?.slug}
+            plural={Boolean(twoAnswers)}
+            className="mt-8"
+          />
+        )}
 
         <p className="mx-auto mt-12 max-w-[38rem] border-t border-border pt-6 text-xs text-muted">
           Last edited {formatDateTime(row.updated_at)}.

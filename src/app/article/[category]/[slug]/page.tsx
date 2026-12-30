@@ -9,10 +9,12 @@ import {
   getArticleComments,
   getArticles,
   bylineSlugs,
+  getAuthors,
   getAuthorsBySlugs,
   getAuthorSubscriberCount,
   getCategory,
   getKeepReading,
+  getSeriesForArticle,
 } from "@/lib/content/api";
 import { tagsWithoutBylines } from "@/lib/content/article-end";
 import { subcategoryHref } from "@/lib/content/subcategories";
@@ -33,6 +35,8 @@ import { CommentSection } from "@/components/article/comment-section";
 import { CorrectionNote } from "@/components/article/correction-note";
 import { NewsletterSignup } from "@/components/shared/newsletter-signup";
 import { ARTICLE_PROSE_CLASS } from "@/components/article/prose";
+import { SeriesLabel, SeriesLinks } from "@/components/article/series-links";
+import { TwoAnswersBody } from "@/components/article/two-answers-body";
 import { ContentTypeLabel, OpinionNote } from "@/components/article/content-type-label";
 import { isPartnerContent, sectionRepeatsLabel } from "@/lib/content/content-type";
 import { AdSlot } from "@/components/shared/ad-slot";
@@ -132,7 +136,7 @@ export default async function ArticlePage({
     permanentRedirect(`/article/${article.category}/${article.slug}`);
   }
 
-  const [bylines, featured, category, keepReading, comments, subscriberCount, audio] = await Promise.all([
+  const [bylines, featured, category, keepReading, comments, subscriberCount, audio, series, authors] = await Promise.all([
     // Lead author first, then co-authors in byline order.
     getAuthorsBySlugs(bylineSlugs(article)),
     getAuthorsBySlugs(article.featuredAuthorSlugs ?? []),
@@ -144,6 +148,8 @@ export default async function ArticlePage({
     article.guest ? 0 : getAuthorSubscriberCount(article.authorSlug),
     // Narration recorded by the "Article audio" GitHub Action; null until then.
     getArticleAudio(article),
+    getSeriesForArticle(article),
+    article.twoAnswers ? getAuthors() : [],
   ]);
   const commentCount = comments.filter((c) => !c.is_deleted).length;
 
@@ -189,7 +195,7 @@ export default async function ArticlePage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify([
-            articleJsonLd(article, bylines, commentCount),
+            articleJsonLd(article, bylines, commentCount, series),
             breadcrumbJsonLd([
               { name: "Home", url: siteConfig.url },
               ...(category
@@ -227,6 +233,8 @@ export default async function ArticlePage({
             </Link>
           )}
         </p>
+
+        {series && article.series && <SeriesLabel series={series} part={article.series.part} />}
 
         <h1 className="mt-3 text-balance font-serif text-[2rem] font-bold leading-[1.12] sm:text-5xl">
           {article.title}
@@ -394,31 +402,49 @@ export default async function ArticlePage({
           margin, pinned as the reader scrolls. The margins are empty space at
           that width anyway, so the reading column itself never shrinks. */}
       <AdSenseLoader />
-      <div className="mt-10 xl:grid xl:grid-cols-[1fr_38rem_1fr] xl:gap-8">
-        <div className="hidden xl:block">
-          <AdSlot slot={AD_SLOTS.articleRail} variant="rail" className="sticky top-24 ml-auto w-[160px]" />
-        </div>
-        <div
-          id="article-body"
-          data-zoomable
-          className={ARTICLE_PROSE_CLASS}
-          // Sanitized on write in `sanitizeArticleHtml`, see lib/article-html.ts.
-          dangerouslySetInnerHTML={{ __html: article.bodyHtml }}
+      {article.twoAnswers ? (
+        // Two columns fill the width, so this layout has no margin ads.
+        <TwoAnswersBody
+          value={article.twoAnswers}
+          authors={article.twoAnswers.answers.map((answer) =>
+            authors.find((a) => a.id === answer.authorId)
+          )}
         />
-        <div className="hidden xl:block">
-          <AdSlot slot={AD_SLOTS.articleRail} variant="rail" className="sticky top-24 w-[160px]" />
+      ) : (
+        <div className="mt-10 xl:grid xl:grid-cols-[1fr_38rem_1fr] xl:gap-8">
+          <div className="hidden xl:block">
+            <AdSlot slot={AD_SLOTS.articleRail} variant="rail" className="sticky top-24 ml-auto w-[160px]" />
+          </div>
+          <div
+            id="article-body"
+            data-zoomable
+            className={ARTICLE_PROSE_CLASS}
+            // Sanitized on write in `sanitizeArticleHtml`, see lib/article-html.ts.
+            dangerouslySetInnerHTML={{ __html: article.bodyHtml }}
+          />
+          <div className="hidden xl:block">
+            <AdSlot slot={AD_SLOTS.articleRail} variant="rail" className="sticky top-24 w-[160px]" />
+          </div>
         </div>
-      </div>
+      )}
 
       <CorrectionNote note={article.correctionNote} date={article.correctionAt} className="mt-8" />
 
-      {article.contentType === "opinion" && <OpinionNote categorySlug={article.category} className="mt-8" />}
+      {article.contentType === "opinion" && (
+        <OpinionNote
+          categorySlug={article.category}
+          plural={Boolean(article.twoAnswers)}
+          className="mt-8"
+        />
+      )}
 
       {/* ---------------------------------------------------------------- */}
       {/* After the story: one column, from what the piece is about to what  */}
       {/* to do next. The discussion comes last because it can grow long.    */}
       {/* ---------------------------------------------------------------- */}
       <div className="mx-auto max-w-[38rem]">
+        {series && <SeriesLinks article={article} series={series} />}
+
         {visibleTags.length > 0 && (
           // Chips are 32px tall; the ::before reaches 6px past the border for a
           // 44px tap area, and the 12px row gap keeps those from overlapping.

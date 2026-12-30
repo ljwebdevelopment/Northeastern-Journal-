@@ -24,6 +24,7 @@ import type {
   Conversation,
   NewsletterIssue,
   NewsletterIssueItem,
+  Series,
   Subcategory,
   Video,
 } from "./types";
@@ -31,6 +32,7 @@ import { categories as fallbackCategories } from "./data";
 import { markContentDegraded } from "./outage";
 import { resolveContentType } from "./content-type";
 import { guestFromRow } from "./guest";
+import { parseTwoAnswers } from "./two-answers";
 import { RETIRED_SECTIONS } from "./sections";
 
 /**
@@ -73,6 +75,13 @@ const OPTIONAL_ARTICLE_COLUMNS = [
     errorName: "subcategories",
     migration: "0033",
     without: "subcategories",
+  },
+  // Added together, so asked for together: the error names the first.
+  {
+    column: "series_id, series_part, layout, two_answers",
+    errorName: "series_id",
+    migration: "0034",
+    without: "series and two-answer layouts",
   },
 ] as const;
 
@@ -130,6 +139,7 @@ function asCategorySlug(slug: string | undefined | null): CategorySlug {
 const PLACEHOLDER_IMAGE = "/logo-mark.svg";
 
 export function mapArticle(row: ArticleWithRelations): Article {
+  const twoAnswers = parseTwoAnswers(row.layout, row.two_answers);
   const bodyHtml = row.body_html ?? "";
   const guest = guestFromRow(row);
   const contentType = resolveContentType(
@@ -154,6 +164,12 @@ export function mapArticle(row: ArticleWithRelations): Article {
       : undefined,
     authorSlug: guest ? "" : (row.author?.slug ?? ""),
     guest,
+    series:
+      row.series_id && row.series_part
+        ? { id: row.series_id, part: row.series_part }
+        : undefined,
+    layout: twoAnswers ? "two_answers" : "standard",
+    twoAnswers,
     publishedAt: row.published_at ?? row.created_at ?? new Date().toISOString(),
     updatedAt: row.updated_at ?? undefined,
     displayUpdatedAt: row.display_updated_at ?? undefined,
@@ -182,6 +198,7 @@ export function mapArticle(row: ArticleWithRelations): Article {
 
 export function mapAuthor(row: AuthorRow): Author {
   return {
+    id: row.id,
     slug: row.slug,
     name: row.name,
     role: row.role,
@@ -480,6 +497,38 @@ export async function fetchSubcategories(): Promise<Subcategory[]> {
   return (data as unknown as { slug: string; name: string; category: { slug: string } | null }[])
     .filter((r) => r.category)
     .map((r) => ({ slug: r.slug, name: r.name, category: r.category!.slug as CategorySlug }));
+}
+
+/**
+ * Series that have a published part; RLS hides the rest. Archived ones are
+ * included, because their articles still link to them.
+ */
+export async function fetchSeries(): Promise<Series[]> {
+  const supabase = createPublicSupabase();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("series")
+    .select(
+      "id, slug, title, description, cover_image_url, cover_image_alt, planned_parts, status, archived_at"
+    )
+    .order("created_at");
+
+  if (error || !data) {
+    if (error) console.warn("[content] series unavailable — run migration 0034.", error.message);
+    return [];
+  }
+  return data.map((r) => ({
+    id: r.id,
+    slug: r.slug,
+    title: r.title,
+    description: r.description,
+    cover: r.cover_image_url ?? undefined,
+    coverAlt: r.cover_image_alt,
+    plannedParts: r.planned_parts ?? undefined,
+    status: r.status,
+    archived: Boolean(r.archived_at),
+  }));
 }
 
 /**

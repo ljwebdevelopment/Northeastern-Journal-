@@ -33,6 +33,8 @@ export default async function NewArticlePage() {
       authorSubscriberCounts={context.authorSubscriberCounts}
         subscriberCount={context.subscriberCount}
       emailReady={context.emailReady}
+      series={context.series}
+      usedParts={context.usedParts}
     />
   );
 }

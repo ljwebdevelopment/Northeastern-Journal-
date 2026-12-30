@@ -8,14 +8,16 @@ import {
   getLiveSubcategories,
   getConversations,
   getNewsletterIssues,
+  getSeries,
   getTags,
   getVideos,
 } from "@/lib/content/api";
 import { subcategoryHref } from "@/lib/content/subcategories";
+import { seriesHref } from "@/lib/content/series";
 import { toIsoOffset } from "@/lib/dates";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [articles, authors, categories, books, videos, conversations, issues, tags, subcategories] =
+  const [articles, authors, categories, books, videos, conversations, issues, tags, subcategories, series] =
     await Promise.all([
       getArticles(),
       getAuthors(),
@@ -26,11 +28,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       getNewsletterIssues(),
       getTags(),
       getLiveSubcategories(),
+      getSeries(),
     ]);
 
   // Only list collections that have something in them; the pages 404 when
   // empty, and a sitemap entry pointing at a 404 is a crawl error.
   const collectionRoutes: MetadataRoute.Sitemap = [
+    ...(series.length > 0
+      ? [{ url: `${siteConfig.url}/series`, changeFrequency: "weekly" as const, priority: 0.7 }]
+      : []),
     ...(books.length > 0
       ? [{ url: `${siteConfig.url}/books`, changeFrequency: "weekly" as const, priority: 0.7 }]
       : []),
@@ -133,6 +139,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: 0.8,
         images: [a.image],
       })),
+    ...series.map((s) => ({
+      url: `${siteConfig.url}${seriesHref(s.slug)}`,
+      lastModified: lastModified(
+        Math.max(...s.parts.map((a) => +new Date(a.updatedAt ?? a.publishedAt)))
+      ),
+      changeFrequency: "weekly" as const,
+      priority: 0.7,
+    })),
     ...books.map((b) => ({
       url: `${siteConfig.url}/books/${b.slug}`,
       changeFrequency: "monthly" as const,

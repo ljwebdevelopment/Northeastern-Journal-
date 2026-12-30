@@ -1,6 +1,6 @@
 import { siteConfig } from "./site-config";
 import { showCommentCount, showLikeCount } from "@/lib/engagement";
-import type { Article, Author, Book, Video } from "./content/types";
+import type { Article, Author, Book, Series, Video } from "./content/types";
 import { toIsoOffset } from "@/lib/dates";
 
 export function organizationJsonLd() {
@@ -120,7 +120,8 @@ export function personJsonLd(
 export function articleJsonLd(
   article: Article,
   authors?: Author | Author[],
-  commentCount = 0
+  commentCount = 0,
+  series?: Series
 ) {
   // Partner (press) pieces are bylined to institutions, not people.
   const partner = article.contentType === "press";
@@ -198,6 +199,16 @@ export function articleJsonLd(
       "@type": "WebPage",
       "@id": `${siteConfig.url}/article/${article.category}/${article.slug}`,
     },
+    ...(series && article.series
+      ? {
+          isPartOf: {
+            "@type": "CreativeWorkSeries",
+            name: series.title,
+            url: `${siteConfig.url}/series/${series.slug}`,
+          },
+          position: article.series.part,
+        }
+      : {}),
     ...(showCommentCount(commentCount) ? { commentCount } : {}),
     ...(interactions.length > 0 ? { interactionStatistic: interactions } : {}),
   };

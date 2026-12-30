@@ -9,6 +9,7 @@
 import type { ContentType } from "./content-type";
 import type { GuestWriter } from "./guest";
 import type { SectionSlug } from "./sections";
+import type { ArticleLayout, TwoAnswers } from "./two-answers";
 
 /** The seven sections; see `./sections.ts`. */
 export type CategorySlug = SectionSlug;
@@ -24,6 +25,26 @@ export interface Subcategory {
   slug: string;
   name: string;
   category: CategorySlug;
+}
+
+/** An ordered set of articles (migration 0034). */
+export interface Series {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  cover?: string;
+  coverAlt: string;
+  /** How many parts are planned, when the desk has said. */
+  plannedParts?: number;
+  status: "ongoing" | "complete";
+  /** Off the /series list; its page and its articles' links still work. */
+  archived: boolean;
+}
+
+export interface SeriesWithParts extends Series {
+  /** Published parts only, in order. */
+  parts: Article[];
 }
 
 export interface SocialLinks {
@@ -75,6 +96,8 @@ export interface ProfessionalLink {
 }
 
 export interface Author {
+  /** Supabase row id. */
+  id?: string;
   slug: string;
   name: string;
   role: string;
@@ -121,6 +144,12 @@ export interface Article {
   coAuthorSlugs?: string[];
   /** An outside writer whose work we republish, credited instead of an author. */
   guest?: GuestWriter;
+  /** The series this belongs to, and its number in it. At most one. */
+  series?: { id: string; part: number };
+  /** How the body is laid out. Independent of `series`. */
+  layout: ArticleLayout;
+  /** The structured text of a two-answer article; set only for that layout. */
+  twoAnswers?: TwoAnswers;
   /** Contributors tagged on the piece ("Featuring"), who are not its authors. */
   featuredAuthorSlugs?: string[];
   publishedAt: string; // ISO

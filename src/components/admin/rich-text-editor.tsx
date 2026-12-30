@@ -36,11 +36,19 @@ export function RichTextEditor({
   value,
   onChange,
   onImageRequest,
+  label,
+  placeholder = "Start writing the story…",
+  compact = false,
 }: {
   value: string;
   onChange: (html: string) => void;
   /** Opens the media uploader; resolves to a public URL, or null if cancelled. */
   onImageRequest?: () => Promise<string | null>;
+  /** Names the text box, when there is more than one on the page. */
+  label?: string;
+  placeholder?: string;
+  /** A shorter box, for one section of an article. */
+  compact?: boolean;
 }) {
   const editor = useEditor({
     // Required in the App Router: the editor must not render during SSR.
@@ -56,15 +64,16 @@ export function RichTextEditor({
         HTMLAttributes: { rel: "noopener noreferrer" },
       }),
       Image.configure({ HTMLAttributes: { loading: "lazy" } }),
-      Placeholder.configure({
-        placeholder: "Start writing the story…",
-      }),
+      Placeholder.configure({ placeholder }),
     ],
     content: value || "",
     editorProps: {
       attributes: {
-        class:
-          "prose prose-neutral dark:prose-invert max-w-none min-h-[28rem] px-4 py-4 focus:outline-none prose-headings:font-serif prose-p:leading-relaxed",
+        ...(label ? { role: "textbox", "aria-multiline": "true", "aria-label": label } : {}),
+        class: cn(
+          "prose prose-neutral dark:prose-invert max-w-none px-4 py-4 focus:outline-none prose-headings:font-serif prose-p:leading-relaxed",
+          compact ? "min-h-[12rem]" : "min-h-[28rem]"
+        ),
       },
     },
     onUpdate: ({ editor: e }) => onChange(e.getHTML()),

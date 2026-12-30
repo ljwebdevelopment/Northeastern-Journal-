@@ -4,6 +4,7 @@ import { createAdminSupabase, CONTENT_CACHE_TAG } from "@/lib/supabase/server";
 import { hasServiceRole } from "@/lib/supabase/env";
 import { sendArticleAnnouncement } from "@/lib/email/send";
 import { emailConfig } from "@/lib/email/resend";
+import { joinNames } from "@/lib/content/byline-names";
 
 /**
  * Publishes any article whose scheduled time has passed, then emails the ones
@@ -81,11 +82,16 @@ export async function GET(request: NextRequest) {
     // database without migration 0018 errors here and keeps the lead alone.
     const { data: coRows } = await supabase
       .from("article_coauthors")
-      .select("author_id")
-      .eq("article_id", article.id);
+      .select("author_id, author:authors(name)")
+      .eq("article_id", article.id)
+      .order("position");
+    const coAuthors = (coRows ?? []) as unknown as {
+      author_id: string;
+      author: { name: string } | null;
+    }[];
     const authorIds = [
       article.author_id,
-      ...((coRows ?? []) as { author_id: string }[]).map((r) => r.author_id),
+      ...coAuthors.map((r) => r.author_id),
     ].filter((id): id is string => Boolean(id));
 
     // Stamp first so a retried cron run can't double-send.
@@ -104,7 +110,8 @@ export async function GET(request: NextRequest) {
       url: `${emailConfig.siteUrl}/article/${category?.slug ?? "local-news"}/${article.slug}`,
       imageUrl: article.featured_image_url,
       imageAlt: article.featured_image_alt ?? article.title,
-      authorName: article.guest_name ?? author?.name ?? null,
+      authorName:
+        article.guest_name ?? joinNames([author?.name, ...coAuthors.map((r) => r.author?.name)]),
       publishedAt: article.published_at ?? new Date().toISOString(),
       categoryName: category?.name ?? null,
       categorySlug: category?.slug ?? null,

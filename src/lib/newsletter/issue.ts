@@ -1,6 +1,7 @@
 import "server-only";
 
 import { withGuestNames } from "@/lib/content/guest-names";
+import { withCoAuthorNames } from "@/lib/content/byline-names";
 import { emailConfig } from "@/lib/email/resend";
 import type { NewsletterIssueView, NewsletterItemView } from "@/lib/email/templates";
 import type {
@@ -57,6 +58,14 @@ export interface PickableArticle {
   author: { name: string } | null;
 }
 
+/** The full byline on each row: co-authors added, or the guest writer instead. */
+async function withBylines(supabase: Supa, data: unknown): Promise<PickableArticle[]> {
+  return withGuestNames(
+    supabase,
+    await withCoAuthorNames(supabase, (data ?? []) as PickableArticle[])
+  );
+}
+
 export function articleUrl(categorySlug: string | undefined, slug: string): string {
   return `${emailConfig.siteUrl}/article/${categorySlug ?? "local-news"}/${slug}`;
 }
@@ -94,7 +103,7 @@ export async function fetchPickableArticles(
     .order("published_at", { ascending: false })
     .limit(limit);
 
-  return withGuestNames(supabase, (data ?? []) as unknown as PickableArticle[]);
+  return withBylines(supabase, data);
 }
 
 /**
@@ -183,7 +192,7 @@ export async function resolveIssue(
     .in("id", Array.from(new Set(ids)))
     .eq("status", "published");
 
-  const rows = await withGuestNames(supabase, (data ?? []) as unknown as PickableArticle[]);
+  const rows = await withBylines(supabase, data);
   const byId = new Map(
     rows.map((row) => [row.id, toNewsletterItem(row)])
   );

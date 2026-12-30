@@ -5,6 +5,7 @@ import NextImage from "next/image";
 import Link from "next/link";
 import {
   AlertCircle,
+  ArrowUpDown,
   CheckCircle2,
   Clock,
   ExternalLink,
@@ -30,6 +31,8 @@ import {
   toSiteInputValue,
 } from "@/lib/dates";
 import type { ArticleStatus } from "@/lib/supabase/types";
+import { nextPart, parsePart, partConflicts, partLabel, type UsedPart } from "@/lib/content/series";
+import { joinTwoAnswers } from "@/lib/content/two-answers";
 import {
   readerLabel,
   deriveContentType,
@@ -83,6 +86,11 @@ export interface EditorArticle {
   guestName: string;
   guestUrl: string;
   guestCredit: string;
+  /** The series this belongs to; "" for none. */
+  seriesId: string;
+  seriesPart: number | null;
+  /** The Two answers text, in display order. Null for the Standard layout. */
+  twoAnswers: { intro: string; answers: { authorSlug: string; html: string }[] } | null;
   /** Powers the shareable /preview/<token> link. */
   previewToken?: string | null;
 }
@@ -100,6 +108,18 @@ interface SubcategoryOption {
   categorySlug: string;
 }
 
+export interface SeriesOption {
+  id: string;
+  title: string;
+  plannedParts: number | null;
+  archived: boolean;
+}
+
+const BLANK_ANSWERS = [
+  { authorSlug: "", html: "" },
+  { authorSlug: "", html: "" },
+];
+
 const initialState: ActionState = { ok: true, message: "" };
 
 export function ArticleEditor({
@@ -111,6 +131,8 @@ export function ArticleEditor({
   authorSubscriberCounts,
   subscriberCount,
   emailReady,
+  series,
+  usedParts,
 }: {
   article: EditorArticle;
   categories: Option[];
@@ -123,6 +145,10 @@ export function ArticleEditor({
   /** Every confirmed subscriber, for the "All subscribers" audience. */
   subscriberCount: number;
   emailReady: boolean;
+  /** Null before migration 0034: no Series or Layout controls. */
+  series: SeriesOption[] | null;
+  /** Part numbers already taken, drafts included. */
+  usedParts: UsedPart[];
 }) {
   const [state, formAction, pending] = useActionState(saveArticle, initialState);
   const formRef = useRef<HTMLFormElement>(null);
@@ -187,6 +213,69 @@ export function ArticleEditor({
   const [guestUrl, setGuestUrl] = useState(article.guestUrl);
   const [guestCredit, setGuestCredit] = useState(article.guestCredit);
 
+  // Layout. In Two answers the intro and answers replace the single body, and
+  // their authors replace the Author and Co-authors choices.
+  const [isTwoAnswers, setIsTwoAnswers] = useState(Boolean(article.twoAnswers));
+  const [intro, setIntro] = useState(article.twoAnswers?.intro ?? "");
+  const [answers, setAnswers] = useState(article.twoAnswers?.answers ?? BLANK_ANSWERS);
+  // The Standard body made from the answers, so that switching straight back
+  // restores them rather than putting everything in the intro.
+  const [joinedBody, setJoinedBody] = useState<string | null>(null);
+  const setAnswer = (i: number, patch: Partial<(typeof answers)[number]>) =>
+    setAnswers((list) => list.map((a, n) => (n === i ? { ...a, ...patch } : a)));
+  const joined = useMemo(
+    () =>
+      joinTwoAnswers(
+        intro,
+        answers.map((a) => ({
+          name: authors.find((o) => o.slug === a.authorSlug)?.name ?? "",
+          html: a.html,
+        }))
+      ),
+    [intro, answers, authors]
+  );
+  const fullHtml = isTwoAnswers ? joined : bodyHtml;
+
+  function changeLayout(next: "standard" | "two_answers") {
+    if ((next === "two_answers") === isTwoAnswers) return;
+    if (next === "two_answers") {
+      if (joinedBody === null || joinedBody !== bodyHtml) {
+        // The text so far becomes the shared intro; move it from there.
+        setIntro(bodyHtml);
+        setAnswers([
+          { authorSlug: isGuest ? "" : leadSlug, html: "" },
+          { authorSlug: isGuest ? "" : (coAuthors[0] ?? ""), html: "" },
+        ]);
+      }
+    } else {
+      setBodyHtml(joined);
+      setJoinedBody(joined);
+      // Keep crediting both writers, if any were chosen.
+      const [first, ...rest] = answers.map((a) => a.authorSlug).filter(Boolean);
+      if (first) {
+        setIsGuest(false);
+        setLeadSlug(first);
+        setCoAuthors(rest);
+      }
+    }
+    setIsTwoAnswers(next === "two_answers");
+  }
+
+  // Series. Archived ones stay out of the list, except the one already chosen.
+  const [seriesId, setSeriesId] = useState(article.seriesId);
+  const [seriesPart, setSeriesPart] = useState(article.seriesPart?.toString() ?? "");
+  const seriesOptions = (series ?? []).filter((s) => !s.archived || s.id === article.seriesId);
+  const chosenSeries = series?.find((s) => s.id === seriesId);
+  const partNumber = parsePart(seriesPart);
+  const partClash =
+    seriesId && partNumber ? partConflicts(seriesId, partNumber, usedParts, article.id)[0] : undefined;
+
+  // Everyone on the byline, lead first.
+  const bylineSlugs = isTwoAnswers
+    ? answers.map((a) => a.authorSlug).filter(Boolean)
+    : [leadSlug, ...coAuthors];
+  const guestByline = isGuest && !isTwoAnswers;
+
   // Content type: suggested from the section and lead author until an editor
   // picks one (or the article already has one saved).
   const [categorySlug, setCategorySlug] = useState(article.categorySlug);
@@ -194,8 +283,8 @@ export function ArticleEditor({
   const subcategoryOptions = subcategories.filter((s) => s.categorySlug === categorySlug);
   const [typeChoice, setTypeChoice] = useState<ContentType | null>(article.contentType);
   const [contentSource, setContentSource] = useState(article.contentSource);
-  const leadAuthor = isGuest ? undefined : authors.find((a) => a.slug === leadSlug);
-  const bylineName = isGuest ? guestName : leadAuthor?.name;
+  const leadAuthor = guestByline ? undefined : authors.find((a) => a.slug === bylineSlugs[0]);
+  const bylineName = guestByline ? guestName : leadAuthor?.name;
   const suggestedType = deriveContentType({
     categorySlug,
     authorRole: leadAuthor?.role,
@@ -204,21 +293,28 @@ export function ArticleEditor({
   const contentType = typeChoice ?? suggestedType.type;
   // Followers can overlap across co-authors, so with a shared byline this is
   // an upper bound; the send itself de-duplicates.
-  const followerCount = [leadSlug, ...coAuthors].reduce(
+  const followerCount = bylineSlugs.reduce(
     (sum, slug) => sum + (authorSubscriberCounts[slug] ?? 0),
     0
   );
   const [featuring, setFeaturing] = useState<string[]>(article.featuredSlugs);
 
   const stats = useMemo(() => {
-    const text = htmlToText(bodyHtml);
+    const text = htmlToText(fullHtml);
     const words = text ? text.trim().split(/\s+/).length : 0;
-    return { words, minutes: readingMinutesFor(bodyHtml) };
-  }, [bodyHtml]);
+    return { words, minutes: readingMinutesFor(fullHtml) };
+  }, [fullHtml]);
 
   const autosave = useAutosave(
     article.id,
-    { title, subtitle, excerpt, bodyHtml, bodyMarkdown: markdownMode ? markdown : "" },
+    {
+      title,
+      subtitle,
+      excerpt,
+      bodyHtml: fullHtml,
+      bodyMarkdown: markdownMode ? markdown : "",
+      ...(series ? { twoAnswers: isTwoAnswers ? { intro, answers } : null } : {}),
+    },
     { enabled: Boolean(article.id) }
   );
 
@@ -233,6 +329,19 @@ export function ArticleEditor({
     // Let React commit the hidden input before the form posts.
     queueMicrotask(() => formRef.current?.requestSubmit());
   };
+
+  /** The "insert image" button in every text box: choose, upload, return a URL. */
+  const requestImage = () =>
+    new Promise<string | null>((resolve) => {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = "image/*";
+      input.onchange = async () => {
+        const file = input.files?.[0];
+        resolve(file ? await upload(file) : null);
+      };
+      input.click();
+    });
 
   async function pickFeaturedImage(file: File) {
     const url = await upload(file);
@@ -249,7 +358,21 @@ export function ArticleEditor({
     <form ref={formRef} action={formAction} className="pb-24">
       <input type="hidden" name="id" value={article.id ?? ""} />
       <input type="hidden" name="intent" value={intent} />
-      <input type="hidden" name="body_html" value={markdownMode ? "" : bodyHtml} />
+      <input
+        type="hidden"
+        name="body_html"
+        value={markdownMode || isTwoAnswers ? "" : bodyHtml}
+      />
+      {series && (
+        <input type="hidden" name="layout" value={isTwoAnswers ? "two_answers" : "standard"} />
+      )}
+      {isTwoAnswers && (
+        <>
+          <input type="hidden" name="intro_html" value={intro} />
+          <input type="hidden" name="answer_1_html" value={answers[0].html} />
+          <input type="hidden" name="answer_2_html" value={answers[1].html} />
+        </>
+      )}
       <input type="hidden" name="featured_image_url" value={imageUrl} />
 
       {/* ---------------------------------------------------------------- */}
@@ -415,20 +538,123 @@ export function ArticleEditor({
             />
           </div>
 
+          {series && (
+            <fieldset disabled={markdownMode}>
+              <legend className="text-sm font-semibold">Layout</legend>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                {(
+                  [
+                    ["standard", "Standard", "One story, one body."],
+                    ["two_answers", "Two answers", "A shared intro, then two authors side by side."],
+                  ] as const
+                ).map(([value, label, hint]) => (
+                  <label
+                    key={value}
+                    className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border bg-surface px-3 py-2.5 text-sm has-[:checked]:border-brand has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60"
+                  >
+                    <input
+                      type="radio"
+                      name="layout_choice"
+                      checked={(value === "two_answers") === isTwoAnswers}
+                      onChange={() => changeLayout(value)}
+                      className="mt-0.5 h-4 w-4 accent-[var(--brand)]"
+                    />
+                    <span>
+                      <span className="font-semibold">{label}</span>
+                      <span className="block text-xs text-muted">{hint}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+              {markdownMode && (
+                <p className="mt-1.5 text-xs text-muted">Switch to rich text to change the layout.</p>
+              )}
+            </fieldset>
+          )}
+
           <div className="flex items-center justify-between border-y border-border py-2 text-xs text-muted">
             <span>
               {stats.words.toLocaleString()} words · {stats.minutes} min read
             </span>
-            <button
-              type="button"
-              onClick={() => setMarkdownMode((v) => !v)}
-              className="font-semibold hover:text-brand"
-            >
-              {markdownMode ? "Switch to rich text" : "Write in Markdown"}
-            </button>
+            {!isTwoAnswers && (
+              <button
+                type="button"
+                onClick={() => setMarkdownMode((v) => !v)}
+                className="font-semibold hover:text-brand"
+              >
+                {markdownMode ? "Switch to rich text" : "Write in Markdown"}
+              </button>
+            )}
           </div>
 
-          {markdownMode ? (
+          {isTwoAnswers ? (
+            <div className="space-y-6">
+              <section>
+                <h2 className="mb-2 text-sm font-semibold">Shared intro</h2>
+                <RichTextEditor
+                  label="Shared intro"
+                  placeholder="Set up the question both writers are answering…"
+                  compact
+                  value={intro}
+                  onChange={setIntro}
+                  onImageRequest={requestImage}
+                />
+              </section>
+              {answers.map((answer, i) => {
+                const label = i === 0 ? "First answer" : "Second answer";
+                return (
+                  <section key={label} aria-label={label}>
+                    <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
+                      <label className="min-w-0 flex-1 basis-56">
+                        <span className="text-sm font-semibold">{label}: author</span>
+                        <select
+                          name={`answer_${i + 1}_author`}
+                          value={answer.authorSlug}
+                          onChange={(e) => {
+                            const next = e.target.value;
+                            setAnswer(i, { authorSlug: next });
+                            setFeaturing((list) => list.filter((s) => s !== next));
+                          }}
+                          className={inputClass}
+                        >
+                          <option value="">— choose —</option>
+                          {authors
+                            .filter((a) => a.slug !== answers[1 - i].authorSlug)
+                            .map((a) => (
+                              <option key={a.slug} value={a.slug}>
+                                {a.name}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+                      {i === 1 && (
+                        <button
+                          type="button"
+                          onClick={() => setAnswers(([a, b]) => [b, a])}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-2 text-sm font-semibold hover:border-brand hover:text-brand"
+                        >
+                          <ArrowUpDown className="h-3.5 w-3.5" aria-hidden /> Swap order
+                        </button>
+                      )}
+                    </div>
+                    <RichTextEditor
+                      label={`${label}: text`}
+                      placeholder="Write this answer…"
+                      compact
+                      value={answer.html}
+                      onChange={(html) => setAnswer(i, { html })}
+                      onImageRequest={requestImage}
+                    />
+                  </section>
+                );
+              })}
+              <p className="text-xs text-muted">
+                The first answer is on the left on desktop and on top on phones. Its author leads
+                the byline.
+              </p>
+              <input type="hidden" name="body_markdown" value="" />
+            </div>
+          ) : markdownMode ? (
             <div>
               <textarea
                 name="body_markdown"
@@ -447,19 +673,7 @@ export function ArticleEditor({
               <RichTextEditor
                 value={bodyHtml}
                 onChange={setBodyHtml}
-                onImageRequest={async () => {
-                  const input = document.createElement("input");
-                  input.type = "file";
-                  input.accept = "image/*";
-                  return new Promise<string | null>((resolve) => {
-                    input.onchange = async () => {
-                      const file = input.files?.[0];
-                      if (!file) return resolve(null);
-                      resolve(await upload(file));
-                    };
-                    input.click();
-                  });
-                }}
+                onImageRequest={requestImage}
               />
               <input type="hidden" name="body_markdown" value="" />
             </>
@@ -534,6 +748,89 @@ export function ArticleEditor({
             </Field>
           </Panel>
 
+          {/* Series */}
+          {series && (
+            <Panel title="Series">
+              <Field
+                label="Series"
+                hint={
+                  seriesOptions.length > 0
+                    ? "Optional. An article can be in one series."
+                    : "No series yet. An editor can create one under Series."
+                }
+              >
+                <select
+                  name="series"
+                  value={seriesId}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setSeriesId(next);
+                    setSeriesPart(
+                      !next
+                        ? ""
+                        : next === article.seriesId && article.seriesPart
+                          ? String(article.seriesPart)
+                          : String(nextPart(next, usedParts, article.id))
+                    );
+                  }}
+                  className={inputClass}
+                >
+                  <option value="">— none —</option>
+                  {seriesOptions.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.title}
+                      {s.archived ? " (archived)" : ""}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              {seriesId && (
+                <>
+                  <Field
+                    label="Part number"
+                    hint={
+                      partNumber
+                        ? `Readers see "${partLabel(partNumber, chosenSeries?.plannedParts)}". Suggested: ${nextPart(seriesId, usedParts, article.id)}.`
+                        : `Suggested: ${nextPart(seriesId, usedParts, article.id)}.`
+                    }
+                  >
+                    <input
+                      type="number"
+                      name="series_part"
+                      required
+                      min={1}
+                      max={999}
+                      step={1}
+                      value={seriesPart}
+                      onChange={(e) => setSeriesPart(e.target.value)}
+                      className={inputClass}
+                    />
+                  </Field>
+                  <div role="status">
+                    {partClash && (
+                      <p className="mt-2 flex items-start gap-1.5 text-xs font-medium text-brand">
+                        <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+                        <span className="min-w-0 break-words">
+                          Part {partClash.part} is already used by “{partClash.title}”. You can still
+                          save.
+                        </span>
+                      </p>
+                    )}
+                    {chosenSeries?.plannedParts && partNumber && partNumber > chosenSeries.plannedParts ? (
+                      <p className="mt-2 text-xs text-muted">
+                        This is past the {chosenSeries.plannedParts} planned parts, so readers won&apos;t
+                        see a total here.
+                      </p>
+                    ) : null}
+                  </div>
+                  {state.errors?.series_part && (
+                    <p className="mt-1 text-xs text-brand">{state.errors.series_part}</p>
+                  )}
+                </>
+              )}
+            </Panel>
+          )}
+
           {/* Organise */}
           <Panel title="Organise">
             <Field label="Category">
@@ -582,8 +879,13 @@ export function ArticleEditor({
               </>
             )}
 
-            <input type="hidden" name="guest_mode" value={isGuest ? "on" : "off"} />
-            {!isGuest && (
+            <input type="hidden" name="guest_mode" value={guestByline ? "on" : "off"} />
+            {isTwoAnswers && (
+              <p className="mt-3 text-xs text-muted">
+                The byline is the two answers&apos; authors, chosen above each answer.
+              </p>
+            )}
+            {!isGuest && !isTwoAnswers && (
               <Field label="Author">
                 <select
                   name="author"
@@ -605,16 +907,18 @@ export function ArticleEditor({
                 </select>
               </Field>
             )}
-            <label className="mt-3 flex cursor-pointer items-center gap-2.5 text-sm first:mt-0">
-              <input
-                type="checkbox"
-                checked={isGuest}
-                onChange={(e) => setIsGuest(e.target.checked)}
-                className="h-4 w-4 accent-[var(--brand)]"
-              />
-              By a guest writer
-            </label>
-            {isGuest && (
+            {!isTwoAnswers && (
+              <label className="mt-3 flex cursor-pointer items-center gap-2.5 text-sm first:mt-0">
+                <input
+                  type="checkbox"
+                  checked={isGuest}
+                  onChange={(e) => setIsGuest(e.target.checked)}
+                  className="h-4 w-4 accent-[var(--brand)]"
+                />
+                By a guest writer
+              </label>
+            )}
+            {guestByline && (
               <div className="mt-3 border-l-2 border-border pl-4">
                 <Field label="Guest name" hint="Shown in place of an author. No profile is created.">
                   <input
@@ -696,7 +1000,7 @@ export function ArticleEditor({
             )}
             <input type="hidden" name="content_type_present" value="1" />
 
-            {!isGuest && (
+            {!isGuest && !isTwoAnswers && (
               <AuthorPicker
                 name="coauthors"
                 label="Co-authors"
@@ -716,7 +1020,7 @@ export function ArticleEditor({
               name="featuring"
               label="Featuring"
               hint="Tag contributors who appear in the piece. Listed under it and on their profiles."
-              options={authors.filter((a) => a.slug !== leadSlug && !coAuthors.includes(a.slug))}
+              options={authors.filter((a) => !bylineSlugs.includes(a.slug))}
               selected={featuring}
               onChange={setFeaturing}
             />
@@ -931,14 +1235,14 @@ export function ArticleEditor({
                   />
                   <span>
                     <span className="font-semibold">
-                      {coAuthors.length > 0 ? "The byline\u2019s subscribers" : "The author\u2019s subscribers"}
+                      {bylineSlugs.length > 1 ? "The byline\u2019s subscribers" : "The author\u2019s subscribers"}
                     </span>
                     <span className="block text-xs text-muted">
-                      {isGuest
+                      {guestByline
                         ? "Guest writers have no subscribers. Choose All subscribers to send one."
                         : followerCount > 0
-                          ? `${coAuthors.length > 0 ? "Up to " : ""}${followerCount.toLocaleString()} reader${followerCount === 1 ? "" : "s"} who follow ${coAuthors.length > 0 ? "someone on the byline" : "this author"}.`
-                          : `${coAuthors.length > 0 ? "No one on the byline has" : "This author has no"} subscribers yet.`}
+                          ? `${bylineSlugs.length > 1 ? "Up to " : ""}${followerCount.toLocaleString()} reader${followerCount === 1 ? "" : "s"} who follow ${bylineSlugs.length > 1 ? "someone on the byline" : "this author"}.`
+                          : `${bylineSlugs.length > 1 ? "No one on the byline has" : "This author has no"} subscribers yet.`}
                     </span>
                   </span>
                 </label>
@@ -992,7 +1296,7 @@ export function ArticleEditor({
                 rows={3}
                 value={excerpt}
                 onChange={(e) => setExcerpt(e.target.value)}
-                placeholder={autoExcerpt(bodyHtml, 120) || "A one-sentence summary."}
+                placeholder={autoExcerpt(fullHtml, 120) || "A one-sentence summary."}
                 className={inputClass}
               />
             </Field>

@@ -128,7 +128,10 @@ function PromptForPage() {
       setOpen(true);
     };
     // Only real scrolling counts, so a short story doesn't open it on load.
+    // A jump button in a two-answer story isn't scrolling either: opening then
+    // would cover the answer the reader just asked for. The timer still runs.
     function onScroll() {
+      if (/^#answer-\d$/.test(window.location.hash)) return;
       if (window.scrollY > 0 && storyProgress() >= SCROLL_SHARE) fire();
     }
 

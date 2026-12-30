@@ -102,12 +102,16 @@ export function PartnerBadge({
  */
 export function OpinionNote({
   categorySlug,
+  plural = false,
   className,
 }: {
   categorySlug?: string | null;
+  /** Two answers: the views belong to two authors. */
+  plural?: boolean;
   className?: string;
 }) {
   const faith = categorySlug === "faith";
+  const whose = plural ? "authors\u2019" : "author\u2019s";
   return (
     <p
       className={cn(
@@ -117,8 +121,8 @@ export function OpinionNote({
     >
       <Link href="/standards" className="underline decoration-1 underline-offset-4 hover:text-accent">
         {faith
-          ? "This is an opinion piece. The Northeastern Journal is an independent publication that respects all religions. Views expressed here are the author\u2019s own and do not necessarily reflect those of the Northeastern Journal."
-          : "This is an opinion piece. Views are the author\u2019s own."}
+          ? `This is an opinion piece. The Northeastern Journal is an independent publication that respects all religions. Views expressed here are the ${whose} own and do not necessarily reflect those of the Northeastern Journal.`
+          : `This is an opinion piece. Views are the ${whose} own.`}
       </Link>
     </p>
   );

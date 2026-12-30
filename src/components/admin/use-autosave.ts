@@ -11,6 +11,8 @@ export interface AutosavePayload {
   excerpt: string;
   bodyHtml: string;
   bodyMarkdown: string;
+  /** Two answers layout; null for Standard, absent before migration 0034. */
+  twoAnswers?: { intro: string; answers: { authorSlug: string; html: string }[] } | null;
 }
 
 export interface AutosaveStatus {

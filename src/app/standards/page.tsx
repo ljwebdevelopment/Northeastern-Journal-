@@ -96,9 +96,8 @@ export default function StandardsPage() {
         <h2>Who writes, and who publishes</h2>
         <p>
           Contributors range from working journalists to residents writing about
-          something they know well. Editors work with writers on structure and
-          sourcing, and only an editor can publish a piece. Anyone can
-          send a column or news tip;{" "}
+          something they know well. Editors edit for clarity and fix typos, and
+          only an editor can publish a piece. Anyone can submit a piece;{" "}
           <Link href="/contribute">here&apos;s how</Link>.
         </p>
 

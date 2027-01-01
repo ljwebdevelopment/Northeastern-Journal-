@@ -1547,6 +1547,53 @@
    }
   ]
  },
+ "listen-before-you-suspend": {
+  "file": "listen-before-you-suspend-2dc1578864.mp3",
+  "duration": 196.27,
+  "hash": "2dc1578864d11708366577c7d2610d9506dca8631e82e096b91110d8c19a99ec",
+  "segments": [
+   {
+    "block": -1,
+    "start": 0.0
+   },
+   {
+    "block": 0,
+    "start": 2.19
+   },
+   {
+    "block": 1,
+    "start": 21.67
+   },
+   {
+    "block": 2,
+    "start": 43.8
+   },
+   {
+    "block": 3,
+    "start": 68.99
+   },
+   {
+    "block": 4,
+    "start": 85.91
+   },
+   {
+    "block": 5,
+    "start": 129.5
+   },
+   {
+    "block": 6,
+    "start": 154.62
+   },
+   {
+    "block": 7,
+    "start": 176.08
+   },
+   {
+    "block": 8,
+    "start": 187.68
+   }
+  ]
+ },
  "managing-ai-adoption-means-getting-the-best-from-these-eight-types-of-employees": {
   "file": "managing-ai-adoption-means-getting-the-best-from-these-eight-types-of-employees-b0f58e48cf.mp3",
   "duration": 424.84,

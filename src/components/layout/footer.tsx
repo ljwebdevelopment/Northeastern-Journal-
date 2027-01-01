@@ -62,6 +62,7 @@ export function Footer({
               {[
                 { label: "About", href: "/about" },
                 { label: "Write for Us", href: "/contribute" },
+                { label: "Advertise With Us", href: "/advertise" },
               ].map((link) => (
                 <li key={link.href}>
                   <Link

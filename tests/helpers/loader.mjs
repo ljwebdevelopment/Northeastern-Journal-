@@ -2,6 +2,7 @@
  * Test-only module resolution, so tests can import app code the way Next
  * resolves it:
  *   - "@/foo" maps to src/foo (.ts, .tsx or /index.ts), like tsconfig paths
+ *   - "next/headers" gets the extension Node needs
  *   - "server-only" (provided by Next at build time) is an empty module
  */
 import { existsSync, statSync } from "node:fs";
@@ -22,6 +23,8 @@ function withExtension(base) {
 
 export async function resolve(specifier, context, next) {
   if (specifier === "server-only") return { url: EMPTY, shortCircuit: true };
+  // Next ships "next/headers.js"; its bundler adds the extension, Node doesn't.
+  if (specifier === "next/headers") return next("next/headers.js", context);
   if (specifier.startsWith("@/")) {
     const file = withExtension(path.join(SRC, specifier.slice(2)));
     if (file) return { url: pathToFileURL(file).href, shortCircuit: true };

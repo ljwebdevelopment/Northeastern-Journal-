@@ -56,6 +56,10 @@ export type CategoryRow = {
   description: string;
   sort_order: number;
   created_at: string;
+  /** Section sponsor, off by default. Absent before migration 0035. */
+  sponsor_enabled?: boolean;
+  sponsor_name?: string | null;
+  sponsor_url?: string | null;
 }
 
 /** Optional second level under a category (migration 0033). */
@@ -514,6 +518,38 @@ export type PrintSubscriberRow = {
   updated_at: string;
 };
 
+/** An ad ordered on /advertise (migration 0035). */
+export type AdOrderRow = {
+  id: string;
+  checkout_token: string;
+  placement: "site" | "print" | "both";
+  print_size: "business_card" | "eighth" | "quarter" | "half" | "full" | null;
+  billing: "monthly" | "annual";
+  amount_cents: number;
+  business_name: string;
+  contact_name: string;
+  email: string;
+  phone: string | null;
+  website_url: string | null;
+  site_image_path: string | null;
+  print_image_path: string | null;
+  payment_status: "unpaid" | "processing" | "paid";
+  paid_at: string | null;
+  stripe_customer_id: string | null;
+  stripe_subscription_id: string | null;
+  subscription_status: string | null;
+  cancel_at_period_end: boolean;
+  current_period_end: string | null;
+  review_status: "pending_review" | "approved" | "rejected";
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+/** Approved, paid-up site ads, without personal data (migration 0035). */
+export type SiteAdPublicRow = { id: string; business_name: string; website_url: string };
+
 type Table<Row, Insert = Partial<Row>, Update = Partial<Row>> = {
   Row: Row;
   Insert: Insert;
@@ -543,6 +579,7 @@ export interface Database {
       settings: Table<SettingRow>;
       subscribers: Table<SubscriberRow>;
       print_subscribers: Table<PrintSubscriberRow>;
+      ad_orders: Table<AdOrderRow>;
       subscriber_categories: Table<SubscriberCategoryRow>;
       email_sends: Table<EmailSendRow>;
       newsletter_issues: Table<NewsletterIssueRow>;
@@ -561,6 +598,7 @@ export interface Database {
     // Tables with Views, collapsing every query result to `never`.
     Views: {
       letters_public: Table<LetterPublicRow, never, never>;
+      site_ads_public: Table<SiteAdPublicRow, never, never>;
     };
     Functions: {
       publish_due_articles: { Args: Record<string, never>; Returns: ArticleRow[] };

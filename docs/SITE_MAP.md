@@ -59,6 +59,9 @@ setup notice. Full walkthrough: `docs/SETUP.md`.
 | **About** | `src/app/about/page.tsx` |
 | **Newsletter** page (+ archive, issue, preferences, confirmed/unsubscribed) | `src/app/newsletter/page.tsx`, `src/app/newsletter/*` |
 | **Write for Us** (`/contribute`) | `src/app/contribute/page.tsx` |
+| **Advertise With Us** (`/advertise`) | `src/app/advertise/page.tsx`, `src/components/advertise/*`; prices in `src/lib/ads/pricing.ts`, Stripe price IDs in `src/lib/ads/stripe-prices.ts`; checkout in `src/app/api/ads/*` and `src/lib/ads/orders.ts`, all behind `ADS_CHECKOUT_ENABLED`; orders table and private `ad-images` bucket in migration 0035; review at `/admin/advertising`. Setup: `docs/ADS_SETUP.md` |
+| Advertiser's ad on story pages | `src/components/shared/site-ad.tsx` → `src/lib/ads/site-ads.ts` (approved and paid only) |
+| Section sponsor line (off by default) | `src/components/shared/section-sponsor.tsx`; `categories.sponsor_*`, set at `/admin/advertising` |
 | **Cherokee Nana** | `src/app/cherokee-nana/page.tsx` (reads author slug `cherokee-nana`; footer link hidden if that author doesn't exist) |
 | **Comment system** | UI: `src/components/article/comment-section.tsx`; API: `src/app/api/articles/[slug]/comments/route.ts`, `src/app/api/comments/[id]/route.ts`; DB: `article_comments` table + `get_/add_/delete_article_comment` functions in `supabase/migrations/0009_article_engagement.sql` |
 | **Editor / admin area** | `src/app/admin/*` (layout gates via `requireNewsroomUser`, `force-dynamic`); server actions `src/app/admin/actions.ts`; components `src/components/admin/*` (article editor, TipTap rich text, autosave, image upload, revision history, newsletter composer); roles `src/lib/auth/roles.ts`; login `src/app/login/*`, `src/app/auth/*` |

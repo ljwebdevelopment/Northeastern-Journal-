@@ -39,6 +39,7 @@ import { SeriesLabel, SeriesLinks } from "@/components/article/series-links";
 import { TwoAnswersBody } from "@/components/article/two-answers-body";
 import { ContentTypeLabel, OpinionNote } from "@/components/article/content-type-label";
 import { isPartnerContent, sectionRepeatsLabel } from "@/lib/content/content-type";
+import { SiteAdUnit } from "@/components/shared/site-ad";
 import { cn, readingTime } from "@/lib/utils";
 import { formatViews } from "@/lib/format-views";
 import { showCommentCount, showViewCount } from "@/lib/engagement";
@@ -516,6 +517,8 @@ export default async function ArticlePage({
             <NewsletterSignup variant="inline" source="article-end" />
           </WidgetBoundary>
         </div>
+
+        <SiteAdUnit pageKey={article.slug} className="mt-10" />
 
         {keepReading.length > 0 && (
           <section data-print-hide aria-labelledby="keep-reading-heading" className="mt-12">

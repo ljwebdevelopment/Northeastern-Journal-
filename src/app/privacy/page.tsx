@@ -47,7 +47,8 @@ export default function PrivacyPage() {
         <p>
           We collect an email address if you choose to subscribe to the
           newsletter, and a name and mailing address if you buy a print
-          subscription. We do not sell, rent, or share subscriber data with
+          subscription. If you order an ad online, we also collect your
+          business and contact details. We do not sell, rent, or share subscriber data with
           advertisers or data brokers. Advertisers have no say over what we
           report.
         </p>
@@ -97,11 +98,40 @@ export default function PrivacyPage() {
           </li>
         </ul>
 
+        <h2 id="advertisers">Advertisers</h2>
+        <ul>
+          <li>
+            <strong>Before online ordering opens.</strong> While the button on
+            our <a href="/advertise">Advertise page</a> says &ldquo;Coming
+            soon&rdquo;, nothing you type or choose there is sent to us or
+            saved. Images are previewed in your browser only.
+          </li>
+          <li>
+            <strong>What we store once it opens.</strong> Your business name,
+            contact name, email address, phone number if you give one, website
+            link, ad images, and the ad and plan you chose, so we can review
+            your ad, run it, and reach you about it. If you start an order but
+            don&apos;t pay, we delete it, images included, after about a week.
+          </li>
+          <li>
+            <strong>What the public sees.</strong> Your ad, your business name,
+            and your website link. Your contact details stay private, and your
+            images are stored privately until an editor approves the ad.
+          </li>
+          <li>
+            <strong>Payments.</strong> Card payments are handled by{" "}
+            <strong>Stripe</strong>. Your card number goes to Stripe, never to
+            us, and we never see or store it. We keep a record of what you
+            bought and whether your plan is active.
+          </li>
+        </ul>
+
         <h2>Who processes your data</h2>
         <p>
           Email delivery is handled by <strong>Resend</strong>, print
-          subscription payments by <strong>Stripe</strong>, and subscriber
-          records are stored in <strong>Supabase</strong> (Postgres). The site
+          subscription and advertising payments by <strong>Stripe</strong>, and
+          subscriber and advertiser records are stored in{" "}
+          <strong>Supabase</strong> (Postgres). The site
           runs on <strong>Vercel</strong>. Each is a processor acting on our
           instructions; none of them receives your address for their own
           marketing.

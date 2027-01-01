@@ -9,6 +9,7 @@
 import type { ContentType } from "./content-type";
 import type { GuestWriter } from "./guest";
 import type { SectionSlug } from "./sections";
+import type { SectionSponsor } from "./section-sponsor";
 import type { ArticleLayout, TwoAnswers } from "./two-answers";
 
 /** The seven sections; see `./sections.ts`. */
@@ -18,6 +19,8 @@ export interface Category {
   slug: CategorySlug;
   name: string;
   description: string;
+  /** Set only while an editor has a sponsor switched on for this section. */
+  sponsor?: SectionSponsor | null;
 }
 
 /** Optional second level under a section; slugs are unique within it. */

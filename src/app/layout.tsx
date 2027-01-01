@@ -10,7 +10,6 @@ import { siteConfig } from "@/lib/site-config";
 import { socialImage, twitterMetadata } from "@/lib/social-image";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/jsonld";
 import { buildFooterColumns, buildNav } from "@/lib/navigation";
-import { ADSENSE_CLIENT } from "@/lib/ads";
 import { Analytics } from "@vercel/analytics/next";
 
 const inter = Inter({
@@ -79,11 +78,6 @@ export default async function RootLayout({
       className={`${inter.variable} ${sourceSerif.variable} h-full antialiased`}
       suppressHydrationWarning
     >
-      <head>
-        <meta name="google-adsense-account" content={ADSENSE_CLIENT} />
-        {/* The AdSense loader script itself is rendered only by the pages
-            that show ads: see components/shared/adsense-loader.tsx. */}
-      </head>
       <body className="min-h-full flex flex-col bg-background text-foreground">
         {/* Light only: there is no dark mode or theme switch. Forcing the theme
             keeps a reader's system dark setting (or a choice saved before the

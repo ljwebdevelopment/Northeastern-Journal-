@@ -45,7 +45,7 @@ setup notice. Full walkthrough: `docs/SETUP.md`.
 
 | Thing | File(s) |
 |---|---|
-| Root layout (fonts, AdSense loader, header/footer mount, JSON-LD) | `src/app/layout.tsx` |
+| Root layout (fonts, header/footer mount, JSON-LD) | `src/app/layout.tsx` |
 | **Homepage** | `src/app/page.tsx` |
 | Homepage story blocks (`FrontPageStory`, `ThumbStory`, `StoryImage`, `StoryMeta`, `ColumnHead`, `storyDeck`) | `src/components/home/front-page-story.tsx` |
 | **Article page template** | `src/app/article/[category]/[slug]/page.tsx` |
@@ -60,7 +60,6 @@ setup notice. Full walkthrough: `docs/SETUP.md`.
 | **Newsletter** page (+ archive, issue, preferences, confirmed/unsubscribed) | `src/app/newsletter/page.tsx`, `src/app/newsletter/*` |
 | **Write for Us** (`/contribute`) | `src/app/contribute/page.tsx` |
 | **Cherokee Nana** | `src/app/cherokee-nana/page.tsx` (reads author slug `cherokee-nana`; footer link hidden if that author doesn't exist) |
-| **Ad slot component** | `src/components/shared/ad-slot.tsx`; config (publisher ID, slot env vars) in `src/lib/ads.ts`; `public/ads.txt` |
 | **Comment system** | UI: `src/components/article/comment-section.tsx`; API: `src/app/api/articles/[slug]/comments/route.ts`, `src/app/api/comments/[id]/route.ts`; DB: `article_comments` table + `get_/add_/delete_article_comment` functions in `supabase/migrations/0009_article_engagement.sql` |
 | **Editor / admin area** | `src/app/admin/*` (layout gates via `requireNewsroomUser`, `force-dynamic`); server actions `src/app/admin/actions.ts`; components `src/components/admin/*` (article editor, TipTap rich text, autosave, image upload, revision history, newsletter composer); roles `src/lib/auth/roles.ts`; login `src/app/login/*`, `src/app/auth/*` |
 | **Subcategories** (optional second level) | Table `subcategories` (migration 0033); public pages use only `getLiveSubcategories()` in `api.ts` (rule in `src/lib/content/subcategories.ts`), so empty ones are hidden; page at `src/app/category/[slug]/[subcategory]/page.tsx`; the editor lists all of them |
@@ -82,7 +81,6 @@ Opinion pieces (content type `opinion`) are kept out of the news slots.
 | **More top stories** (left column, sr-only heading `home-briefs`) | next 4 news | `FrontPageStory variant="brief"` |
 | **Opinion** (right rail) | 4 from opinion family | `ThumbStory` with byline above |
 | **Latest** (right rail) | `articles.slice(0, 6)` — not deduped | `ThumbStory` + `relativeTime()` |
-| Home ad | `AD_SLOTS.home` | `AdSlot` |
 | **Section blocks** ("bands") | masthead order, max 6, 4 stories each, need ≥2 unplaced recent stories (`siteConfig.homepage`); News only in Local News/Politics/Education; odd last band dropped | `ColumnHead` + `StoryImage` + `ThumbStory` |
 | **Most Read** | `getMostReadArticles()` — `view_count > 0` only, top 5; hidden if empty | numbered `ThumbStory` list |
 | Newsletter | — | `NewsletterSignup` |

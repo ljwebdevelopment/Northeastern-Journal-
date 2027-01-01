@@ -48,8 +48,8 @@ export default function PrivacyPage() {
           We collect an email address if you choose to subscribe to the
           newsletter, and a name and mailing address if you buy a print
           subscription. We do not sell, rent, or share subscriber data with
-          advertisers or data brokers. The site does show ads from Google,
-          which uses its own cookies — see Advertising below.
+          advertisers or data brokers. Advertisers have no say over what we
+          report.
         </p>
 
         <h2>The newsletter</h2>
@@ -107,31 +107,10 @@ export default function PrivacyPage() {
           marketing.
         </p>
 
-        <h2>Advertising</h2>
-        <p>
-          The Journal is free to read and is supported in part by ads served
-          by <strong>Google AdSense</strong>. Google and its partners use
-          cookies to serve ads based on your visits to this site and other
-          sites on the internet. You can opt out of personalized advertising
-          at{" "}
-          <a href="https://adssettings.google.com" rel="noopener noreferrer">
-            Google Ads Settings
-          </a>{" "}
-          or{" "}
-          <a href="https://www.aboutads.info/choices" rel="noopener noreferrer">
-            aboutads.info
-          </a>
-          . Learn more in{" "}
-          <a href="https://policies.google.com/technologies/partner-sites" rel="noopener noreferrer">
-            how Google uses information from sites that use its services
-          </a>
-          . Advertisers have no say over what we report.
-        </p>
-
         <h2>Analytics</h2>
         <p>
           Our own traffic measurement is aggregate and does not identify
-          individual readers. Advertising cookies are described above.
+          individual readers.
         </p>
 
         <h2>What your browser remembers</h2>

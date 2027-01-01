@@ -102,7 +102,7 @@ export default function SubscribePage() {
 
           <li id="print" className="flex scroll-mt-24 flex-col rounded-2xl border-2 border-accent bg-surface p-6">
             <p className="mb-2 self-start rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-accent-foreground">
-              New: monthly print edition
+              First print edition: {launch}
             </p>
             <h2 className="font-serif text-2xl font-bold">{print.name}</h2>
             <p className="mt-2">
@@ -118,7 +118,7 @@ export default function SubscribePage() {
             <p className="mt-3 text-xs leading-relaxed text-muted">
               {isStripeConfigured
                 ? `Payment is handled securely by Stripe. The first edition is ${launch}. Subscribe by the ${print.cutoffDay}th of any month and your first issue is the next month's.`
-                : `Print delivery is launching soon. The first edition is ${launch}.`}
+                : `The print edition comes out in ${launch}.`}
             </p>
           </li>
         </ul>

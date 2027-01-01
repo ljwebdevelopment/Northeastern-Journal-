@@ -11,7 +11,7 @@ import { Breadcrumbs } from "@/components/shared/breadcrumbs";
 export const metadata: Metadata = {
   title: "Write for the Journal",
   description:
-    "Pitch a story to the Northeastern Journal. We're an independent newsroom and our masthead is open to reporters, columnists, and photographers across northeastern Oklahoma.",
+    "Send your column or news tip to the Northeastern Journal. We're an independent newsroom and our masthead is open to reporters, columnists, and photographers across northeastern Oklahoma.",
   alternates: { canonical: `${siteConfig.url}/contribute` },
 };
 
@@ -47,21 +47,21 @@ const faqs = [
   {
     question: "Do you pay contributors?",
     answer:
-      "Rates depend on the assignment and the Journal's budget in a given month. Ask when you pitch and we'll be straight with you.",
+      "Rates depend on the assignment and the Journal's budget in a given month. Ask when you write to us and we'll be straight with you.",
   },
 ];
 
-const PITCH_EMAIL = "editor@northeasternjournal.com";
+const SUBMISSIONS_EMAIL = siteConfig.contactEmail;
 
-/** What happens after you pitch, restating the process described above. */
+/** From submission to publication. */
 const steps = [
   {
-    title: "Send a pitch",
-    body: `Email one paragraph to ${PITCH_EMAIL}: what the story is, why it matters here, and who you'd talk to. A finished draft isn't necessary.`,
+    title: "Send your column or news tip",
+    body: `Email it to ${SUBMISSIONS_EMAIL}.`,
   },
   {
     title: "Get a newsroom account",
-    body: "If the pitch is a fit, you get a newsroom account with your own byline, profile page, and archive.",
+    body: "If your writing is a fit, you get a newsroom account with your own byline, profile page, and archive.",
   },
   {
     title: "Write in the browser",
@@ -76,7 +76,7 @@ const steps = [
 const guidelines = [
   {
     title: "Know where it comes from",
-    body: "Tell us who you'd talk to and where your facts come from. An editor goes through the sourcing with you before anything runs.",
+    body: "Tell us who you talked to and where your facts come from. An editor goes through the sourcing with you before anything runs.",
   },
   {
     title: "Opinion is labeled as opinion",
@@ -159,7 +159,7 @@ export default async function ContributePage() {
 
       <section aria-labelledby="steps-heading" className="mx-auto mt-16 max-w-2xl">
         <h2 id="steps-heading" className="font-serif text-2xl font-bold">
-          What happens after you pitch
+          How it works
         </h2>
         <ol className="mt-6 space-y-5">
           {steps.map((step, i) => (
@@ -199,16 +199,15 @@ export default async function ContributePage() {
       </section>
 
       <section className="mx-auto mt-14 max-w-2xl rounded-2xl border border-border bg-brand px-8 py-10 text-center text-brand-foreground">
-        <h2 className="font-serif text-2xl font-bold">Send us a pitch</h2>
+        <h2 className="font-serif text-2xl font-bold">Send us your column or news tip</h2>
         <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed opacity-90">
-          One paragraph is enough: what the story is, why it matters here, and
-          who you&apos;d talk to.
+          Email columns and news tips to our editors.
         </p>
         <a
-          href={`mailto:${PITCH_EMAIL}?subject=Pitch%20for%20the%20Northeastern%20Journal`}
+          href={`mailto:${SUBMISSIONS_EMAIL}?subject=Column%20or%20news%20tip`}
           className="mt-6 inline-flex min-h-11 items-center rounded-full border-2 border-background bg-background px-6 py-2.5 text-sm font-bold text-foreground transition-colors hover:border-brand-foreground hover:bg-transparent hover:text-brand-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-foreground"
         >
-          {PITCH_EMAIL}
+          {SUBMISSIONS_EMAIL}
         </a>
       </section>
 

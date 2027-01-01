@@ -97,7 +97,8 @@ export default function StandardsPage() {
         <p>
           Contributors range from working journalists to residents writing about
           something they know well. Editors work with writers on structure and
-          sourcing, and only an editor can publish a piece. Anyone can pitch;{" "}
+          sourcing, and only an editor can publish a piece. Anyone can
+          send a column or news tip;{" "}
           <Link href="/contribute">here&apos;s how</Link>.
         </p>
 

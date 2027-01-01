@@ -164,7 +164,8 @@ export async function finishOrder(
   const choice = toAdChoice(order.placement, order.print_size, order.billing);
   if (!choice) throw new Error(`Ad order ${orderId} isn't something we sell.`);
 
-  const metadata = { product: ADS_PRODUCT_TAG, order_id: order.id };
+  // `placement` tells the Finances ledger which kind of ad the money is for.
+  const metadata = { product: ADS_PRODUCT_TAG, order_id: order.id, placement: choice.placement };
   const session = await stripe.checkout.sessions.create(
     {
       mode: "subscription",

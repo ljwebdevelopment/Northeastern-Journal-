@@ -1,6 +1,6 @@
 /**
- * A tiny in-memory stand-in for the parts of Supabase the ad orders use (one
- * table and one storage bucket), plugged in under the real supabase-js client.
+ * A tiny in-memory stand-in for the parts of Supabase the ad orders and the
+ * Finances ledger use, plugged in under the real supabase-js client.
  */
 import { createClient } from "@supabase/supabase-js";
 
@@ -10,14 +10,21 @@ const json = (body, status = 200) =>
 export function fakeAdStore() {
   const rows = [];
   const files = new Map();
+  /** The ledger and its handled events, each with the one column that must be unique. */
+  const ledger = [];
+  const events = [];
+  const finance = {
+    "/rest/v1/finance_entries": { rows: ledger, unique: "stripe_balance_transaction_id" },
+    "/rest/v1/finance_stripe_events": { rows: events, unique: "event_id" },
+  };
 
   const matches = (row, params) =>
     [...params].every(([key, value]) => {
-      const op = /^(eq|neq|lt)\.(.*)$/.exec(value);
+      const op = /^(eq|neq|lt|gt)\.(.*)$/.exec(value);
       if (!op || ["select", "limit", "order"].includes(key)) return true;
       if (op[1] === "eq") return String(row[key]) === op[2];
       if (op[1] === "neq") return String(row[key]) !== op[2];
-      return row[key] < op[2];
+      return op[1] === "lt" ? row[key] < op[2] : row[key] > op[2];
     });
 
   async function handle(input, init = {}) {
@@ -25,6 +32,17 @@ export function fakeAdStore() {
     const method = init.method ?? "GET";
     const headers = new Headers(init.headers);
     const path = decodeURIComponent(url.pathname);
+
+    const table = finance[path];
+    if (table && method === "GET") return json(table.rows.filter((r) => matches(r, url.searchParams)));
+    if (table && method === "POST") {
+      const row = { id: crypto.randomUUID(), ...JSON.parse(init.body) };
+      if (table.rows.some((r) => r[table.unique] === row[table.unique])) {
+        return json({ code: "23505", message: "duplicate key" }, 409);
+      }
+      table.rows.push(row);
+      return json([row], 201);
+    }
 
     if (path === "/rest/v1/ad_orders") {
       const found = rows.filter((r) => matches(r, url.searchParams));
@@ -65,5 +83,5 @@ export function fakeAdStore() {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { fetch: handle },
   });
-  return { db, rows, files };
+  return { db, rows, files, ledger, events };
 }

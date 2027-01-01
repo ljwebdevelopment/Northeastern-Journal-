@@ -1,12 +1,19 @@
+import Link from "next/link";
+import { ActionForm } from "@/components/admin/finances/action-form";
+import { EntryFields } from "@/components/admin/finances/entry-fields";
+import { addEntry } from "@/app/admin/finances/actions";
+import { AD_SOURCES, SOURCE_LABEL } from "@/lib/finances/labels";
+import { formatCents } from "@/lib/finances/money";
 import { adsEnabled, missingAdsSetup } from "@/lib/ads/config";
 import { AD_BUCKET, describeChoice } from "@/lib/ads/orders";
 import { formatDollars, toAdChoice } from "@/lib/ads/pricing";
 import { requireStaff } from "@/lib/auth/roles";
 import { isSectionSlug } from "@/lib/content/sections";
-import { formatShortDate } from "@/lib/dates";
+import { formatCalendarDay, formatShortDate } from "@/lib/dates";
 import { createAdminSupabase, createServerSupabase } from "@/lib/supabase/server";
 import { hasServiceRole } from "@/lib/supabase/env";
 import type { AdOrderRow, CategoryRow } from "@/lib/supabase/types";
+import { todayKey } from "@/lib/print/today";
 import { reviewAd, saveSponsor } from "./actions";
 
 export const metadata = { title: "Advertising" };
@@ -23,6 +30,7 @@ const SAVED: Record<string, string> = {
   rejected: "Ad rejected. It won't run. Cancel or refund the plan in Stripe.",
   pending_review: "Moved back to pending review.",
   sponsor: "Sponsor saved.",
+  payment: "Payment recorded. It's in Finances too.",
 };
 
 const button = "min-h-10 rounded-full border border-border px-4 text-sm font-semibold hover:border-brand hover:text-brand";
@@ -59,10 +67,11 @@ function AdFile({ label, path, links }: { label: string; path: string | null; li
 export default async function AdvertisingAdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ saved?: string; error?: string }>;
+  searchParams: Promise<{ saved?: string; error?: string; entry?: string }>;
 }) {
-  await requireStaff("/admin/advertising");
-  const { saved, error } = await searchParams;
+  const user = await requireStaff("/admin/advertising");
+  const isAdmin = user.profile.role === "admin";
+  const { saved, error, entry } = await searchParams;
   const supabase = await createServerSupabase();
   if (!supabase) return null;
 
@@ -70,6 +79,11 @@ export default async function AdvertisingAdminPage({
     supabase.from("ad_orders").select("*").neq("payment_status", "unpaid").order("created_at", { ascending: false }).limit(500),
     supabase.from("categories").select("*").order("sort_order"),
   ]);
+  // The ledger itself, so a payment recorded here exists once. Editors get nothing back from it.
+  const { data: handPayments } = isAdmin
+    ? await supabase.from("finance_entries").select("id, occurred_on, amount_cents, source, counterparty")
+        .eq("origin", "ads_page").is("voided_at", null).order("occurred_on", { ascending: false }).limit(20)
+    : { data: null };
   const orders = (orderData ?? []) as AdOrderRow[];
   const sections = ((categoryData ?? []) as CategoryRow[]).filter((c) => isSectionSlug(c.slug));
   const links = await imageLinks(orders);
@@ -154,6 +168,36 @@ export default async function AdvertisingAdminPage({
           })}
         </ul>
       </section>
+
+      {isAdmin && (
+        <section id="record-payment" className="mt-12 scroll-mt-6">
+          <h2 className="font-serif text-xl font-bold">Ads paid by check or cash</h2>
+          <p className="mt-2 max-w-2xl text-sm text-muted">
+            Record it here once. It appears in Finances by itself, so don&apos;t add it there too. Ads paid
+            online are recorded from Stripe. Only administrators see this section.
+          </p>
+          <div className="mt-4 max-w-2xl rounded-xl border border-border bg-surface p-5">
+            <ActionForm key={entry} action={addEntry} submit="Record payment" className="space-y-6">
+              <input type="hidden" name="id" value={crypto.randomUUID()} />
+              <input type="hidden" name="kind" value="income" />
+              <input type="hidden" name="from" value="ads" />
+              <EntryFields kind="income" today={todayKey()} sources={AD_SOURCES} />
+            </ActionForm>
+          </div>
+          {handPayments && handPayments.length > 0 && (
+            <ul className="mt-4 max-w-2xl divide-y divide-border rounded-xl border border-border bg-surface text-sm">
+              {handPayments.map((p) => (
+                <li key={p.id}>
+                  <Link href={`/admin/finances/${p.id}`} className="flex justify-between gap-4 px-4 py-3 hover:bg-surface-muted">
+                    <span>{p.counterparty}<span className="text-muted"> · {formatCalendarDay(p.occurred_on)} · {p.source && SOURCE_LABEL[p.source]}</span></span>
+                    <span className="font-semibold tabular-nums">{formatCents(p.amount_cents)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       <section className="mt-12">
         <h2 className="font-serif text-xl font-bold">Section sponsors</h2>

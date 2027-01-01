@@ -550,6 +550,80 @@ export type AdOrderRow = {
 /** Approved, paid-up site ads, without personal data (migration 0035). */
 export type SiteAdPublicRow = { id: string; business_name: string; website_url: string };
 
+/** One movement of money, in whole cents. Administrators only (migration 0036). */
+export type FinanceEntryRow = {
+  id: string;
+  kind: "income" | "refund" | "chargeback" | "stripe_fee" | "expense" | "transfer" | "unknown";
+  origin: "stripe" | "manual" | "ads_page" | "recurring";
+  /** Calendar day in Central Time. */
+  occurred_on: string;
+  occurred_at: string | null;
+  /** Positive in, negative out, before Stripe's fee. */
+  amount_cents: number;
+  fee_cents: number;
+  net_cents: number;
+  source: "print_subscription" | "site_ad" | "print_ad" | "bundle" | "sponsorship" | "other" | null;
+  category_id: string | null;
+  counterparty: string | null;
+  description: string | null;
+  payment_method: "check" | "cash" | "card" | "bank_transfer" | "other" | "stripe" | null;
+  receipt_path: string | null;
+  stripe_balance_transaction_id: string | null;
+  stripe_object_id: string | null;
+  stripe_charge_id: string | null;
+  stripe_customer_id: string | null;
+  customer_email: string | null;
+  original_entry_id: string | null;
+  recurring_id: string | null;
+  recurring_for: string | null;
+  voided_at: string | null;
+  voided_by: string | null;
+  void_reason: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+  search_text: string;
+};
+
+export type FinanceCategoryRow = { id: string; name: string; sort_order: number; created_at: string };
+
+export type FinanceRecurringRow = {
+  id: string;
+  amount_cents: number;
+  category_id: string;
+  counterparty: string;
+  description: string | null;
+  payment_method: "check" | "cash" | "card" | "bank_transfer" | "other";
+  repeats: "monthly" | "yearly";
+  starts_on: string;
+  ends_on: string | null;
+  created_by: string | null;
+  created_at: string;
+};
+
+export type FinanceHistoryRow = {
+  id: number;
+  entry_id: string;
+  action: "added" | "edited" | "voided";
+  changed_by: string | null;
+  changed_at: string;
+  before: Partial<FinanceEntryRow> | null;
+  after: Partial<FinanceEntryRow>;
+};
+
+export type FinanceStripeEventRow = { event_id: string; type: string; processed_at: string };
+
+/** A line of finance_totals(): one month, kind, source and category. */
+export type FinanceTotalRow = {
+  month: string;
+  kind: FinanceEntryRow["kind"];
+  source: FinanceEntryRow["source"];
+  category_id: string | null;
+  amount: number;
+  fee: number;
+  entries: number;
+};
+
 type Table<Row, Insert = Partial<Row>, Update = Partial<Row>> = {
   Row: Row;
   Insert: Insert;
@@ -580,6 +654,11 @@ export interface Database {
       subscribers: Table<SubscriberRow>;
       print_subscribers: Table<PrintSubscriberRow>;
       ad_orders: Table<AdOrderRow>;
+      finance_entries: Table<FinanceEntryRow>;
+      finance_categories: Table<FinanceCategoryRow>;
+      finance_recurring: Table<FinanceRecurringRow>;
+      finance_history: Table<FinanceHistoryRow>;
+      finance_stripe_events: Table<FinanceStripeEventRow>;
       subscriber_categories: Table<SubscriberCategoryRow>;
       email_sends: Table<EmailSendRow>;
       newsletter_issues: Table<NewsletterIssueRow>;
@@ -603,6 +682,9 @@ export interface Database {
     Functions: {
       publish_due_articles: { Args: Record<string, never>; Returns: ArticleRow[] };
       auth_role: { Args: Record<string, never>; Returns: UserRole };
+      /** Migration 0036. */
+      post_recurring_expenses: { Args: Record<string, never>; Returns: number };
+      finance_totals: { Args: { from_day: string | null; to_day: string | null }; Returns: FinanceTotalRow[] };
       is_admin: { Args: Record<string, never>; Returns: boolean };
       is_staff: { Args: Record<string, never>; Returns: boolean };
       can_write: { Args: Record<string, never>; Returns: boolean };

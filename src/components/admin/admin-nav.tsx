@@ -6,6 +6,7 @@ import {
   BarChart3,
   CalendarClock,
   CalendarDays,
+  CircleDollarSign,
   Contact,
   FileText,
   Images,
@@ -60,6 +61,7 @@ const items: {
   { href: "/admin/profile", label: "Edit Profile", icon: UserCog, exact: false },
   { href: "/admin/subscribers", label: "Subscribers", icon: Mail, exact: false, adminOnly: true },
   { href: "/admin/print-subscribers", label: "Print subscribers", icon: Truck, exact: false, adminOnly: true },
+  { href: "/admin/finances", label: "Finances", icon: CircleDollarSign, exact: false, adminOnly: true },
   { href: "/admin/team", label: "Team", icon: Users, exact: false, adminOnly: true },
   { href: "/admin/settings", label: "Settings", icon: Settings, exact: false, adminOnly: true },
 ];

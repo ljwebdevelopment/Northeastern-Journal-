@@ -29,8 +29,8 @@ export default async function AdminLayout({
   return (
     <div className="min-h-screen bg-surface-muted/40">
       <div className="mx-auto flex max-w-[100rem] flex-col lg:flex-row">
-        <aside className="shrink-0 border-b border-border bg-surface lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:border-b-0 lg:border-r">
-          <div className="flex h-full flex-col p-4 lg:p-5">
+        <aside className="shrink-0 border-b border-border bg-surface lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:overflow-y-auto lg:border-b-0 lg:border-r">
+          <div className="flex min-h-full flex-col p-4 lg:p-5">
             <Link href="/" className="block">
               <span className="font-serif text-lg font-bold">
                 Northeastern <span className="text-brand">Journal</span>

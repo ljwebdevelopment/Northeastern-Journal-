@@ -23,7 +23,7 @@ const ORIGIN: Record<FinanceEntryRow["origin"], string> = {
 };
 
 const FIELDS: [keyof FinanceEntryRow, string][] = [
-  ["occurred_on", "Date"], ["amount_cents", "Amount"], ["source", "For"], ["category_id", "Category"], ["counterparty", "Name"],
+  ["occurred_on", "Date"], ["amount_cents", "Amount"], ["source", "For"], ["category_id", "Category"], ["counterparty", "Name"], ["customer_email", "Email"],
   ["description", "Description"], ["payment_method", "Payment method"], ["receipt_path", "Receipt"],
 ];
 

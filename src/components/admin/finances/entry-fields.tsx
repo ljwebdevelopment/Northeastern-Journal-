@@ -44,6 +44,13 @@ export function EntryFields({
         {expense ? "Paid to" : "Received from"}
         <input name="counterparty" required maxLength={200} autoComplete="off" defaultValue={entry?.counterparty ?? ""} className={inputClass} />
       </label>
+      {sources.includes("donation_one_time") && (
+        <label className="text-sm font-semibold sm:col-span-2">
+          Their email (optional)
+          <input type="email" name="email" maxLength={254} autoComplete="off" defaultValue={entry?.customer_email ?? ""} aria-describedby="email-hint" className={inputClass} />
+          <span id="email-hint" className="mt-1 block text-xs font-normal text-muted">For a donation, this groups everything one person gives on the Donors page.</span>
+        </label>
+      )}
       <DescriptionField defaultValue={entry?.description ?? ""} />
       {expense && (
         <div className="sm:col-span-2">

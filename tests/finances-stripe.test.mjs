@@ -117,3 +117,24 @@ test("Check against Stripe finds missing, changed and extra records", async () =
   const { differences } = await checkAgainstStripe(deps);
   assert.deepEqual(differences.map((d) => d.id).sort(), ["txn_001", "txn_002", "txn_004", "txn_999"]);
 });
+
+test("donations: split by kind, under the donor's own name, with refunds kept in the same place", async () => {
+  const { stripe, store, deps } = setup();
+  store.donations.push({ id: "d1", name: "Ada Lee", email: "ada@example.com" });
+  const monthly = { product: "donation", donation_id: "d1", frequency: "monthly" };
+  const { charge } = stripe.pay(1000, 59, monthly);
+  await handleEvent(stripe.event("charge.succeeded", charge), deps);
+  stripe.pay(2500, 103, { ...monthly, frequency: "one_time" });
+  stripe.refund(charge, 1000);
+  await importFromStripe(null, deps);
+  await importFromStripe(null, deps);
+  assert.deepEqual(
+    store.ledger.map((r) => [r.kind, r.source, r.amount_cents, r.counterparty, r.customer_email]),
+    [
+      ["income", "donation_monthly", 1000, "Ada Lee", "ada@example.com"],
+      ["income", "donation_one_time", 2500, "Ada Lee", "ada@example.com"],
+      ["refund", "donation_monthly", -1000, "Ada Lee", "ada@example.com"],
+    ]
+  );
+  assert.equal(store.ledger[0].donation_id, "d1");
+});

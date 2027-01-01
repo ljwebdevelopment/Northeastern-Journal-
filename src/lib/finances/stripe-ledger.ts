@@ -2,6 +2,7 @@ import "server-only";
 
 import type Stripe from "stripe";
 import { ADS_PRODUCT_TAG } from "@/lib/ads/config";
+import { DONATIONS_PRODUCT_TAG } from "@/lib/donations/tag";
 import { siteDateKey } from "@/lib/dates";
 import { getStripe, PRINT_PRODUCT_TAG } from "@/lib/stripe";
 import { createAdminSupabase } from "@/lib/supabase/server";
@@ -56,8 +57,8 @@ export function kindOf(txn: Pick<Txn, "type" | "reporting_category" | "currency"
   return "unknown";
 }
 
-/** Which of our products a payment was for, from the tags set when it was sold. */
-async function sourceOf(charge: Stripe.Charge, stripe: Stripe): Promise<Source> {
+/** The tags set when a payment was sold, which say what it was for. */
+async function tagsOf(charge: Stripe.Charge, stripe: Stripe): Promise<Stripe.Metadata> {
   let tags: Stripe.Metadata = charge.metadata ?? {};
   const intent = idOf(charge.payment_intent);
   if (!tags.product && intent) {
@@ -73,6 +74,11 @@ async function sourceOf(charge: Stripe.Charge, stripe: Stripe): Promise<Source> 
     const subscriptionId = idOf(sub?.subscription);
     if (!tags.product && subscriptionId) tags = (await stripe.subscriptions.retrieve(subscriptionId)).metadata;
   }
+  return tags;
+}
+
+function sourceOf(tags: Stripe.Metadata): Source {
+  if (tags.product === DONATIONS_PRODUCT_TAG) return tags.frequency === "monthly" ? "donation_monthly" : "donation_one_time";
   if (tags.product === PRINT_PRODUCT_TAG) return "print_subscription";
   if (tags.product === ADS_PRODUCT_TAG) {
     if (tags.placement === "site") return "site_ad";
@@ -123,10 +129,17 @@ export async function recordTransaction(txn: Txn, { db = createAdminSupabase(), 
         ? txn.source
         : await stripe.charges.retrieve(idOf(txn.source)!);
     entry.stripe_charge_id = charge.id;
-    entry.source = await sourceOf(charge, stripe);
+    const tags = await tagsOf(charge, stripe);
+    entry.source = sourceOf(tags);
     entry.stripe_customer_id = idOf(charge.customer);
     entry.customer_email = charge.billing_details?.email ?? charge.receipt_email;
     entry.counterparty = (charge.billing_details?.name || entry.customer_email || null)?.slice(0, 200) ?? null;
+    if (tags.product === DONATIONS_PRODUCT_TAG && tags.donation_id) {
+      // The name and email the donor gave us, not the ones on the card, which can change between renewals.
+      const { data: donation, error } = await db.from("donations").select("id, name, email").eq("id", tags.donation_id).maybeSingle();
+      if (error) throw new Error(`Looking up a donation failed: ${error.message}`);
+      if (donation) Object.assign(entry, { donation_id: donation.id, counterparty: donation.name, customer_email: donation.email });
+    }
   } else if (kind === "refund" || kind === "chargeback") {
     const source = typeof txn.source === "object" ? txn.source : null;
     const chargeId = source && "charge" in source ? idOf(source.charge as string | { id: string } | null) : null;

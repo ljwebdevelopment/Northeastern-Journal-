@@ -74,6 +74,11 @@ export default async function FinancesPage({
     return <p role="alert" className={panel}>The finance records couldn&apos;t be loaded. If this page is new, database migration 0036 still needs to be run.</p>;
   }
   const categories = await getCategories(db);
+  // Renewals Stripe couldn't collect. No money moved, so they aren't in any total.
+  let failedQuery = db.from("donation_payments").select("amount_cents").eq("status", "failed").eq("livemode", true);
+  if (range.from) failedQuery = failedQuery.gte("failed_on", range.from);
+  if (range.to) failedQuery = failedQuery.lte("failed_on", range.to);
+  const { data: failed, error: failedError } = await failedQuery;
   const s = summarize(data, range, today);
   const query = rangeQuery(range);
 
@@ -138,6 +143,35 @@ export default async function FinancesPage({
           </div>
         </details>
         <p className="mt-2 text-xs text-muted">Profit also subtracts refunds and Stripe fees, which the table shows.</p>
+      </section>
+
+      <section className={panel}>
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h2 className="font-serif text-xl font-bold">Donations</h2>
+          <Link href="/admin/donors" className="text-sm font-semibold text-accent hover:underline">See donors →</Link>
+        </div>
+        <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 text-sm sm:grid-cols-3 lg:grid-cols-6">
+          {[
+            ["One time", s.bySource.donation_one_time],
+            ["Monthly", s.bySource.donation_monthly],
+            ["Stripe fees", s.donations.fees],
+            ["Refunds", s.donations.refunds],
+            ["Left after fees and refunds", s.donations.profit],
+          ].map(([label, cents]) => (
+            <div key={label}>
+              <dt className="text-muted">{label}</dt>
+              <dd className="mt-1 text-lg font-semibold tabular-nums">{formatCents(Number(cents))}</dd>
+            </div>
+          ))}
+          <div>
+            <dt className="text-muted">Failed renewals</dt>
+            <dd className="mt-1 text-lg font-semibold tabular-nums">
+              {failedError ? "Unavailable" : failed.length}
+              {failed && failed.length > 0 && <span className="text-sm font-normal text-muted"> ({formatCents(failed.reduce((sum, r) => sum + r.amount_cents, 0))} not received)</span>}
+            </dd>
+          </div>
+        </dl>
+        <p className="mt-4 text-xs text-muted">Already part of the totals above. Failed renewals are never counted as income; one that is paid later moves to Monthly.</p>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">

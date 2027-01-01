@@ -61,6 +61,8 @@ setup notice. Full walkthrough: `docs/SETUP.md`.
 | **Write for Us** (`/contribute`) | `src/app/contribute/page.tsx` |
 | **Advertise With Us** (`/advertise`) | `src/app/advertise/page.tsx`, `src/components/advertise/*`; prices in `src/lib/ads/pricing.ts`, Stripe price IDs in `src/lib/ads/stripe-prices.ts`; checkout in `src/app/api/ads/*` and `src/lib/ads/orders.ts`, all behind `ADS_CHECKOUT_ENABLED`; orders table and private `ad-images` bucket in migration 0035; review at `/admin/advertising`. Setup: `docs/ADS_SETUP.md` |
 | Advertiser's ad on story pages | `src/components/shared/site-ad.tsx` → `src/lib/ads/site-ads.ts` (approved and paid only) |
+| **Support the Journal** (`/donate`) | `src/app/donate/page.tsx`, `src/components/donate/*`; amounts and rules in `src/lib/donations/donation.ts`, tax note in `siteConfig.donationTaxNote`; checkout, webhook and manage link in `src/app/api/donate/*` and `src/lib/donations/records.ts`, new donations behind `DONATIONS_CHECKOUT_ENABLED`; migration 0037. Setup: `docs/DONATIONS.md` |
+| **Donors** (`/admin/donors`, administrators only) | `src/app/admin/donors/*`; built from the Finances ledger by `donor_list()` |
 | **Finances** (`/admin/finances`, administrators only) | `src/app/admin/finances/*`, `src/components/admin/finances/*`, `src/lib/finances/*`; Stripe webhook `src/app/api/finances/webhook`, nightly job `src/app/api/cron/finances`; ledger, access rules and receipts bucket in migration 0036. Setup: `docs/FINANCES.md` |
 | Section sponsor line (off by default) | `src/components/shared/section-sponsor.tsx`; `categories.sponsor_*`, set at `/admin/advertising` |
 | **Cherokee Nana** | `src/app/cherokee-nana/page.tsx` (reads author slug `cherokee-nana`; footer link hidden if that author doesn't exist) |

@@ -518,6 +518,12 @@ export default async function ArticlePage({
           </WidgetBoundary>
         </div>
 
+        <p data-print-hide className="mt-8 text-sm">
+          <Link href="/donate" className="inline-block py-1.5 font-semibold text-accent hover:underline">
+            Support the Journal
+          </Link>
+        </p>
+
         <SiteAdUnit pageKey={article.slug} className="mt-10" />
 
         {keepReading.length > 0 && (

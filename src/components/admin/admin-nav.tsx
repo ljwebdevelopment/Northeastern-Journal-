@@ -9,6 +9,7 @@ import {
   CircleDollarSign,
   Contact,
   FileText,
+  HandHeart,
   Images,
   Inbox,
   Layers,
@@ -62,6 +63,7 @@ const items: {
   { href: "/admin/subscribers", label: "Subscribers", icon: Mail, exact: false, adminOnly: true },
   { href: "/admin/print-subscribers", label: "Print subscribers", icon: Truck, exact: false, adminOnly: true },
   { href: "/admin/finances", label: "Finances", icon: CircleDollarSign, exact: false, adminOnly: true },
+  { href: "/admin/donors", label: "Donors", icon: HandHeart, exact: false, adminOnly: true },
   { href: "/admin/team", label: "Team", icon: Users, exact: false, adminOnly: true },
   { href: "/admin/settings", label: "Settings", icon: Settings, exact: false, adminOnly: true },
 ];

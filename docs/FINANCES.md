@@ -6,7 +6,7 @@ see it; the website and the database both enforce that.
 ## Turn on the page (no Stripe needed)
 
 In Supabase, open the SQL editor and run `supabase/migrations/0036_finances.sql`,
-after `0035_advertising.sql`. It adds new tables and a private receipts folder
+after `0035_advertising.sql`, and then `0037_donations.sql`. It adds new tables and a private receipts folder
 and changes nothing that exists. Hand-entered income and expenses work from then on.
 
 ## Connect Stripe, once it's live
@@ -47,6 +47,8 @@ Never put the keys in the code, an email or a chat.
 
 - **An ad paid by check or cash**: record it on the **Advertising** page, not in
   Finances. It is the same record, so it can't be counted twice.
+- **A donation by check or cash**: use **Add income** and choose a donation. Add the
+  donor's email if you have it, so their donations are grouped on the Donors page.
 - **Mistakes**: edit or void. Nothing is ever deleted, and every change is kept.
 - **Stripe records** can't be changed here. Refund or correct it in Stripe.
 - **A repeating expense changes price**: stop it and add a new one.

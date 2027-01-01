@@ -1,3 +1,4 @@
+import { isSendableEmail } from "@/lib/security/email-validation";
 import type { FinanceEntryRow } from "@/lib/supabase/types";
 import { AD_SOURCES, HAND_METHODS, HAND_SOURCES, INCOME_METHODS, type Method, type Source } from "./labels";
 import { parseCents } from "./money";
@@ -22,7 +23,7 @@ export const STRIPE_FEE_MESSAGE =
 export type HandEntry = Pick<
   FinanceEntryRow,
   "occurred_on" | "amount_cents" | "source" | "category_id" | "counterparty" | "description" | "payment_method" | "receipt_path"
->;
+> & { customer_email?: string | null };
 
 export function readEntry(
   form: FormData,
@@ -55,7 +56,9 @@ export function readEntry(
   if (kind === "income") {
     const source = text(form, "source") as Source;
     if (!sources.includes(source)) return no("Choose what the income was for.");
-    return { ok: true, value: { ...shared, amount_cents: cents, source, category_id: null, receipt_path: null } };
+    const email = text(form, "email").toLowerCase();
+    if (email && !isSendableEmail(email)) return no("That email address doesn't look right. Fix it, or leave it blank.");
+    return { ok: true, value: { ...shared, amount_cents: cents, source, category_id: null, receipt_path: null, customer_email: email || null } };
   }
   const category = text(form, "category");
   if (!isId(category)) return no("Choose a category.");

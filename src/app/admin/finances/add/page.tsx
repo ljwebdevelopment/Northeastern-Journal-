@@ -26,7 +26,7 @@ export default async function AddEntryPage({ searchParams }: { searchParams: Pro
           <>Leave out Stripe&apos;s fees: they are recorded automatically. If this is paid every month or year, set up a{" "}
             <Link href="/admin/finances/settings" className={link}>repeating expense</Link> instead.</>
         ) : (
-          <>For checks, cash, and sponsorships. Anything paid through Stripe is recorded automatically. For an ad paid by check or cash, use the{" "}
+          <>For checks, cash, donations, and sponsorships. Anything paid through Stripe is recorded automatically. For an ad paid by check or cash, use the{" "}
             <Link href="/admin/advertising#record-payment" className={link}>Advertising page</Link>; it shows up here by itself.</>
         )}
       </p>

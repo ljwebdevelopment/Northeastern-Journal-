@@ -1,5 +1,5 @@
 import type { FinanceTotalRow } from "@/lib/supabase/types";
-import type { Source } from "./labels";
+import { DONATION_SOURCES, type Source } from "./labels";
 import { monthsBetween, type DateRange } from "./range";
 
 /** The numbers on the cards. Costs are positive here, so they read naturally; profit can be negative. */
@@ -15,6 +15,8 @@ export interface Summary extends Totals {
   months: (Totals & { month: string })[];
   bySource: Record<Source, number>;
   byCategory: Map<string, number>;
+  /** Donations alone, with their own refunds and fees. Already part of the totals above. */
+  donations: Totals;
   /** Sent to the bank. Shown, never counted. */
   transfers: number;
   /** Stripe movements we don't recognize. Left out of every total until someone looks. */
@@ -37,9 +39,11 @@ export function summarize(rows: FinanceTotalRow[], range: DateRange, today: stri
   const total = nothing();
   const byMonth = new Map<string, Totals>();
   const bySource: Summary["bySource"] = {
-    print_subscription: 0, site_ad: 0, print_ad: 0, bundle: 0, sponsorship: 0, other: 0,
+    print_subscription: 0, site_ad: 0, print_ad: 0, bundle: 0, sponsorship: 0,
+    donation_one_time: 0, donation_monthly: 0, other: 0,
   };
   const byCategory = new Map<string, number>();
+  const donations = nothing();
   let transfers = 0;
   let unknown = 0;
 
@@ -54,6 +58,7 @@ export function summarize(rows: FinanceTotalRow[], range: DateRange, today: stri
     const month = byMonth.get(row.month) ?? nothing();
     add(month, row);
     byMonth.set(row.month, month);
+    if (row.source && DONATION_SOURCES.includes(row.source)) add(donations, row);
     if (row.kind === "income") bySource[row.source ?? "other"] += row.amount;
     if (row.kind === "expense" && row.category_id) {
       byCategory.set(row.category_id, (byCategory.get(row.category_id) ?? 0) - row.amount);
@@ -68,5 +73,5 @@ export function summarize(rows: FinanceTotalRow[], range: DateRange, today: stri
   const last = [end < thisMonth ? end : thisMonth, used.at(-1) ?? first, first].sort().at(-1)!;
   const months = monthsBetween(first, last).map((month) => ({ month, ...(byMonth.get(month) ?? nothing()) }));
 
-  return { ...total, months, bySource, byCategory, transfers, unknown };
+  return { ...total, months, bySource, byCategory, donations, transfers, unknown };
 }

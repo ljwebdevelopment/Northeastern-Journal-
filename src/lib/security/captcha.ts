@@ -24,10 +24,12 @@ const MIN_SCORE = Number(process.env.RECAPTCHA_MIN_SCORE ?? "0.5");
 
 export async function verifyCaptcha(
   token: string | undefined | null,
-  remoteIp?: string
+  remoteIp?: string,
+  /** Where money is involved: refuse, rather than allow, when the service can't be reached. */
+  { strict = false }: { strict?: boolean } = {}
 ): Promise<{ ok: boolean; message?: string }> {
   const provider = captchaProvider();
-  if (provider === "none") return { ok: true };
+  if (provider === "none") return strict ? { ok: false, message: "The security check isn't set up." } : { ok: true };
 
   if (!token) {
     return { ok: false, message: "Please complete the verification and try again." };
@@ -60,6 +62,7 @@ export async function verifyCaptcha(
     }
     return { ok: true };
   } catch {
+    if (strict) return { ok: false, message: "We couldn't run the security check. Please try again in a minute." };
     // Never lock readers out because the captcha service is unreachable.
     console.warn("[captcha] verification unreachable, allowing submission");
     return { ok: true };

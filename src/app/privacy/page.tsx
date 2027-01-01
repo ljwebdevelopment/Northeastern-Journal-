@@ -48,9 +48,10 @@ export default function PrivacyPage() {
           We collect an email address if you choose to subscribe to the
           newsletter, and a name and mailing address if you buy a print
           subscription. If you order an ad online, we also collect your
-          business and contact details. We do not sell, rent, or share subscriber data with
-          advertisers or data brokers. Advertisers have no say over what we
-          report.
+          business and contact details. If you donate online, we collect your name
+          and email address. We do not sell, rent, or share subscriber data with
+          advertisers or data brokers. Advertisers
+          and donors have no say over what we report.
         </p>
 
         <h2>The newsletter</h2>
@@ -126,11 +127,52 @@ export default function PrivacyPage() {
           </li>
         </ul>
 
+        <h2 id="donors">Donors</h2>
+        <ul>
+          <li>
+            <strong>Before online donations open.</strong> While the button on
+            our <a href="/donate">Support the Journal page</a> says
+            &ldquo;Coming soon&rdquo;, nothing you type or choose there is sent
+            to us or saved.
+          </li>
+          <li>
+            <strong>What we store once they open.</strong> Your name, email
+            address, the amount and date of each donation, whether it is one
+            time or monthly, and your message to the newsroom if you write one.
+            We use this to send your receipts, keep our books, and read your
+            message. If you start a donation but don&apos;t finish it, we delete
+            it after about a week.
+          </li>
+          <li>
+            <strong>Who sees it.</strong> Only the Journal&apos;s administrators.
+            We don&apos;t publish donors&apos; names or messages.
+          </li>
+          <li>
+            <strong>Payments.</strong> Card payments are handled by{" "}
+            <strong>Stripe</strong>. Your card number goes to Stripe, never to
+            us, and we never see or store it.
+          </li>
+          <li>
+            <strong>Changing or cancelling.</strong> Every receipt for a monthly
+            donation has a link to change your card or cancel.
+          </li>
+          <li>
+            <strong>The newsletter.</strong> Donating doesn&apos;t sign you up.
+            You join only if you check the box, and then we also keep the IP
+            address and browser you used, as described above.
+          </li>
+          <li>
+            <strong>Stopping fraud.</strong> We count recent attempts by IP
+            address and email address, and <strong>Cloudflare Turnstile</strong>{" "}
+            checks that you are a person.
+          </li>
+        </ul>
+
         <h2>Who processes your data</h2>
         <p>
           Email delivery is handled by <strong>Resend</strong>, print
-          subscription and advertising payments by <strong>Stripe</strong>, and
-          subscriber and advertiser records are stored in{" "}
+          subscription, advertising, and donation payments by <strong>Stripe</strong>, and
+          subscriber, advertiser, and donor records are stored in{" "}
           <strong>Supabase</strong> (Postgres). The site
           runs on <strong>Vercel</strong>. Each is a processor acting on our
           instructions; none of them receives your address for their own

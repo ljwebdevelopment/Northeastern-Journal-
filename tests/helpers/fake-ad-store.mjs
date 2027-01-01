@@ -13,7 +13,9 @@ export function fakeAdStore() {
   /** The ledger and its handled events, each with the one column that must be unique. */
   const ledger = [];
   const events = [];
+  const donations = [];
   const finance = {
+    "/rest/v1/donations": { rows: donations, unique: "id" },
     "/rest/v1/finance_entries": { rows: ledger, unique: "stripe_balance_transaction_id" },
     "/rest/v1/finance_stripe_events": { rows: events, unique: "event_id" },
   };
@@ -83,5 +85,5 @@ export function fakeAdStore() {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { fetch: handle },
   });
-  return { db, rows, files, ledger, events };
+  return { db, rows, files, ledger, events, donations };
 }

@@ -22,12 +22,15 @@ export const SOURCE_LABEL: Record<Source, string> = {
   print_ad: "Print ads",
   bundle: "Site + print bundles",
   sponsorship: "Sponsorships",
+  donation_one_time: "Donations, one time",
+  donation_monthly: "Donations, monthly",
   other: "Other",
 };
 
 /** Ads paid by check or cash are entered on the Advertising page, so they can't be entered twice. */
 export const AD_SOURCES: Source[] = ["print_ad", "site_ad", "bundle"];
-export const HAND_SOURCES: Source[] = ["sponsorship", "print_subscription", "other"];
+export const DONATION_SOURCES: Source[] = ["donation_one_time", "donation_monthly"];
+export const HAND_SOURCES: Source[] = ["sponsorship", "donation_one_time", "donation_monthly", "print_subscription", "other"];
 
 export const METHOD_LABEL: Record<Method | "stripe", string> = {
   check: "Check",

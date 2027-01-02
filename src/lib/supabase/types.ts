@@ -56,6 +56,10 @@ export type CategoryRow = {
   description: string;
   sort_order: number;
   created_at: string;
+  /** Section sponsor, off by default. Absent before migration 0035. */
+  sponsor_enabled?: boolean;
+  sponsor_name?: string | null;
+  sponsor_url?: string | null;
 }
 
 /** Optional second level under a category (migration 0033). */
@@ -514,6 +518,161 @@ export type PrintSubscriberRow = {
   updated_at: string;
 };
 
+/** An ad ordered on /advertise (migration 0035). */
+export type AdOrderRow = {
+  id: string;
+  checkout_token: string;
+  placement: "site" | "print" | "both";
+  print_size: "business_card" | "eighth" | "quarter" | "half" | "full" | null;
+  billing: "monthly" | "annual";
+  amount_cents: number;
+  business_name: string;
+  contact_name: string;
+  email: string;
+  phone: string | null;
+  website_url: string | null;
+  site_image_path: string | null;
+  print_image_path: string | null;
+  payment_status: "unpaid" | "processing" | "paid";
+  paid_at: string | null;
+  stripe_customer_id: string | null;
+  stripe_subscription_id: string | null;
+  subscription_status: string | null;
+  cancel_at_period_end: boolean;
+  current_period_end: string | null;
+  review_status: "pending_review" | "approved" | "rejected";
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+/** Approved, paid-up site ads, without personal data (migration 0035). */
+export type SiteAdPublicRow = { id: string; business_name: string; website_url: string };
+
+/** One movement of money, in whole cents. Administrators only (migration 0036). */
+export type FinanceEntryRow = {
+  id: string;
+  kind: "income" | "refund" | "chargeback" | "stripe_fee" | "expense" | "transfer" | "unknown";
+  origin: "stripe" | "manual" | "ads_page" | "recurring";
+  /** Calendar day in Central Time. */
+  occurred_on: string;
+  occurred_at: string | null;
+  /** Positive in, negative out, before Stripe's fee. */
+  amount_cents: number;
+  fee_cents: number;
+  net_cents: number;
+  source: "print_subscription" | "site_ad" | "print_ad" | "bundle" | "sponsorship" | "donation_one_time" | "donation_monthly" | "other" | null;
+  category_id: string | null;
+  counterparty: string | null;
+  description: string | null;
+  payment_method: "check" | "cash" | "card" | "bank_transfer" | "other" | "stripe" | null;
+  receipt_path: string | null;
+  stripe_balance_transaction_id: string | null;
+  stripe_object_id: string | null;
+  stripe_charge_id: string | null;
+  stripe_customer_id: string | null;
+  customer_email: string | null;
+  original_entry_id: string | null;
+  /** Migration 0037. Set on a donation made through Stripe. */
+  donation_id: string | null;
+  recurring_id: string | null;
+  recurring_for: string | null;
+  voided_at: string | null;
+  voided_by: string | null;
+  void_reason: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+  search_text: string;
+};
+
+export type FinanceCategoryRow = { id: string; name: string; sort_order: number; created_at: string };
+
+export type FinanceRecurringRow = {
+  id: string;
+  amount_cents: number;
+  category_id: string;
+  counterparty: string;
+  description: string | null;
+  payment_method: "check" | "cash" | "card" | "bank_transfer" | "other";
+  repeats: "monthly" | "yearly";
+  starts_on: string;
+  ends_on: string | null;
+  created_by: string | null;
+  created_at: string;
+};
+
+export type FinanceHistoryRow = {
+  id: number;
+  entry_id: string;
+  action: "added" | "edited" | "voided";
+  changed_by: string | null;
+  changed_at: string;
+  before: Partial<FinanceEntryRow> | null;
+  after: Partial<FinanceEntryRow>;
+};
+
+export type FinanceStripeEventRow = { event_id: string; type: string; processed_at: string };
+
+/** A donation from /donate (migration 0037). Administrators only. */
+export type DonationRow = {
+  id: string;
+  frequency: "one_time" | "monthly";
+  amount_cents: number;
+  name: string;
+  email: string;
+  message: string | null;
+  newsletter_opt_in: boolean;
+  consent_ip: string | null;
+  consent_user_agent: string | null;
+  status: "pending" | "confirmed";
+  livemode: boolean;
+  stripe_customer_id: string | null;
+  stripe_subscription_id: string | null;
+  subscription_status: string | null;
+  cancel_at_period_end: boolean;
+  manage_token: string;
+  created_at: string;
+  confirmed_at: string | null;
+};
+
+/** One payment on a donation: the first, or a renewal. Calendar days in Central Time. */
+export type DonationPaymentRow = {
+  stripe_payment_id: string;
+  donation_id: string;
+  status: "paid" | "failed";
+  amount_cents: number;
+  livemode: boolean;
+  paid_on: string | null;
+  failed_on: string | null;
+  receipt_sent_at: string | null;
+  created_at: string;
+};
+
+/** A line of donor_list(). */
+export type DonorRow = {
+  donor: string;
+  email: string | null;
+  name: string | null;
+  total_cents: number;
+  last_on: string | null;
+  ever_monthly: boolean;
+  monthly: "active" | "problem" | "ended" | null;
+  messages: { on: string; text: string }[];
+};
+
+/** A line of finance_totals(): one month, kind, source and category. */
+export type FinanceTotalRow = {
+  month: string;
+  kind: FinanceEntryRow["kind"];
+  source: FinanceEntryRow["source"];
+  category_id: string | null;
+  amount: number;
+  fee: number;
+  entries: number;
+};
+
 type Table<Row, Insert = Partial<Row>, Update = Partial<Row>> = {
   Row: Row;
   Insert: Insert;
@@ -543,6 +702,14 @@ export interface Database {
       settings: Table<SettingRow>;
       subscribers: Table<SubscriberRow>;
       print_subscribers: Table<PrintSubscriberRow>;
+      ad_orders: Table<AdOrderRow>;
+      donations: Table<DonationRow>;
+      donation_payments: Table<DonationPaymentRow>;
+      finance_entries: Table<FinanceEntryRow>;
+      finance_categories: Table<FinanceCategoryRow>;
+      finance_recurring: Table<FinanceRecurringRow>;
+      finance_history: Table<FinanceHistoryRow>;
+      finance_stripe_events: Table<FinanceStripeEventRow>;
       subscriber_categories: Table<SubscriberCategoryRow>;
       email_sends: Table<EmailSendRow>;
       newsletter_issues: Table<NewsletterIssueRow>;
@@ -561,10 +728,16 @@ export interface Database {
     // Tables with Views, collapsing every query result to `never`.
     Views: {
       letters_public: Table<LetterPublicRow, never, never>;
+      site_ads_public: Table<SiteAdPublicRow, never, never>;
     };
     Functions: {
       publish_due_articles: { Args: Record<string, never>; Returns: ArticleRow[] };
       auth_role: { Args: Record<string, never>; Returns: UserRole };
+      /** Migration 0036. */
+      post_recurring_expenses: { Args: Record<string, never>; Returns: number };
+      donor_list: { Args: Record<string, never>; Returns: DonorRow[] };
+      forget_unpaid_donations: { Args: Record<string, never>; Returns: number };
+      finance_totals: { Args: { from_day: string | null; to_day: string | null }; Returns: FinanceTotalRow[] };
       is_admin: { Args: Record<string, never>; Returns: boolean };
       is_staff: { Args: Record<string, never>; Returns: boolean };
       can_write: { Args: Record<string, never>; Returns: boolean };

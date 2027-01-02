@@ -17,8 +17,6 @@ export const metadata: Metadata = {
  *   - labels: src/lib/content/content-type.ts (no story is ever unlabeled)
  *   - faith note: OpinionNote in src/components/article/content-type-label.tsx
  *   - only editors publish: canPublish in src/lib/auth/roles-shared.ts
- *   - ads: the "Advertisement" label in src/components/shared/ad-slot.tsx and
- *     the Advertising section of /privacy
  *   - letters: the policy under src/components/shared/letter-form.tsx
  *   - corrections: the editor's Correction field, shown at the end of the
  *     story by src/components/article/correction-note.tsx (migration 0027)
@@ -103,10 +101,7 @@ export default function StandardsPage() {
 
         <h2>Advertising</h2>
         <p>
-          The site shows ads from Google, each one labeled
-          &ldquo;Advertisement.&rdquo; Advertisers have no say over what we
-          report. How ads use cookies is explained in our{" "}
-          <Link href="/privacy">privacy notice</Link>.
+          Advertisers have no say over what we report.
         </p>
 
         <h2 id="corrections">Corrections</h2>

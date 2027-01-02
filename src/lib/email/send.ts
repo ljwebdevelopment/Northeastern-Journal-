@@ -1,5 +1,6 @@
 import "server-only";
 
+import { donationReceiptEmail, type DonationReceipt } from "./donation-templates";
 import { createAdminSupabase } from "@/lib/supabase/server";
 import { hasServiceRole } from "@/lib/supabase/env";
 import { isSendableEmail } from "@/lib/security/email-validation";
@@ -97,6 +98,30 @@ export async function sendWelcomeEmail(
 
   if (error) return { ok: false, sent: 0, failed: 1, message: error.message };
   return { ok: true, sent: 1, failed: 0, message: "Welcome email sent." };
+}
+
+// ---------------------------------------------------------------------------
+// Donation receipts
+// ---------------------------------------------------------------------------
+
+/** One receipt per payment: a donation made once, or each month of a monthly one. */
+export async function sendDonationReceipt(
+  input: { to: string; paymentId: string; manageToken: string | null } & Omit<DonationReceipt, "manageUrl">
+): Promise<SendResult> {
+  if (!isResendConfigured) {
+    return { ok: false, sent: 0, failed: 1, message: "RESEND_API_KEY is not set." };
+  }
+  const mail = donationReceiptEmail({
+    ...input,
+    manageUrl: input.manageToken && `${emailConfig.siteUrl}/api/donate/manage?token=${encodeURIComponent(input.manageToken)}`,
+  });
+  const { error } = await getResend().emails.send(
+    { from: emailConfig.from, replyTo: emailConfig.replyTo, to: input.to, subject: mail.subject, html: mail.html, text: mail.text },
+    // If a retry overlaps, Resend still sends only one.
+    { idempotencyKey: `donation-receipt/${input.paymentId}` }
+  );
+  if (error) return { ok: false, sent: 0, failed: 1, message: error.message };
+  return { ok: true, sent: 1, failed: 0, message: "Donation receipt sent." };
 }
 
 // ---------------------------------------------------------------------------

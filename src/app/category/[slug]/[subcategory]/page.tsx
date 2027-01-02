@@ -14,6 +14,7 @@ import { breadcrumbJsonLd, collectionPageJsonLd } from "@/lib/jsonld";
 import { Breadcrumbs } from "@/components/shared/breadcrumbs";
 import { ArticleCard } from "@/components/article/article-card";
 import { Pagination } from "@/components/shared/pagination";
+import { SectionSponsorLine } from "@/components/shared/section-sponsor";
 import { ServiceNotice } from "@/components/shared/service-notice";
 import { SubcategoryLinks } from "@/components/shared/subcategory-links";
 
@@ -95,6 +96,7 @@ export default async function SubcategoryPage({
       <header className="max-w-2xl">
         <p className="kicker">{category.name}</p>
         <h1 className="mt-2 font-serif text-4xl font-bold sm:text-5xl">{subcategory.name}</h1>
+        <SectionSponsorLine category={category} />
       </header>
       <SubcategoryLinks
         category={category}

@@ -4,6 +4,14 @@
     {
       "path": "/api/cron/publish-scheduled",
       "schedule": "0 11 * * *"
+    },
+    {
+      "path": "/api/cron/purge-ad-orders",
+      "schedule": "0 10 * * *"
+    },
+    {
+      "path": "/api/cron/finances",
+      "schedule": "0 9 * * *"
     }
   ]
 }

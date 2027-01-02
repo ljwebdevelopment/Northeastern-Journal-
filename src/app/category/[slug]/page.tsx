@@ -13,6 +13,7 @@ import { breadcrumbJsonLd, collectionPageJsonLd } from "@/lib/jsonld";
 import { Breadcrumbs } from "@/components/shared/breadcrumbs";
 import { ArticleCard } from "@/components/article/article-card";
 import { AuthorCard } from "@/components/shared/author-card";
+import { SectionSponsorLine } from "@/components/shared/section-sponsor";
 import { SectionHeader } from "@/components/shared/section-header";
 import { SubcategoryLinks } from "@/components/shared/subcategory-links";
 import { Pagination } from "@/components/shared/pagination";
@@ -97,6 +98,7 @@ export default async function CategoryPage({
         <p className="kicker">Category</p>
         <h1 className="mt-2 font-serif text-4xl font-bold sm:text-5xl">{category.name}</h1>
         <p className="mt-3 text-base text-muted">{category.description}</p>
+        <SectionSponsorLine category={category} />
       </header>
       <SubcategoryLinks category={category} subcategories={subcategories} />
 

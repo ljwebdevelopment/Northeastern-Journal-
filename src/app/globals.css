@@ -370,3 +370,15 @@ html[data-text-size="xl"] .prose :where(p, li) {
 [data-zoomable] img:not(a img) {
   cursor: zoom-in;
 }
+
+/* ---------------------------------------------------------------------------
+   Newsprint, for the page mockup on /advertise
+   ---------------------------------------------------------------------------
+   Warm off-white with a faint paper grain and a soft fold shadow.           */
+.nj-newsprint {
+  background-color: #f5f0e3;
+  background-image:
+    radial-gradient(rgb(90 75 45 / 0.05) 0.5px, transparent 0.6px),
+    linear-gradient(to right, rgb(90 75 45 / 0.05), transparent 12%, transparent 88%, rgb(90 75 45 / 0.07));
+  background-size: 3px 3px, 100% 100%;
+}

@@ -72,6 +72,8 @@ export const siteConfig = {
     /** …at most this many. The strip hides itself when none qualify. */
     thisWeekMax: 5,
   },
+  /** The note beside the donate button and on donation receipts. To change it, edit this one line. */
+  donationTaxNote: "Donations to the Northeastern Journal are not tax-deductible.",
   /**
    * The print subscription, sold on /subscribe through Stripe Checkout.
    *

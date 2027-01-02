@@ -39,9 +39,7 @@ import { SeriesLabel, SeriesLinks } from "@/components/article/series-links";
 import { TwoAnswersBody } from "@/components/article/two-answers-body";
 import { ContentTypeLabel, OpinionNote } from "@/components/article/content-type-label";
 import { isPartnerContent, sectionRepeatsLabel } from "@/lib/content/content-type";
-import { AdSlot } from "@/components/shared/ad-slot";
-import { AdSenseLoader } from "@/components/shared/adsense-loader";
-import { AD_SLOTS } from "@/lib/ads";
+import { SiteAdUnit } from "@/components/shared/site-ad";
 import { cn, readingTime } from "@/lib/utils";
 import { formatViews } from "@/lib/format-views";
 import { showCommentCount, showViewCount } from "@/lib/engagement";
@@ -398,12 +396,7 @@ export default async function ArticlePage({
       {/* ---------------------------------------------------------------- */}
       {/* Body                                                              */}
       {/* ---------------------------------------------------------------- */}
-      {/* On wide screens the story column gets a skyscraper ad in each
-          margin, pinned as the reader scrolls. The margins are empty space at
-          that width anyway, so the reading column itself never shrinks. */}
-      <AdSenseLoader />
       {article.twoAnswers ? (
-        // Two columns fill the width, so this layout has no margin ads.
         <TwoAnswersBody
           value={article.twoAnswers}
           authors={article.twoAnswers.answers.map((answer) =>
@@ -411,10 +404,7 @@ export default async function ArticlePage({
           )}
         />
       ) : (
-        <div className="mt-10 xl:grid xl:grid-cols-[1fr_38rem_1fr] xl:gap-8">
-          <div className="hidden xl:block">
-            <AdSlot slot={AD_SLOTS.articleRail} variant="rail" className="sticky top-24 ml-auto w-[160px]" />
-          </div>
+        <div className="mt-10">
           <div
             id="article-body"
             data-zoomable
@@ -422,9 +412,6 @@ export default async function ArticlePage({
             // Sanitized on write in `sanitizeArticleHtml`, see lib/article-html.ts.
             dangerouslySetInnerHTML={{ __html: article.bodyHtml }}
           />
-          <div className="hidden xl:block">
-            <AdSlot slot={AD_SLOTS.articleRail} variant="rail" className="sticky top-24 w-[160px]" />
-          </div>
         </div>
       )}
 
@@ -531,8 +518,13 @@ export default async function ArticlePage({
           </WidgetBoundary>
         </div>
 
-        {/* The one unit phones and tablets see. */}
-        <AdSlot slot={AD_SLOTS.articleEnd} className="mt-10" />
+        <p data-print-hide className="mt-8 text-sm">
+          <Link href="/donate" className="inline-block py-1.5 font-semibold text-accent hover:underline">
+            Support the Journal
+          </Link>
+        </p>
+
+        <SiteAdUnit pageKey={article.slug} className="mt-10" />
 
         {keepReading.length > 0 && (
           <section data-print-hide aria-labelledby="keep-reading-heading" className="mt-12">

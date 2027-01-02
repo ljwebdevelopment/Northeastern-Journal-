@@ -15,6 +15,7 @@ import type {
   VideoRow,
 } from "@/lib/supabase/types";
 import { htmlToParagraphs } from "@/lib/richtext";
+import { sectionSponsor } from "./section-sponsor";
 import type {
   Article,
   Author,
@@ -232,6 +233,7 @@ export function mapCategory(row: CategoryRow): Category {
     slug: row.slug as CategorySlug,
     name: row.name,
     description: row.description,
+    sponsor: sectionSponsor(row),
   };
 }
 

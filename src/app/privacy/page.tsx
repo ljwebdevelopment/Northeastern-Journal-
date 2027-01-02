@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 /**
  * Plain-language privacy notice covering what the newsletter actually does.
- * It is written to be accurate about this implementation — double opt-in,
+ * It is written to be accurate about this implementation — single opt-in,
  * one-click unsubscribe, no third-party sharing — not as boilerplate.
  *
  * It is not legal advice. Have counsel review before relying on it for GDPR
@@ -47,17 +47,19 @@ export default function PrivacyPage() {
         <p>
           We collect an email address if you choose to subscribe to the
           newsletter, and a name and mailing address if you buy a print
-          subscription. We do not sell, rent, or share subscriber data with
-          advertisers or data brokers. The site does show ads from Google,
-          which uses its own cookies — see Advertising below.
+          subscription. If you order an ad online, we also collect your
+          business and contact details. If you donate online, we collect your name
+          and email address. We do not sell, rent, or share subscriber data with
+          advertisers or data brokers. Advertisers
+          and donors have no say over what we report.
         </p>
 
         <h2>The newsletter</h2>
         <ul>
           <li>
-            <strong>Double opt-in.</strong> When you enter your address we send
-            one email asking you to confirm. Until you click that link, you
-            receive nothing else. If you never confirm, the record sits unused.
+            <strong>Signing up.</strong> When you enter your address, we add you
+            to the list right away and send a welcome email. There is no
+            confirmation link to click.
           </li>
           <li>
             <strong>What we store.</strong> Your email address, an optional
@@ -97,41 +99,90 @@ export default function PrivacyPage() {
           </li>
         </ul>
 
+        <h2 id="advertisers">Advertisers</h2>
+        <ul>
+          <li>
+            <strong>Before online ordering opens.</strong> While the button on
+            our <a href="/advertise">Advertise page</a> says &ldquo;Coming
+            soon&rdquo;, nothing you type or choose there is sent to us or
+            saved. Images are previewed in your browser only.
+          </li>
+          <li>
+            <strong>What we store once it opens.</strong> Your business name,
+            contact name, email address, phone number if you give one, website
+            link, ad images, and the ad and plan you chose, so we can review
+            your ad, run it, and reach you about it. If you start an order but
+            don&apos;t pay, we delete it, images included, after about a week.
+          </li>
+          <li>
+            <strong>What the public sees.</strong> Your ad, your business name,
+            and your website link. Your contact details stay private, and your
+            images are stored privately until an editor approves the ad.
+          </li>
+          <li>
+            <strong>Payments.</strong> Card payments are handled by{" "}
+            <strong>Stripe</strong>. Your card number goes to Stripe, never to
+            us, and we never see or store it. We keep a record of what you
+            bought and whether your plan is active.
+          </li>
+        </ul>
+
+        <h2 id="donors">Donors</h2>
+        <ul>
+          <li>
+            <strong>Before online donations open.</strong> While the button on
+            our <a href="/donate">Support the Journal page</a> says
+            &ldquo;Coming soon&rdquo;, nothing you type or choose there is sent
+            to us or saved.
+          </li>
+          <li>
+            <strong>What we store once they open.</strong> Your name, email
+            address, the amount and date of each donation, whether it is one
+            time or monthly, and your message to the newsroom if you write one.
+            We use this to send your receipts, keep our books, and read your
+            message. If you start a donation but don&apos;t finish it, we delete
+            it after about a week.
+          </li>
+          <li>
+            <strong>Who sees it.</strong> Only the Journal&apos;s administrators.
+            We don&apos;t publish donors&apos; names or messages.
+          </li>
+          <li>
+            <strong>Payments.</strong> Card payments are handled by{" "}
+            <strong>Stripe</strong>. Your card number goes to Stripe, never to
+            us, and we never see or store it.
+          </li>
+          <li>
+            <strong>Changing or cancelling.</strong> Every receipt for a monthly
+            donation has a link to change your card or cancel.
+          </li>
+          <li>
+            <strong>The newsletter.</strong> Donating doesn&apos;t sign you up.
+            You join only if you check the box, and then we also keep the IP
+            address and browser you used, as described above.
+          </li>
+          <li>
+            <strong>Stopping fraud.</strong> We count recent attempts by IP
+            address and email address, and <strong>Cloudflare Turnstile</strong>{" "}
+            checks that you are a person.
+          </li>
+        </ul>
+
         <h2>Who processes your data</h2>
         <p>
           Email delivery is handled by <strong>Resend</strong>, print
-          subscription payments by <strong>Stripe</strong>, and subscriber
-          records are stored in <strong>Supabase</strong> (Postgres). The site
+          subscription, advertising, and donation payments by <strong>Stripe</strong>, and
+          subscriber, advertiser, and donor records are stored in{" "}
+          <strong>Supabase</strong> (Postgres). The site
           runs on <strong>Vercel</strong>. Each is a processor acting on our
           instructions; none of them receives your address for their own
           marketing.
         </p>
 
-        <h2>Advertising</h2>
-        <p>
-          The Journal is free to read and is supported in part by ads served
-          by <strong>Google AdSense</strong>. Google and its partners use
-          cookies to serve ads based on your visits to this site and other
-          sites on the internet. You can opt out of personalized advertising
-          at{" "}
-          <a href="https://adssettings.google.com" rel="noopener noreferrer">
-            Google Ads Settings
-          </a>{" "}
-          or{" "}
-          <a href="https://www.aboutads.info/choices" rel="noopener noreferrer">
-            aboutads.info
-          </a>
-          . Learn more in{" "}
-          <a href="https://policies.google.com/technologies/partner-sites" rel="noopener noreferrer">
-            how Google uses information from sites that use its services
-          </a>
-          . Advertisers have no say over what we report.
-        </p>
-
         <h2>Analytics</h2>
         <p>
           Our own traffic measurement is aggregate and does not identify
-          individual readers. Advertising cookies are described above.
+          individual readers.
         </p>
 
         <h2>What your browser remembers</h2>

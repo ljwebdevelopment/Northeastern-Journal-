@@ -1,6 +1,7 @@
 import "server-only";
 
 import { hasServiceRole, isSupabaseConfigured } from "@/lib/supabase/env";
+import { hasCheckoutCaptcha } from "@/lib/security/captcha";
 import { allAdChoices } from "./pricing";
 import { isRealPriceId, stripePriceId } from "./stripe-prices";
 
@@ -23,6 +24,7 @@ export function missingAdsSetup(): string[] {
   if (!process.env.STRIPE_SECRET_KEY?.trim()) missing.push("STRIPE_SECRET_KEY is missing");
   if (!adsWebhookSecret) missing.push("STRIPE_ADS_WEBHOOK_SECRET is missing");
   if (!isSupabaseConfigured || !hasServiceRole) missing.push("The Supabase keys are missing");
+  if (!hasCheckoutCaptcha()) missing.push("The Cloudflare Turnstile keys are missing (bot protection)");
   const placeholders = allAdChoices().filter((c) => !isRealPriceId(stripePriceId(c))).length;
   if (placeholders > 0) missing.push(`${placeholders} of ${allAdChoices().length} Stripe price IDs are still placeholders`);
   return missing;

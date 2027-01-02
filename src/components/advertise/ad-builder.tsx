@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Loader2 } from "lucide-react";
-import { CaptchaWidget } from "@/components/shared/captcha-widget";
+import { SecurityCheck } from "@/components/shared/checkout-security-check";
 import { checkAdDetails, type AdDetailsField } from "@/lib/ads/details";
 import { fileProblem, imageWarnings, sniffType, type AdSlotKind } from "@/lib/ads/files";
 import {
@@ -70,6 +70,7 @@ export function AdBuilder({ checkoutOpen, contactEmail }: { checkoutOpen: boolea
   const [busy, setBusy] = useState(false);
   const [captchaToken, setCaptchaToken] = useState("");
   const onToken = useCallback((token: string) => setCaptchaToken(token), []);
+  const [attempt, setAttempt] = useState(0);
 
   const size = spaceSize(space);
   const site = includesSite(placement);
@@ -182,6 +183,8 @@ export function AdBuilder({ checkoutOpen, contactEmail }: { checkoutOpen: boolea
       if (!order.ok) {
         if (order.errors) showErrors(order.errors);
         setMessage(order.message);
+        setCaptchaToken(""); // Each check works once.
+        setAttempt((n) => n + 1);
         setBusy(false);
         return;
       }
@@ -193,12 +196,16 @@ export function AdBuilder({ checkoutOpen, contactEmail }: { checkoutOpen: boolea
       const payment = await post("/api/ads/checkout", { orderId: order.orderId, token: order.token });
       if (!payment.ok) {
         setMessage(payment.message);
+        setCaptchaToken("");
+        setAttempt((n) => n + 1);
         setBusy(false);
         return;
       }
       window.location.assign(payment.url);
     } catch {
       setMessage("Something went wrong and you haven't been charged. Please check your connection and try again.");
+      setCaptchaToken("");
+      setAttempt((n) => n + 1);
       setBusy(false);
     }
   }
@@ -419,7 +426,7 @@ export function AdBuilder({ checkoutOpen, contactEmail }: { checkoutOpen: boolea
 
           {checkoutOpen && (
             <div className="mt-4">
-              <CaptchaWidget onToken={onToken} action="ad_order" />
+              <SecurityCheck key={attempt} onToken={onToken} />
             </div>
           )}
           <div className="mt-5">

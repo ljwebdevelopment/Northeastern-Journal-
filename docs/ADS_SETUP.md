@@ -68,6 +68,7 @@ endpoint alone.
 |---|---|
 | `STRIPE_SECRET_KEY` | your `sk_…` key (the same one print uses; skip if already there) |
 | `STRIPE_ADS_WEBHOOK_SECRET` | the `whsec_…` from step 4 |
+| `NEXT_PUBLIC_CHECKOUT_TURNSTILE_SITE_KEY` and `CHECKOUT_TURNSTILE_SECRET_KEY` | the Cloudflare Turnstile pair (docs/DONATIONS.md, step 3; skip if already there) |
 | `ADS_CHECKOUT_ENABLED` | `true` |
 
 `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET` must be set too; they are already

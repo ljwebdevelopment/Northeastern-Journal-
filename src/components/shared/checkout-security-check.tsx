@@ -3,7 +3,7 @@
 import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
 
-const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+const SITE_KEY = process.env.NEXT_PUBLIC_CHECKOUT_TURNSTILE_SITE_KEY;
 
 type Turnstile = {
   render: (el: HTMLElement, options: Record<string, unknown>) => string | undefined;
@@ -12,7 +12,8 @@ type Turnstile = {
 const turnstile = () => (window as unknown as { turnstile?: Turnstile }).turnstile;
 
 /**
- * Cloudflare Turnstile, drawn by hand rather than on script load, so it also
+ * Cloudflare Turnstile for donations and ads, on its own keys so that setting it up
+ * changes nothing on the newsletter, comment and letter forms. Drawn by hand rather than on script load, so it also
  * appears after moving here from another page. Each token works once: give
  * this a new `key` to get a fresh one.
  */

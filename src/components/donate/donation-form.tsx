@@ -15,7 +15,7 @@ import {
   type Frequency,
 } from "@/lib/donations/donation";
 import { cn } from "@/lib/utils";
-import { SecurityCheck } from "./security-check";
+import { SecurityCheck } from "@/components/shared/checkout-security-check";
 
 type Errors = Partial<Record<DonationField, string>>;
 const ERROR_ORDER: DonationField[] = ["amount", "name", "email", "message"];

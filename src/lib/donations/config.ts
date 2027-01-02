@@ -2,7 +2,7 @@ import "server-only";
 
 import { isResendConfigured } from "@/lib/email/resend";
 import { financeWebhookSecret, isLiveKey } from "@/lib/finances/stripe-ledger";
-import { captchaProvider } from "@/lib/security/captcha";
+import { hasCheckoutCaptcha } from "@/lib/security/captcha";
 import { hasServiceRole, isSupabaseConfigured } from "@/lib/supabase/env";
 
 /**
@@ -32,7 +32,7 @@ export function missingDonationsSetup(): string[] {
   if (isLiveKey && !financeWebhookSecret) missing.push("STRIPE_FINANCE_WEBHOOK_SECRET is missing, so donations wouldn't be counted in Finances");
   if (!isSupabaseConfigured || !hasServiceRole) missing.push("The Supabase keys are missing");
   if (!isResendConfigured) missing.push("RESEND_API_KEY is missing, so receipts can't be sent");
-  if (captchaProvider() !== "turnstile") missing.push("The Cloudflare Turnstile keys are missing (bot protection)");
+  if (!hasCheckoutCaptcha()) missing.push("The Cloudflare Turnstile keys are missing (bot protection)");
   return missing;
 }
 

@@ -3,7 +3,7 @@ import { isDonationsOpen } from "@/lib/donations/config";
 import { checkDonation } from "@/lib/donations/donation";
 import { startDonation } from "@/lib/donations/records";
 import { isLiveKey } from "@/lib/finances/stripe-ledger";
-import { verifyCaptcha } from "@/lib/security/captcha";
+import { verifyCheckoutCaptcha } from "@/lib/security/captcha";
 import { createAdminSupabase } from "@/lib/supabase/server";
 
 /**
@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
     if (allowed !== true) return fail("Too many attempts just now. Please wait a while and try again.", 429);
   }
 
-  const captcha = await verifyCaptcha(typeof body.captchaToken === "string" ? body.captchaToken : null, ip, { strict: true });
+  const captcha = await verifyCheckoutCaptcha(body.captchaToken, ip);
   if (!captcha.ok) return fail(captcha.message ?? "Please complete the verification.", 400);
 
   try {

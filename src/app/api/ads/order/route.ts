@@ -4,7 +4,7 @@ import { fileProblem, type AdFileType } from "@/lib/ads/files";
 import { startOrder } from "@/lib/ads/orders";
 import { includesPrint, includesSite, toAdChoice } from "@/lib/ads/pricing";
 import { clientIp, closedResponse, fail, underLimit } from "@/lib/ads/request";
-import { verifyCaptcha } from "@/lib/security/captcha";
+import { verifyCheckoutCaptcha } from "@/lib/security/captcha";
 
 /**
  * Step 1 of an ad order: saves the details and returns private, one-time
@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
   if (!(await underLimit(`ad-order:ip:${ip}`, 8, 3600))) {
     return fail("Too many attempts just now. Please wait a while and try again.", 429);
   }
-  const captcha = await verifyCaptcha(typeof body.captchaToken === "string" ? body.captchaToken : null, ip);
+  const captcha = await verifyCheckoutCaptcha(body.captchaToken, ip);
   if (!captcha.ok) return fail(captcha.message ?? "Please complete the verification.", 400);
 
   try {

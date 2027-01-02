@@ -24,12 +24,10 @@ const MIN_SCORE = Number(process.env.RECAPTCHA_MIN_SCORE ?? "0.5");
 
 export async function verifyCaptcha(
   token: string | undefined | null,
-  remoteIp?: string,
-  /** Where money is involved: refuse, rather than allow, when the service can't be reached. */
-  { strict = false }: { strict?: boolean } = {}
+  remoteIp?: string
 ): Promise<{ ok: boolean; message?: string }> {
   const provider = captchaProvider();
-  if (provider === "none") return strict ? { ok: false, message: "The security check isn't set up." } : { ok: true };
+  if (provider === "none") return { ok: true };
 
   if (!token) {
     return { ok: false, message: "Please complete the verification and try again." };
@@ -62,9 +60,31 @@ export async function verifyCaptcha(
     }
     return { ok: true };
   } catch {
-    if (strict) return { ok: false, message: "We couldn't run the security check. Please try again in a minute." };
     // Never lock readers out because the captcha service is unreachable.
     console.warn("[captcha] verification unreachable, allowing submission");
     return { ok: true };
+  }
+}
+
+/**
+ * Bot screening where money is involved (donations and ads), on its own pair
+ * of Turnstile keys: turning it on must not change the reader forms above.
+ */
+export const hasCheckoutCaptcha = (): boolean =>
+  Boolean(process.env.CHECKOUT_TURNSTILE_SECRET_KEY?.trim() && process.env.NEXT_PUBLIC_CHECKOUT_TURNSTILE_SITE_KEY?.trim());
+
+/** Refuses, rather than allows, when the keys are missing or the service can't be reached. */
+export async function verifyCheckoutCaptcha(token: unknown, remoteIp?: string): Promise<{ ok: boolean; message?: string }> {
+  if (!hasCheckoutCaptcha()) return { ok: false, message: "The security check isn't set up." };
+  if (typeof token !== "string" || !token) return { ok: false, message: "Please complete the verification and try again." };
+
+  const body = new URLSearchParams({ secret: process.env.CHECKOUT_TURNSTILE_SECRET_KEY!.trim(), response: token });
+  if (remoteIp && remoteIp !== "unknown") body.set("remoteip", remoteIp);
+  try {
+    const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body, cache: "no-store" });
+    const result = (await res.json()) as { success?: boolean };
+    return result.success ? { ok: true } : { ok: false, message: "Verification failed. Please try again." };
+  } catch {
+    return { ok: false, message: "We couldn't run the security check. Please try again in a minute." };
   }
 }

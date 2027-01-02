@@ -14,7 +14,9 @@ is counted in **Finances**.
    open with a live key until `STRIPE_FINANCE_WEBHOOK_SECRET` is set.
 3. **Bot protection.** In Cloudflare, create a free **Turnstile** widget for
    `northeasternjournal.com`. Put its two keys in Vercel as
-   `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`.
+   `NEXT_PUBLIC_CHECKOUT_TURNSTILE_SITE_KEY` and `CHECKOUT_TURNSTILE_SECRET_KEY`.
+   These cover donations and ads only. Don't use the names without `CHECKOUT`: those
+   switch on checks for newsletter signup, comments and letters too.
 4. **Webhook.** In Stripe, with test mode off: **Developers** → **Webhooks** →
    **+ Add endpoint**. Leave the other endpoints alone.
    - URL: `https://www.northeasternjournal.com/api/donate/webhook`

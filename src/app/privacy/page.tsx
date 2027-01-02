@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 /**
  * Plain-language privacy notice covering what the newsletter actually does.
- * It is written to be accurate about this implementation — double opt-in,
+ * It is written to be accurate about this implementation — single opt-in,
  * one-click unsubscribe, no third-party sharing — not as boilerplate.
  *
  * It is not legal advice. Have counsel review before relying on it for GDPR
@@ -57,9 +57,9 @@ export default function PrivacyPage() {
         <h2>The newsletter</h2>
         <ul>
           <li>
-            <strong>Double opt-in.</strong> When you enter your address we send
-            one email asking you to confirm. Until you click that link, you
-            receive nothing else. If you never confirm, the record sits unused.
+            <strong>Signing up.</strong> When you enter your address, we add you
+            to the list right away and send a welcome email. There is no
+            confirmation link to click.
           </li>
           <li>
             <strong>What we store.</strong> Your email address, an optional
